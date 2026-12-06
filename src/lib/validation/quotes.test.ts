@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest'
+import { addItemSchema, newCustomerNameSchema, quoteFormSchema } from './quotes'
+
+const validQuote = {
+  doc_type: 'quote' as const,
+  client_contact: '',
+  validity_days: 15,
+  payment_terms: '50% na confirmação do pedido e 50% na entrega',
+  delivery_terms: 'Retirada ou frete a combinar',
+  notes: '',
+  show_images: true,
+  modeling_on: false,
+  modeling_mode: 'hours' as const,
+  modeling_hours: 0,
+  modeling_rate: null,
+  modeling_fixed: 0,
+  modeling_days: 0,
+  modeling_desc: '',
+}
+
+describe('quoteFormSchema', () => {
+  it('accepts a valid quote header', () => {
+    expect(quoteFormSchema.safeParse(validQuote).success).toBe(true)
+  })
+
+  it('rejects a negative validity', () => {
+    const result = quoteFormSchema.safeParse({ ...validQuote, validity_days: -1 })
+    expect(result.success).toBe(false)
+  })
+
+  it('rejects a zero modeling rate (must be null or positive, never a 0-as-null sentinel)', () => {
+    const result = quoteFormSchema.safeParse({ ...validQuote, modeling_rate: 0 })
+    expect(result.success).toBe(false)
+  })
+
+  it('accepts a null modeling rate (uses the organization default)', () => {
+    expect(quoteFormSchema.safeParse({ ...validQuote, modeling_rate: null }).success).toBe(true)
+  })
+})
+
+describe('addItemSchema', () => {
+  it('requires a product and a positive quantity', () => {
+    expect(addItemSchema.safeParse({ product_id: 'p1', quantity: 10 }).success).toBe(true)
+    expect(addItemSchema.safeParse({ product_id: '', quantity: 10 }).success).toBe(false)
+    expect(addItemSchema.safeParse({ product_id: 'p1', quantity: 0 }).success).toBe(false)
+  })
+})
+
+describe('newCustomerNameSchema', () => {
+  it('rejects a blank name', () => {
+    expect(newCustomerNameSchema.safeParse('   ').success).toBe(false)
+  })
+})

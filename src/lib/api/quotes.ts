@@ -1,0 +1,123 @@
+import { supabase } from '../supabase/client'
+import type { Tables } from '../../types/database'
+import type { QuoteFormInput } from '../validation/quotes'
+
+export type Quote = Tables<'quotes'>
+/** quote_items without cost_breakdown_snapshot — the view every role reads from (docs/05-orcamentos.md). */
+export type QuoteItemLine = Tables<'quote_item_lines'>
+
+/** "YYYY-NNN", same format as the original sketch's quoteNo(). Null before the row is inserted
+ * (sequence_number/sequence_year are assigned by a trigger on insert). */
+export function quoteNumber(quote: Quote): string {
+  if (quote.sequence_year == null || quote.sequence_number == null) return '—'
+  return `${quote.sequence_year}-${String(quote.sequence_number).padStart(3, '0')}`
+}
+
+export async function listQuotes(organizationId: string): Promise<Quote[]> {
+  const { data, error } = await supabase
+    .from('quotes')
+    .select('*')
+    .eq('organization_id', organizationId)
+    .order('created_at', { ascending: false })
+  if (error) throw error
+  return data
+}
+
+export async function getQuote(id: string): Promise<Quote> {
+  const { data, error } = await supabase.from('quotes').select('*').eq('id', id).single()
+  if (error) throw error
+  return data
+}
+
+export type NewQuoteInput = {
+  customer_id: string | null
+  client_name_snapshot: string
+  doc_type: 'quote' | 'order'
+  payment_terms: string
+  delivery_terms: string
+  notes: string
+  created_by: string | null
+}
+
+export async function createQuote(organizationId: string, input: NewQuoteInput): Promise<Quote> {
+  const { data, error } = await supabase
+    .from('quotes')
+    .insert({ organization_id: organizationId, ...input })
+    .select()
+    .single()
+  if (error) throw error
+  return data
+}
+
+export type QuoteHeaderPatch = QuoteFormInput & {
+  customer_id: string | null
+  client_name_snapshot: string
+}
+
+export async function updateQuote(id: string, patch: QuoteHeaderPatch): Promise<void> {
+  const { error } = await supabase.from('quotes').update(patch).eq('id', id)
+  if (error) throw error
+}
+
+export async function deleteQuote(id: string): Promise<void> {
+  const { error } = await supabase.from('quotes').delete().eq('id', id)
+  if (error) throw error
+}
+
+/** Item totals grouped by quote id — used by the list page to compute each quote's grand total
+ * (items + modeling) via lib/quotes/totals.ts, without an N+1 query per row. */
+export async function listQuoteItemTotalsByQuote(
+  quoteIds: string[],
+): Promise<Record<string, number[]>> {
+  if (quoteIds.length === 0) return {}
+  const { data, error } = await supabase
+    .from('quote_item_lines')
+    .select('quote_id, total_snapshot')
+    .in('quote_id', quoteIds)
+  if (error) throw error
+  const map: Record<string, number[]> = {}
+  for (const row of data) (map[row.quote_id] ??= []).push(row.total_snapshot)
+  return map
+}
+
+export async function listQuoteItems(quoteId: string): Promise<QuoteItemLine[]> {
+  const { data, error } = await supabase
+    .from('quote_item_lines')
+    .select('*')
+    .eq('quote_id', quoteId)
+    .order('created_at')
+  if (error) throw error
+  return data
+}
+
+/** Prices the product server-side (SECURITY DEFINER) and inserts the line — works for every
+ * role, including operator, who cannot read operation_profiles. See docs/05-orcamentos.md. */
+export async function addQuoteItem(
+  quoteId: string,
+  productId: string,
+  quantity: number,
+): Promise<string> {
+  const { data, error } = await supabase.rpc('add_quote_item', {
+    p_quote_id: quoteId,
+    p_product_id: productId,
+    p_quantity: quantity,
+  })
+  if (error) throw error
+  return data
+}
+
+/** `customTotal: null` reverts to the suggested total (the original sketch's "↺" button). The
+ * generated type marks p_custom_total as non-nullable `number` because Postgres doesn't surface
+ * per-parameter nullability for function args — the column itself is nullable numeric. */
+export async function setQuoteItemTotal(itemId: string, customTotal: number | null): Promise<void> {
+  const { error } = await supabase.rpc('set_quote_item_total', {
+    p_item_id: itemId,
+    p_custom_total: customTotal as number,
+  })
+  if (error) throw error
+}
+
+export async function deleteQuoteItem(itemId: string): Promise<void> {
+  const { error } = await supabase.from('quote_items').delete().eq('id', itemId)
+  if (error) throw error
+}

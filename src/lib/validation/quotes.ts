@@ -1,0 +1,38 @@
+import { z } from 'zod'
+
+/**
+ * Covers every quotes column the UI edits directly (header/conditions/modeling — see
+ * docs/esboco-original.html renderQuote()). customer_id/client_name_snapshot are handled outside
+ * this schema (see QuoteFormPage): picking an existing customer or creating one inline is a
+ * selection flow, not a plain field, so it is validated by hand before submit.
+ *
+ * Plain z.number()/z.enum(), never z.coerce: numeric/boolean conversion happens on the React Hook
+ * Form side via setValueAs, same reasoning as products.ts/operationProfiles.ts.
+ */
+export const quoteFormSchema = z.object({
+  doc_type: z.enum(['quote', 'order']),
+  client_contact: z.string().trim(),
+  validity_days: z.number().int().min(0, 'Não pode ser negativo.'),
+  payment_terms: z.string().trim(),
+  delivery_terms: z.string().trim(),
+  notes: z.string().trim(),
+  show_images: z.boolean(),
+  modeling_on: z.boolean(),
+  modeling_mode: z.enum(['hours', 'fixed']),
+  modeling_hours: z.number().min(0, 'Não pode ser negativo.'),
+  modeling_rate: z.number().positive('Deve ser maior que zero.').nullable(),
+  modeling_fixed: z.number().min(0, 'Não pode ser negativo.'),
+  modeling_days: z.number().min(0, 'Não pode ser negativo.'),
+  modeling_desc: z.string().trim(),
+})
+export type QuoteFormInput = z.infer<typeof quoteFormSchema>
+
+/** Validated by hand (not part of quoteFormSchema) wherever a customer is picked or created inline. */
+export const newCustomerNameSchema = z.string().trim().min(1, 'Informe o nome do cliente.')
+
+/** New-item form: product + quantity, submitted to add_quote_item(). */
+export const addItemSchema = z.object({
+  product_id: z.string().min(1, 'Selecione um produto.'),
+  quantity: z.number().positive('Deve ser maior que zero.'),
+})
+export type AddItemInput = z.infer<typeof addItemSchema>
