@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { Button } from '../../components/Button'
+import { EmptyState, ErrorState } from '../../components/EmptyState'
 import {
   listQuoteItemTotalsByQuote,
   listQuotes,
@@ -32,7 +33,12 @@ export default function QuotesPage() {
   const org = activeMembership?.organization
   const navigate = useNavigate()
 
-  const { data: quotes, isLoading } = useQuery({
+  const {
+    data: quotes,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['quotes', org?.id],
     queryFn: () => listQuotes(org!.id),
     enabled: !!org,
@@ -71,8 +77,13 @@ export default function QuotesPage() {
 
       {isLoading ? (
         <p className="text-sm text-muted">Carregando…</p>
+      ) : isError ? (
+        <ErrorState onRetry={() => void refetch()} />
       ) : quotes && quotes.length === 0 ? (
-        <p className="text-sm text-muted">Nenhum orçamento ainda.</p>
+        <EmptyState
+          title="Nenhum orçamento ainda — crie o primeiro."
+          action={<Button onClick={() => void navigate('/quotes/new')}>+ Novo orçamento</Button>}
+        />
       ) : (
         <div className="overflow-x-auto rounded-xl border border-line bg-card">
           <table className="w-full text-sm">
@@ -107,10 +118,10 @@ export default function QuotesPage() {
                   <td className="px-4 py-3 text-right">
                     <button
                       type="button"
-                      className="text-sm font-medium text-ink hover:underline"
+                      className="rounded text-sm font-medium text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
                       onClick={() => void navigate(`/quotes/${quote.id}`)}
                     >
-                      Abrir
+                      Abrir<span className="sr-only"> orçamento {quoteNumber(quote)}</span>
                     </button>
                   </td>
                 </tr>

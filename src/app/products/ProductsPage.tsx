@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { Button } from '../../components/Button'
+import { EmptyState, ErrorState } from '../../components/EmptyState'
 import { deleteProduct, duplicateProduct, listProducts } from '../../lib/api/products'
 import { useOrg } from '../../lib/org/OrgProvider'
 
@@ -10,7 +11,12 @@ export default function ProductsPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
-  const { data: products, isLoading } = useQuery({
+  const {
+    data: products,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['products', org?.id],
     queryFn: () => listProducts(org!.id),
     enabled: !!org,
@@ -43,18 +49,23 @@ export default function ProductsPage() {
 
       {isLoading ? (
         <p className="text-sm text-muted">Carregando…</p>
+      ) : isError ? (
+        <ErrorState onRetry={() => void refetch()} />
       ) : products && products.length === 0 ? (
-        <p className="text-sm text-muted">Nenhum produto ainda.</p>
+        <EmptyState
+          title="Nenhum produto ainda."
+          action={<Button onClick={() => void navigate('/products/new')}>+ Novo produto</Button>}
+        />
       ) : (
         <ul className="space-y-2">
           {products?.map((product) => (
             <li
               key={product.id}
-              className="flex items-center justify-between rounded-xl border border-line bg-card p-4"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card p-4"
             >
               <button
                 type="button"
-                className="text-left font-medium text-ink hover:underline"
+                className="rounded text-left font-medium text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
                 onClick={() => void navigate(`/products/${product.id}`)}
               >
                 {product.name}

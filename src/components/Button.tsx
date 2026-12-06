@@ -5,7 +5,8 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 }
 
 export function Button({ variant = 'primary', className = '', ...props }: ButtonProps) {
-  const base = 'rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50'
+  const base =
+    'rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark'
   const styles =
     variant === 'primary'
       ? 'bg-ink text-white hover:bg-ink-2'
