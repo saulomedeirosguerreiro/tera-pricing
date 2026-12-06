@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tera · Precificador</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='28' fill='%230A1633'/%3E%3Crect x='30' y='32' width='60' height='18' fill='%23fff'/%3E%3Crect x='51' y='32' width='18' height='40' fill='%23fff'/%3E%3Crect x='51' y='72' width='18' height='18' fill='%232EE6B0'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0A1633; --ink-2:#22305A; --ink-3:#4A5A85; --mint:#2EE6B0; --mint-d:#12A57C;
+  --ice:#F4F6FA; --line:#D5DBE6; --muted:#5B6577; --card:#FFFFFF; --warn:#E8913A; --bad:#D64545;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ice);color:var(--ink);font:14px/1.45 Inter,system-ui,"Segoe UI",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums}
+
+/* Top bar */
+header{display:flex;align-items:center;gap:14px;padding:14px 28px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:10}
+header .brand{display:flex;align-items:center;gap:10px}
+header .word{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:26px;letter-spacing:-.04em;line-height:1}
+header .tag{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#A9B4C9;font-weight:600;padding-left:14px;border-left:1px solid #2B3A66}
+header .spacer{flex:1}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 12px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--ink-3)}
+.btn.dark{background:transparent;color:#fff;border-color:#2B3A66}
+.btn.dark:hover{border-color:#A9B4C9}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.ghost:hover{color:var(--ink);border-color:var(--line)}
+.btn.small{padding:4px 9px;font-size:13px;border-radius:8px}
+
+/* Layout */
+.app{display:grid;grid-template-columns:230px minmax(0,1fr) 420px;gap:20px;padding:20px 28px 40px;align-items:start}
+@media (max-width:1250px){.app{grid-template-columns:210px minmax(0,1fr)}.results{grid-column:1/-1}}
+@media (max-width:760px){.app{grid-template-columns:1fr;padding:14px}}
+.card{background:var(--card);border-radius:16px;padding:18px 20px;border:1px solid #E6EAF1}
+.eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0 0 10px}
+h2{font-family:"Space Grotesk",Inter,sans-serif;font-size:20px;letter-spacing:-.02em;margin:0}
+h3{font-size:14px;margin:0 0 10px;font-weight:600}
+.stack{display:flex;flex-direction:column;gap:16px}
+
+/* Sidebar */
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav button{all:unset;cursor:pointer;padding:9px 12px;border-radius:10px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.nav button:hover{background:var(--ice)}
+.nav button.on{background:var(--ink);color:#fff}
+.nav button .meta{font-size:12px;color:var(--muted)}
+.nav button.on .meta{color:var(--mint)}
+.nav .sep{height:1px;background:#E6EAF1;margin:10px 0}
+
+/* Forms */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px 16px}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--muted);font-weight:500}
+label.f .hint{font-weight:400;font-size:11.5px;color:#8A93A5}
+input.in,select.in{border:1px solid var(--line);border-radius:9px;padding:7px 10px;background:#fff;color:var(--ink);font-size:14px;width:100%;min-width:0}
+input.in:focus,select.in:focus{outline:2px solid var(--mint);outline-offset:0;border-color:var(--mint-d)}
+.inwrap{position:relative;display:flex;align-items:center}
+.inwrap .u{position:absolute;right:10px;font-size:12px;color:#8A93A5;pointer-events:none}
+.inwrap input{padding-right:46px}
+.title-in{font-family:"Space Grotesk",Inter,sans-serif;font-size:22px;font-weight:700;letter-spacing:-.02em;border:1px solid transparent;border-radius:9px;padding:2px 8px;margin-left:-8px;background:transparent;width:100%}
+.title-in:hover{border-color:var(--line)}
+.title-in:focus{outline:2px solid var(--mint);background:#fff}
+
+/* Filament table */
+table{border-collapse:collapse;width:100%}
+.ftab th{font-size:11.5px;color:var(--muted);font-weight:600;text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ftab td{padding:5px 6px;border-bottom:1px solid #EEF1F6}
+.ftab td input.in{padding:5px 8px;text-align:right}
+.ftab tfoot td{font-weight:600;border-bottom:0;text-align:right;padding-right:14px}
+.ftab .waste{background:#FFF6EC}
+.ftab th.waste{color:#A8641E}
+.swatch{width:28px;height:28px;border-radius:7px;border:1px solid var(--line);padding:0;cursor:pointer;background:none}
+.swatch::-webkit-color-swatch-wrapper{padding:2px}.swatch::-webkit-color-swatch{border:none;border-radius:5px}
+.x{all:unset;cursor:pointer;color:#9AA3B5;padding:2px 6px;border-radius:6px}.x:hover{color:var(--bad);background:#FBEAEA}
+
+.note{font-size:12.5px;color:var(--muted);background:var(--ice);border-radius:10px;padding:10px 12px}
+.note b{color:var(--ink)}
+.warnbox{font-size:13px;background:#FFF3E3;border:1px solid #F4D3A8;color:#7A4A12;border-radius:10px;padding:10px 12px}
+
+/* Results */
+.results{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto}
+@media (max-width:1250px){.results{position:static;max-height:none}}
+.hero{background:var(--ink);color:#fff;border-radius:16px;padding:18px 20px;border:0}
+.hero .eyebrow{color:#A9B4C9}
+.hero .price{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:40px;letter-spacing:-.03em;line-height:1.05}
+.hero .sub{color:#A9B4C9;font-size:12.5px}
+.hero .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid #22305A}
+.hero .k{font-size:11.5px;color:#A9B4C9}
+.hero .v{font-weight:600;font-size:15px}
+.hero .v.m{color:var(--mint)}
+.qsel{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.qsel select{background:#14214A;color:#fff;border:1px solid #2B3A66;border-radius:8px;padding:3px 8px}
+
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:4px 0 12px;background:var(--ice)}
+.bar span{display:block;height:100%}
+.legend{display:grid;grid-template-columns:auto 1fr auto auto;gap:5px 10px;font-size:13px;align-items:center}
+.legend .dot{width:10px;height:10px;border-radius:3px}
+.legend .pct{color:var(--muted);font-size:12px;text-align:right}
+.legend .val{text-align:right;font-weight:500}
+.legend .tot{border-top:1px solid var(--line);padding-top:6px;font-weight:600}
+
+.tiers th{font-size:11.5px;color:var(--muted);font-weight:600;text-align:right;padding:6px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tiers th:first-child,.tiers td:first-child{text-align:left}
+.tiers td{text-align:right;padding:7px 6px;border-bottom:1px solid #EEF1F6;white-space:nowrap}
+.tiers tbody tr{cursor:pointer}
+.tiers tbody tr:hover{background:var(--ice)}
+.tiers tbody tr.on{background:#E3FBF3}
+.tiers tbody tr.on td:first-child{box-shadow:inset 3px 0 0 var(--mint-d)}
+.disc{color:var(--mint-d);font-size:12px;font-weight:600}
+
+.waste-meter{display:flex;gap:12px;align-items:center}
+.waste-meter .big{font-family:"Space Grotesk",Inter,sans-serif;font-size:28px;font-weight:700;letter-spacing:-.02em}
+.mini{height:8px;border-radius:4px;background:#FCE7D0;overflow:hidden;flex:1}
+.mini span{display:block;height:100%;background:var(--ink)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+.hidden{display:none!important}
+
+/* Orçamento (documento A4) */
+.qitem{padding:12px 0;border-bottom:1px solid #EEF1F6}
+.qitem:first-child{padding-top:0}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--ice);padding:4px;border-radius:12px}
+.seg button{all:unset;cursor:pointer;text-align:center;padding:8px 10px;border-radius:9px;font-weight:600;font-size:13.5px;color:var(--muted)}
+.seg button small{display:block;font-weight:400;font-size:11px;margin-top:1px}
+.seg button.on{background:var(--ink);color:#fff}
+.seg button.on small{color:var(--mint)}
+.seg button:focus-visible{outline:2px solid var(--mint)}
+.items th{font-size:11.5px;color:var(--muted);font-weight:600;text-align:left;padding:6px;border-bottom:1px solid var(--line)}
+.paper{background:#fff;border:1px solid #E6EAF1;border-radius:6px;box-shadow:0 6px 24px rgba(10,22,51,.08);overflow:hidden}
+.doc{width:100%;max-width:794px;margin:0 auto;padding:44px 48px;color:#0A1633;font:12.5px/1.5 Inter,system-ui,sans-serif;background:#fff}
+.doc .top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding-bottom:22px;border-bottom:3px solid #0A1633}
+.doc .logo{display:flex;align-items:center;gap:10px}
+.doc .logo .w{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:34px;letter-spacing:-.04em;line-height:1}
+.doc .co{text-align:right;font-size:11.5px;color:#5B6577;line-height:1.6}
+.doc .co b{color:#0A1633;font-size:12.5px}
+.doc .title{display:flex;justify-content:space-between;align-items:flex-end;margin:26px 0 18px}
+.doc .title h1{font-family:"Space Grotesk",Inter,sans-serif;font-size:26px;letter-spacing:-.02em;margin:0}
+.doc .title .meta{text-align:right;font-size:11.5px;color:#5B6577}
+.doc .title .meta b{color:#0A1633}
+.doc .client{background:#F4F6FA;border-radius:10px;padding:12px 16px;margin-bottom:20px}
+.doc .lbl{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#5B6577;font-weight:600;margin-bottom:3px}
+.doc table{width:100%;border-collapse:collapse;margin-bottom:6px}
+.doc th{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#5B6577;font-weight:600;text-align:right;padding:8px 10px;border-bottom:1px solid #0A1633}
+.doc th:first-child,.doc td:first-child{text-align:left}
+.doc td{text-align:right;padding:10px;border-bottom:1px solid #E6EAF1;font-variant-numeric:tabular-nums}
+.doc td small{color:#5B6577}
+.doc .it{display:flex;gap:12px;align-items:center}
+.doc .it img,.doc .it .noimg{width:64px;height:64px;flex:none;object-fit:contain;border-radius:8px;border:1px solid #E6EAF1;background:#fff}
+.imgslot{position:relative;flex:none;border-radius:10px;border:1px solid var(--line);background:#fff;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.imgslot img{width:100%;height:100%;object-fit:contain}
+.imgslot.empty{border:1.5px dashed #B3BDD3;color:var(--muted);font-size:11px;font-weight:600;background:var(--ice);text-align:center;line-height:1.1}
+.imgslot.empty:hover,.imgslot.drag{border-color:var(--mint-d);color:var(--mint-d);background:#E3FBF3}
+.imgslot .imgdel{all:unset;position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;background:rgba(10,22,51,.75);color:#fff;font-size:9px;text-align:center;line-height:16px;opacity:0;cursor:pointer}
+.imgslot:hover .imgdel,.imgslot .imgdel:focus{opacity:1}
+.doc .sum{display:flex;justify-content:flex-end;margin:10px 0 24px}
+.doc .sum div{background:#0A1633;color:#fff;border-radius:10px;padding:12px 18px;min-width:260px;display:flex;justify-content:space-between;gap:20px;align-items:baseline}
+.doc .sum .v{font-family:"Space Grotesk",Inter,sans-serif;font-size:22px;font-weight:700;color:#2EE6B0;font-variant-numeric:tabular-nums}
+.doc .terms{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;margin-bottom:22px}
+.doc .notes{white-space:pre-wrap;border-left:3px solid #2EE6B0;padding:4px 0 4px 12px;color:#22305A;margin-bottom:26px}
+.doc .foot{border-top:1px solid #E6EAF1;padding-top:12px;font-size:10.5px;color:#8A93A5;display:flex;justify-content:space-between}
+#printDoc{display:none}
+.app.quote{grid-template-columns:230px minmax(300px,420px) minmax(0,1fr)}
+@media (max-width:1250px){.app.quote{grid-template-columns:210px minmax(0,1fr)}}
+@media (max-width:760px){.app.quote{grid-template-columns:1fr}}
+@page{size:A4;margin:0}
+@media print{
+  html,body{background:#fff}
+  body > *:not(#printDoc){display:none!important}
+  #printDoc{display:block}
+  #printDoc .doc{max-width:none;padding:16mm 16mm}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="28" fill="#FFFFFF"/><rect x="30" y="32" width="60" height="18" fill="#0A1633"/><rect x="51" y="32" width="18" height="40" fill="#0A1633"/><rect x="51" y="72" width="18" height="18" fill="#2EE6B0"/></svg>
+    <span class="word">tera</span>
+  </div>
+  <span class="tag">Precificador B2B</span>
+  <span class="spacer"></span>
+  <button class="btn dark small" id="btnExport" title="Baixar backup dos produtos e custos">Exportar</button>
+  <button class="btn dark small" id="btnImport" title="Carregar um backup">Importar</button>
+  <input type="file" id="fileImport" accept="application/json" class="hidden">
+  <input type="file" id="imgInput" accept="image/*" class="hidden">
+</header>
+
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="card">
+    <p class="eyebrow">Produtos</p>
+    <div class="nav" id="nav"></div>
+    <div style="display:flex;gap:6px;margin-top:10px">
+      <button class="btn small" id="btnNew">+ Novo</button>
+      <button class="btn small" id="btnDup">Duplicar</button>
+    </div>
+    <div class="nav"><div class="sep"></div></div>
+    <div class="nav"><button id="navQuote"><span>Orçamento / Pedido</span><span class="meta">PDF</span></button><button id="navSettings"><span>Custos da operação</span><span class="meta">⚙</span></button></div>
+  </aside>
+
+  <!-- Main -->
+  <main class="stack" id="main"></main>
+
+  <!-- Results -->
+  <section class="results stack" id="results"></section>
+</div>
+<div class="toast" id="toast"></div>
+<div id="printDoc"></div>
+
+<script>
+/* ================= Modelo de cálculo (puro, sem DOM) ================= */
+const Calc = (() => {
+  // Converte "4h53m", "7m16s", "6m16s + 15m37s" ou "90" (min) em minutos
+  function parseTime(str){
+    if (str == null) return 0;
+    const s = String(str).toLowerCase().replace(',', '.');
+    let total = 0, found = false;
+    const re = /(\d+(?:\.\d+)?)\s*(d|h|m|s)/g; let m;
+    while ((m = re.exec(s))){ found = true; const v = parseFloat(m[1]);
+      total += m[2]==='d'? v*1440 : m[2]==='h'? v*60 : m[2]==='m'? v : v/60; }
+    if (!found){ const v = parseFloat(s); return isFinite(v)? v : 0; }
+    return total;
+  }
+  function roundUp(v, step){ if (!step) return v; return Math.ceil(v/step - 1e-9)*step; }
+
+  // Constantes do produto, independentes da quantidade
+  function base(p, s){
+    const k = Math.max(1, Math.round(p.unitsInSlice || 1));
+    let partG = 0, partCost = 0, wasteG = 0, wasteCost = 0;
+    for (const f of p.filaments){
+      const price = (f.price > 0 ? f.price : s.filPrice) / 1000; // R$/g
+      const pg = (f.model + f.support) / k;
+      const wg = f.purge + f.tower;
+      partG += pg; partCost += pg*price; wasteG += wg; wasteCost += wg*price;
+    }
+    const prep = parseTime(p.prep), total = parseTime(p.time);
+    let swapMin = (p.changes||0) * s.swapSec / 60;
+    const warnings = [];
+    let unitMin = (total - prep - swapMin) / k;
+    if (unitMin <= 0){
+      warnings.push('O tempo das trocas (' + p.changes + ' × ' + s.swapSec + ' s) passa do tempo total do fatiamento. Reduza o "tempo por troca" em Custos da operação. Por enquanto, as trocas foram ignoradas no tempo.');
+      swapMin = 0; unitMin = Math.max(0, (total - prep) / k);
+    }
+    return {k, partG, partCost, wasteG, wasteCost, prep, total, swapMin, unitMin, warnings};
+  }
+
+  // Uma mesa (placa) com n unidades: purga, torre, trocas e preparo não mudam com n
+  function plate(b, n, s){
+    const minutes = b.prep + b.swapMin + n*b.unitMin;
+    const h = minutes/60;
+    return {
+      n, minutes,
+      grams: n*b.partG + b.wasteG,
+      material: n*b.partCost,
+      waste: b.wasteCost,
+      energy: h * s.watts/1000 * s.kwh,
+      machine: h * (s.printerPrice/Math.max(1,s.lifeHours) + s.maintHour),
+      labor: s.plateSetupMin/60 * s.laborRate,
+    };
+  }
+
+  function quote(p, s, Q){
+    const b = base(p, s);
+    Q = Math.max(1, Math.round(Q));
+    const per = Math.max(1, Math.min(Math.round(p.maxPerPlate || b.k), Q));
+    const full = Math.floor(Q/per), rest = Q % per;
+    const plates = [];
+    for (let i=0;i<full;i++) plates.push(plate(b, per, s));
+    if (rest) plates.push(plate(b, rest, s));
+    const sum = key => plates.reduce((a,x)=>a+x[key],0);
+
+    const material = sum('material'), waste = sum('waste'), energy = sum('energy'), machine = sum('machine');
+    const plateLabor = sum('labor');
+    const prod = material + waste + energy + machine + plateLabor;
+    const f = Math.min(0.9, Math.max(0, s.failRate/100));
+    const failure = prod * f/(1-f);
+    const labor = plateLabor + Q*p.postMin/60*s.laborRate + s.orderSetupMin/60*s.laborRate;
+    const packaging = Q * p.pack;
+    const cost = material + waste + energy + machine + labor + packaging + failure;
+    const unitCost = cost/Q;
+    const deduct = (s.tax + s.fees + s.commission)/100;
+    const errors = [];
+    const cascade = s.priceMode !== 'margin';
+    // Cascata: custo + garantia (%) = custo com garantia; + lucro (%) sobre ele = preço
+    const guardU = cascade ? unitCost*s.guardPct/100 : 0;
+    const costGuard = unitCost + guardU;
+    let raw;
+    if (cascade){
+      const gross = costGuard*(1 + s.profitPct/100);
+      if (s.taxOnTop==='yes' && 1 - deduct <= 0.01) errors.push('Impostos + taxas + comissão somam 100% ou mais do preço. Reduza algum deles.');
+      raw = s.taxOnTop==='yes' ? (1 - deduct > 0.01 ? gross/(1-deduct) : NaN) : gross;
+    } else {
+      const denom = 1 - deduct - s.margin/100;
+      if (denom <= 0.01) errors.push('Impostos + taxas + margem somam 100% ou mais do preço. Reduza algum deles.');
+      raw = denom > 0.01 ? unitCost/denom : NaN;
+    }
+    const price = roundUp(raw, s.round);
+    const breakEven = unitCost/(1-deduct);
+    const taxesU = price*deduct;
+    const profitU = price - costGuard - taxesU; // lucro líquido, depois de impostos e da garantia
+    const profitGross = price - costGuard - (s.taxOnTop==='yes' ? taxesU : 0); // lucro antes dos impostos que saem dele
+    if (cascade && profitU < 0) errors.push('Os impostos são maiores que o lucro. Aumente o lucro ou some os impostos ao preço.');
+    const hours = sum('minutes')/60;
+    const grams = sum('grams');
+    const wasteG = plates.length * b.wasteG;
+
+    return {
+      Q, per, plates: plates.length, b, errors, warnings: b.warnings,
+      unitCost, price, breakEven, total: price*Q,
+      profitU, profitPct: price>0? profitU/price : 0, profitOnCost: costGuard>0? profitU/costGuard : 0, taxesU,
+      guardU, costGuard, profitGross, cascade,
+      retail: roundUp(price*s.resellerMarkup, 1),
+      hours, days: hours/(Math.max(1,s.machines)*Math.max(1,s.hoursPerDay)),
+      grams, wasteG, wastePct: grams? wasteG/grams : 0,
+      parts: { // por unidade
+        material: material/Q, waste: waste/Q, energy: energy/Q, machine: machine/Q,
+        labor: labor/Q, packaging: packaging/Q, failure: failure/Q,
+        taxes: taxesU,
+        guard: guardU, profit: profitU,
+      },
+    };
+  }
+  return {parseTime, roundUp, base, plate, quote};
+})();
+
+/* ================= Dados iniciais ================= */
+const DEFAULT_SETTINGS = {
+  filPrice: 120, kwh: 0.95, watts: 120,
+  printerPrice: 8000, lifeHours: 6000, maintHour: 0.40,
+  laborRate: 30, plateSetupMin: 10, orderSetupMin: 30,
+  failRate: 0, swapSec: 55, // falhas cobertas pela garantia sobre o custo
+  failMigrated: true,
+  modelRate: 80,
+  tax: 6, fees: 0, commission: 0, margin: 35,
+  priceMode: 'cascade', guardPct: 35, profitPct: 100, taxOnTop: 'no',
+  round: 0.10, resellerMarkup: 2,
+  machines: 1, hoursPerDay: 20,
+  tiers: '1, 10, 25, 50, 100, 250',
+  coName: 'Tera', coDoc: '', coPhone: '', coEmail: '', coCity: '',
+};
+// Campos que mudam de um modelo de operação para outro. O resto (empresa, faixas, modelagem) vale para tudo.
+const PROFILE_KEYS = ['filPrice','kwh','watts','printerPrice','lifeHours','maintHour','swapSec','machines','hoursPerDay',
+  'laborRate','plateSetupMin','orderSetupMin','failRate','priceMode','guardPct','profitPct','taxOnTop','margin',
+  'tax','fees','commission','round','resellerMarkup'];
+function pickProfile(src, id, name){ const o = {id, name}; PROFILE_KEYS.forEach(k=>{ o[k] = src[k] ?? DEFAULT_SETTINGS[k]; }); return o; }
+const DEFAULT_MODELING = () => ({on:false, mode:'hours', hours:3, rate:0, fixed:150, days:2, desc:'Modelagem 3D do personagem a partir das referências do cliente'});
+const DEFAULT_QUOTE = () => ({
+  seq: 1, client: '', contact: '', validity: 15, leadTime: '', docType: 'quote', showImages: true, // 'quote' = orçamento, 'order' = pedido
+  payment: '50% na confirmação do pedido e 50% na entrega',
+  delivery: 'Retirada ou frete a combinar',
+  notes: 'Cores e acabamento conforme amostra aprovada. Pequenas marcas de camada são características da impressão 3D.',
+  items: [{pid: 'p5', qty: 50}],
+  modeling: DEFAULT_MODELING(),
+});
+const fil = (color, model, support, purge, tower, price=0) => ({color, model, support, purge, tower, price});
+const DEFAULT_PRODUCTS = [
+  { id:'p5', name:'Modelo 5 cm', unitsInSlice:1, maxPerPlate:8, time:'4h53m', prep:'7m16s', changes:134,
+    postMin:5, pack:1.50, filaments:[
+      fil('#F2A33A',3.82,2.12,24.45,8.99), fil('#4A2A12',0.13,0.13,6.89,1.26),
+      fil('#3E7A2C',1.07,0.50,11.64,2.47), fil('#FFFFFF',0.04,0.01,9.15,0.67)]},
+  { id:'p12', name:'Modelo 12 cm', unitsInSlice:1, maxPerPlate:2, time:'11h59m', prep:'6m16s + 15m37s', changes:335,
+    postMin:10, pack:3.00, filaments:[
+      fil('#C8965A',26.77,14.10,39.28,0), fil('#8A5A1E',1.06,0.49,8.22,0),
+      fil('#19C23A',10.11,3.25,28.52,0), fil('#FFFFFF',0.78,0.98,31.57,0)]},
+];
+
+const KEY = 'tera-precificador-v1';
+let state = load();
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY));
+    // Uma vez só: a garantia passou a cobrir as falhas, então a reserva salva antes vai a 0
+    if (s && s.settings && !s.settings.failMigrated){ s.settings.failRate = 0; s.settings.failMigrated = true; }
+    if (s && s.products && s.settings) return normalize(s);
+  }catch(e){}
+  return normalize({products: structuredClone(DEFAULT_PRODUCTS), settings:{...DEFAULT_SETTINGS}, current:'p5'});
+}
+// Completa dados salvos ou importados. Dados antigos (sem modelos) viram um modelo "Padrão" com os custos que já existiam.
+function normalize(d){
+  const st = {selQ:50, view:'product', ...d, settings:{...DEFAULT_SETTINGS, ...d.settings}, quote:{...DEFAULT_QUOTE(), ...(d.quote||{}), modeling:{...DEFAULT_MODELING(), ...((d.quote||{}).modeling||{})}}};
+  if (!Array.isArray(st.profiles) || !st.profiles.length) st.profiles = [pickProfile(st.settings, 'op1', 'Padrão')];
+  st.profiles = st.profiles.map(o=>({...pickProfile(DEFAULT_SETTINGS), ...o}));
+  const ids = new Set(st.profiles.map(o=>o.id));
+  st.products.forEach(p=>{ if (!ids.has(p.profileId)) p.profileId = st.profiles[0].id; });
+  if (!ids.has(st.editProfile)) st.editProfile = st.profiles[0].id;
+  return st;
+}
+let saveT; function save(){ clearTimeout(saveT); saveT = setTimeout(saveNow, 200); }
+function saveNow(){
+  try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
+  catch(e){ toast('Sem espaço para salvar. Remova algumas imagens ou use Exportar para guardar um backup.'); return false; }
+}
+
+/* ================= Imagens dos modelos ================= */
+// Reduz para no máximo 480 px e salva como JPEG com fundo branco (PNG transparente não fica preto)
+function readImage(file){
+  return new Promise((res, rej)=>{
+    if (!file || !/^image\//.test(file.type)) return rej(new Error('tipo'));
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = ()=>{
+      const max = 480, k = Math.min(1, max/Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = ()=>{ URL.revokeObjectURL(url); rej(new Error('leitura')); };
+    img.src = url;
+  });
+}
+let imgTarget = null;
+async function setProductImage(pid, file){
+  const p = state.products.find(x=>x.id===pid); if (!p) return;
+  let data; try { data = await readImage(file); } catch(e){ toast('Não consegui ler esse arquivo. Use JPG, PNG ou WebP.'); return; }
+  const old = p.image; p.image = data;
+  if (!saveNow()){ p.image = old; return; }   // sem espaço: desfaz
+  renderAll(); toast('Imagem salva no produto.');
+}
+function imgSlot(p, size=56){
+  return p.image
+    ? `<div class="imgslot" style="width:${size}px;height:${size}px" data-imgfor="${p.id}" title="Clique ou arraste outra imagem para trocar"><img src="${p.image}" alt="Imagem de ${esc(p.name)}"><button class="imgdel" data-imgdel="${p.id}" title="Remover imagem">✕</button></div>`
+    : `<div class="imgslot empty" style="width:${size}px;height:${size}px" data-imgfor="${p.id}" title="Clique ou arraste a imagem do modelo">+ foto</div>`;
+}
+const cur = () => state.products.find(p=>p.id===state.current) || state.products[0];
+const profileById = id => state.profiles.find(o=>o.id===id) || state.profiles[0];
+const opFor = p => ({...state.settings, ...profileById(p && p.profileId)}); // custos que valem para o produto
+const editOp = () => profileById(state.editProfile);                         // modelo aberto em Custos da operação
+
+/* ================= Formatação ================= */
+const brl = new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+const n1 = new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1});
+const n2 = new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct = v => n1.format(v*100) + '%';
+const money = v => isFinite(v) ? brl.format(v) : '—';
+const fmtIn = v => (v===0||v)? String(v).replace('.',',') : '';
+function num(s){ s = String(s).trim(); if (s.includes(',')) s = s.replace(/\./g,'').replace(',','.'); const v = parseFloat(s); return isFinite(v)? v : 0; }
+function hm(min){ const h = Math.floor(min/60), m = Math.round(min%60); return h? `${h}h${String(m).padStart(2,'0')}` : `${m} min`; }
+const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function tiers(){ const t = String(state.settings.tiers).split(/[;,\s]+/).map(x=>parseInt(x,10)).filter(x=>x>0); return [...new Set(t)].sort((a,b)=>a-b).slice(0,12); }
+
+/* ================= Render ================= */
+const $ = id => document.getElementById(id);
+
+function renderNav(){
+  $('nav').innerHTML = state.products.map(p=>{
+    const q = Calc.quote(p, opFor(p), 1);
+    const on = state.view==='product' && p.id===cur().id;
+    return `<button data-id="${p.id}" class="${on?'on':''}" title="Preço de 1 unidade avulsa"><span>${esc(p.name||'Sem nome')}</span><span class="meta num">${money(q.price)}</span></button>`;
+  }).join('');
+  $('navSettings').classList.toggle('on', state.view==='settings');
+  $('navQuote').classList.toggle('on', state.view==='quote');
+}
+
+function field(label, path, val, unit, hint, attrs=''){
+  return `<label class="f">${label}<span class="inwrap"><input class="in num" inputmode="decimal" data-path="${path}" value="${esc(fmtIn(val))}" ${attrs}>${unit?`<span class="u">${unit}</span>`:''}</span>${hint?`<span class="hint">${hint}</span>`:''}</label>`;
+}
+function textField(label, path, val, hint){
+  return `<label class="f">${label}<input class="in" data-path="${path}" data-type="text" value="${esc(val)}">${hint?`<span class="hint" data-hint="${path}">${hint}</span>`:''}</label>`;
+}
+
+function renderProduct(){
+  const p = cur(), s = opFor(p);
+  const rows = p.filaments.map((f,i)=>`
+    <tr>
+      <td><input type="color" class="swatch" data-path="f.${i}.color" data-type="text" value="${f.color}"></td>
+      <td>${i+1}</td>
+      <td><input class="in num" inputmode="decimal" data-path="f.${i}.model" value="${fmtIn(f.model)}"></td>
+      <td><input class="in num" inputmode="decimal" data-path="f.${i}.support" value="${fmtIn(f.support)}"></td>
+      <td class="waste"><input class="in num" inputmode="decimal" data-path="f.${i}.purge" value="${fmtIn(f.purge)}"></td>
+      <td class="waste"><input class="in num" inputmode="decimal" data-path="f.${i}.tower" value="${fmtIn(f.tower)}"></td>
+      <td><input class="in num" inputmode="decimal" data-path="f.${i}.price" value="${f.price>0?fmtIn(f.price):''}" placeholder="${fmtIn(s.filPrice)}"></td>
+      <td><button class="x" data-del="${i}" title="Remover filamento">✕</button></td>
+    </tr>`).join('');
+
+  $('main').innerHTML = `
+  <div class="card">
+    <p class="eyebrow">Produto</p>
+    <div style="display:flex;gap:14px;align-items:center">
+      ${imgSlot(p, 72)}
+      <input class="title-in" data-path="name" data-type="text" value="${esc(p.name)}" aria-label="Nome do produto">
+      <button class="btn ghost small" id="btnDel">Excluir</button>
+    </div>
+    <div style="display:flex;gap:10px;align-items:flex-end;margin-top:14px;flex-wrap:wrap">
+      <label class="f" style="flex:1;min-width:220px;max-width:360px">Modelo de operação
+        <select class="in" data-path="profileId" data-type="text">${state.profiles.map(o=>`<option value="${o.id}" ${o.id===profileById(p.profileId).id?'selected':''}>${esc(o.name||'Sem nome')}</option>`).join('')}</select>
+        <span class="hint">Custos, lucro e impostos usados neste produto</span></label>
+      <button class="btn small" data-editop="${profileById(p.profileId).id}" style="margin-bottom:22px">Editar modelo</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Filamento por cor (gramas do fatiador)</h3>
+    <p class="note" style="margin:0 0 12px">Copie a linha de <b>gramas</b> de cada filamento em “Resultado do fatiamento”. <b>Purga</b> é a coluna “Corado” e <b>Torre</b> é a torre de limpeza. As colunas em laranja são desperdício de troca de cor: não aumentam quando você coloca mais peças na mesma mesa.</p>
+    <div style="overflow-x:auto">
+    <table class="ftab num">
+      <thead><tr><th></th><th>#</th><th>Peça (g)</th><th>Suporte (g)</th><th class="waste">Purga (g)</th><th class="waste">Torre (g)</th><th>R$/kg</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+      <tfoot><tr><td></td><td style="text-align:left">Total</td><td id="tModel"></td><td id="tSup"></td><td id="tPurge"></td><td id="tTower"></td><td></td><td></td></tr></tfoot>
+    </table>
+    </div>
+    <button class="btn small" id="btnAddFil" style="margin-top:10px">+ Filamento</button>
+  </div>
+
+  <div class="card">
+    <h3>Tempo e trocas</h3>
+    <div class="grid">
+      ${textField('Tempo total', 'time', p.time, 'Como no fatiador, ex.: 4h53m')}
+      ${textField('Tempo de preparação', 'prep', p.prep, 'Ex.: 7m16s ou 6m16s + 15m37s')}
+      ${field('Trocas de filamento', 'changes', p.changes, '', '“Tempos de troca de filamento”')}
+      ${field('Unidades neste fatiamento', 'unitsInSlice', p.unitsInSlice, 'un', 'Quantas peças havia na mesa ao fatiar')}
+    </div>
+    <div class="note" id="timeNote" style="margin-top:12px"></div>
+  </div>
+
+  <div class="card">
+    <h3>Produção em lote e acabamento</h3>
+    <div class="grid">
+      ${field('Máximo por mesa', 'maxPerPlate', p.maxPerPlate, 'un', 'Quantas cabem na mesa de uma vez')}
+      ${field('Pós-processamento', 'postMin', p.postMin, 'min', 'Por unidade: tirar suporte, acabamento')}
+      ${field('Embalagem', 'pack', p.pack, 'R$', 'Por unidade')}
+    </div>
+  </div>`;
+  updateProductTotals();
+}
+
+function updateProductTotals(){
+  const p = cur(); if (!$('tModel')) return;
+  const t = k => n2.format(p.filaments.reduce((a,f)=>a+f[k],0));
+  $('tModel').textContent = t('model'); $('tSup').textContent = t('support');
+  $('tPurge').textContent = t('purge'); $('tTower').textContent = t('tower');
+  const o = opFor(p), b = Calc.base(p, o);
+  $('timeNote').innerHTML = `Leitura: preparação <b>${hm(b.prep)}</b> + trocas de cor <b>${hm(b.swapMin)}</b> (${p.changes} × ${fmtIn(o.swapSec)} s) + impressão <b>${hm(b.unitMin)}</b> por unidade.
+    As trocas não aumentam com mais peças na mesa, então o lote dilui esse tempo.`;
+  ['time','prep'].forEach(k=>{ const h=document.querySelector(`[data-hint="${k}"]`); if(h) h.textContent = '= ' + hm(Calc.parseTime(p[k])); });
+}
+
+function renderSettings(){
+  const op = editOp(), s = {...state.settings, ...op};
+  const machineHour = s.printerPrice/Math.max(1,s.lifeHours) + s.maintHour;
+  const energyHour = s.watts/1000*s.kwh;
+  const uses = id => state.products.filter(p=>p.profileId===id).length;
+  $('main').innerHTML = `
+  <div class="card"><p class="eyebrow">Configuração</p><h2>Custos da operação</h2>
+    <p class="note" style="margin:12px 0 0">Crie um modelo para cada forma de produzir (outra impressora, outro filamento, outra margem). Cada produto escolhe o seu modelo na página dele. Ajuste com os seus números reais.</p>
+    <div class="seg" role="tablist" aria-label="Modelos de operação" style="margin-top:14px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">
+      ${state.profiles.map(o=>{ const n = uses(o.id); return `<button data-op="${o.id}" class="${o.id===op.id?'on':''}" role="tab" aria-selected="${o.id===op.id}">${esc(o.name||'Sem nome')}<small>${n} ${n===1?'produto':'produtos'}</small></button>`; }).join('')}
+    </div>
+    <div style="display:flex;gap:10px;align-items:flex-end;margin-top:12px;flex-wrap:wrap">
+      <label class="f" style="flex:1;min-width:200px">Nome do modelo<input class="in" data-path="op.name" data-type="text" value="${esc(op.name||'')}"></label>
+      <button class="btn small" id="btnOpNew">+ Novo modelo</button>
+      <button class="btn small" id="btnOpDup">Duplicar</button>
+      <button class="btn ghost small" id="btnOpDel">Excluir</button>
+    </div></div>
+
+  <div class="card"><h3>Material e energia</h3><div class="grid">
+    ${field('Filamento (padrão)', 's.filPrice', s.filPrice, 'R$/kg', 'Usado quando a linha não tem preço próprio')}
+    ${field('Energia elétrica', 's.kwh', s.kwh, 'R$/kWh', 'Veja na conta de luz, com impostos')}
+    ${field('Consumo médio da impressora', 's.watts', s.watts, 'W', 'Média com mesa aquecida')}
+  </div></div>
+
+  <div class="card"><h3>Máquina</h3><div class="grid">
+    ${field('Preço da impressora + AMS', 's.printerPrice', s.printerPrice, 'R$')}
+    ${field('Vida útil estimada', 's.lifeHours', s.lifeHours, 'h', 'Horas de impressão até trocar')}
+    ${field('Manutenção', 's.maintHour', s.maintHour, 'R$/h', 'Bicos, placas, peças de desgaste')}
+    ${field('Tempo por troca de cor', 's.swapSec', s.swapSec, 's', 'Corte, troca e purga de um filamento')}
+    ${field('Impressoras', 's.machines', s.machines, 'un', 'Para calcular o prazo')}
+    ${field('Horas de produção por dia', 's.hoursPerDay', s.hoursPerDay, 'h')}
+  </div>
+  <p class="note" style="margin:12px 0 0">Custo por hora de máquina: <b>${money(machineHour)}</b> de desgaste + <b>${money(energyHour)}</b> de energia.</p></div>
+
+  <div class="card"><h3>Mão de obra e perdas</h3><div class="grid">
+    ${field('Valor da sua hora', 's.laborRate', s.laborRate, 'R$/h')}
+    ${field('Preparo por mesa', 's.plateSetupMin', s.plateSetupMin, 'min', 'Iniciar, retirar peças, limpar a placa')}
+    ${field('Atendimento por pedido', 's.orderSetupMin', s.orderSetupMin, 'min', 'Orçamento, fatiamento, envio')}
+    ${field('Taxa de falha', 's.failRate', s.failRate, '%', 'Impressões perdidas a refazer')}
+  </div></div>
+
+  <div class="card"><h3>Lucro</h3>
+    <label class="f" style="max-width:360px">Como calcular o lucro
+      <select class="in" data-path="s.priceMode" data-type="text">
+        <option value="cascade" ${s.priceMode!=='margin'?'selected':''}>Garantia + lucro sobre o custo</option>
+        <option value="margin" ${s.priceMode==='margin'?'selected':''}>Margem única sobre o preço de venda</option>
+      </select></label>
+    ${s.priceMode!=='margin' ? `
+    <div class="grid" style="margin-top:12px">
+      ${field('Garantia sobre o custo', 's.guardPct', s.guardPct, '%', 'Somada ao custo total da unidade')}
+      ${field('Lucro', 's.profitPct', s.profitPct, '%', 'Sobre o custo com garantia')}
+      <label class="f">Impostos e taxas
+        <select class="in" data-path="s.taxOnTop" data-type="text">
+          <option value="no" ${s.taxOnTop!=='yes'?'selected':''}>Saem do lucro</option>
+          <option value="yes" ${s.taxOnTop==='yes'?'selected':''}>Somados ao preço</option>
+        </select><span class="hint">“Saem do lucro” mantém o preço exato da conta</span></label>
+    </div>
+    <p class="note" style="margin:12px 0 0">Exemplo: custo de <b>R$ 10,00</b> + ${fmtIn(s.guardPct)}% de garantia = <b>${money(10*(1+s.guardPct/100))}</b> + ${fmtIn(s.profitPct)}% de lucro = <b>${money(10*(1+s.guardPct/100)*(1+s.profitPct/100))}</b>${s.taxOnTop==='yes' ? ` + impostos e taxas (${fmtIn(s.tax+s.fees+s.commission)}%) = <b>${money(10*(1+s.guardPct/100)*(1+s.profitPct/100)/(1-(s.tax+s.fees+s.commission)/100))}</b>` : ` de preço final. Os impostos (${fmtIn(s.tax+s.fees+s.commission)}%) saem do lucro`}.</p>`
+    : `<div class="grid" style="margin-top:12px">${field('Margem de lucro', 's.margin', s.margin, '%', 'Sobre o preço de venda')}</div>`}
+  </div>
+
+  <div class="card"><h3>Preço de venda</h3><div class="grid">
+    ${field('Impostos', 's.tax', s.tax, '%', 'Alíquota do Simples Nacional ou do seu regime')}
+    ${field('Taxas de pagamento', 's.fees', s.fees, '%', 'Cartão, boleto, marketplace')}
+    ${field('Comissão de vendas', 's.commission', s.commission, '%')}
+    <label class="f">Arredondar preço para cima
+      <select class="in" data-path="s.round">
+        ${[[0,'Sem arredondar'],[0.05,'R$ 0,05'],[0.1,'R$ 0,10'],[0.5,'R$ 0,50'],[1,'R$ 1,00']].map(([v,l])=>`<option value="${v}" ${+s.round===v?'selected':''}>${l}</option>`).join('')}
+      </select></label>
+    ${field('Markup do revendedor', 's.resellerMarkup', s.resellerMarkup, '×', 'Para sugerir o preço final ao cliente B2B')}
+  </div>
+  </div>
+
+  <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+    <span class="note" style="flex:1">Os valores iniciais são estimativas de mercado (novembro de 2026). Troque pelos seus.</span>
+    <button class="btn small" id="btnResetS">Restaurar padrões deste modelo</button>
+  </div>
+
+  <p class="eyebrow" style="margin:10px 0 0">Valem para todos os modelos</p>
+  <div class="card"><h3>Orçamento e tabela</h3><div class="grid">
+    ${field('Hora de modelagem', 's.modelRate', s.modelRate, 'R$/h', 'Valor padrão cobrado no orçamento')}
+  </div>
+  <div style="margin-top:12px">${textField('Faixas de quantidade da tabela B2B', 's.tiers', s.tiers, 'Separe por vírgula, ex.: 1, 10, 25, 50, 100')}</div>
+  </div>
+
+  <div class="card"><h3>Dados da empresa (aparecem no orçamento)</h3><div class="grid">
+    ${textField('Nome', 's.coName', s.coName)}
+    ${textField('CNPJ', 's.coDoc', s.coDoc)}
+    ${textField('Telefone / WhatsApp', 's.coPhone', s.coPhone)}
+    ${textField('E-mail', 's.coEmail', s.coEmail)}
+    ${textField('Cidade / UF', 's.coCity', s.coCity)}
+  </div></div>`;
+}
+
+const PARTS = [
+  ['material','Filamento na peça','#0A1633'],
+  ['waste','Purga e torre (trocas de cor)','#E8913A'],
+  ['energy','Energia','#4A5A85'],
+  ['machine','Desgaste da máquina','#7B89AD'],
+  ['labor','Mão de obra','#22305A'],
+  ['packaging','Embalagem','#B3BDD3'],
+  ['failure','Reserva para falhas','#D64545'],
+  ['taxes','Impostos e taxas','#9AA3B5'],
+  ['guard','Garantia','#8FF2D4'],
+  ['profit','Lucro','#2EE6B0'],
+];
+
+function renderResults(){
+  const holder = $('results');
+  if (state.view === 'settings'){
+    // Resumo dos produtos que usam o modelo aberto
+    const ts = tiers(), op = editOp();
+    const list = state.products.filter(p=>p.profileId===op.id);
+    holder.innerHTML = `<div class="card"><p class="eyebrow">Produtos com “${esc(op.name||'Sem nome')}”</p>
+      ${list.length ? `<table class="tiers num"><thead><tr><th>Produto</th><th>${ts[0]} un</th><th>${ts[ts.length-1]} un</th></tr></thead><tbody>
+      ${list.map(p=>{ const o = opFor(p); return `<tr data-go="${p.id}"><td>${esc(p.name)}</td><td>${money(Calc.quote(p,o,ts[0]).price)}</td><td>${money(Calc.quote(p,o,ts[ts.length-1]).price)}</td></tr>`; }).join('')}
+      </tbody></table><p class="note" style="margin:12px 0 0">Preço unitário sugerido. Clique para abrir o produto.</p>`
+      : `<p class="note" style="margin:0">Nenhum produto usa este modelo ainda. Abra um produto e escolha este modelo em “Modelo de operação”.</p>`}</div>`;
+    return;
+  }
+  const p = cur(), ts = tiers(), s = opFor(p);
+  if (!ts.includes(state.selQ)) state.selQ = ts.includes(50)? 50 : ts[Math.min(ts.length-1, Math.floor(ts.length/2))];
+  const q = Calc.quote(p, s, state.selQ);
+  const q1 = Calc.quote(p, s, 1);
+  const msgs = [...q.errors, ...q.warnings].map(m=>`<div class="warnbox">${esc(m)}</div>`).join('');
+
+  const total = Object.values(q.parts).reduce((a,v)=>a+Math.max(0,v),0) || 1;
+  const bar = PARTS.map(([k,,c])=>`<span style="width:${Math.max(0,q.parts[k])/total*100}%;background:${c}" title="${k}"></span>`).join('');
+  const legend = PARTS.filter(([k])=>!(k.startsWith('profit') && Math.abs(q.parts[k])<0.005)).map(([k,l,c])=>`<span class="dot" style="background:${c}"></span><span>${l}</span><span class="pct num">${pct(q.parts[k]/q.price||0)}</span><span class="val num">${money(q.parts[k])}</span>`).join('');
+
+  const rows = ts.map(Q=>{
+    const t = Calc.quote(p, s, Q);
+    const d = q1.price>0 ? 1 - t.price/q1.price : 0;
+    return `<tr data-q="${Q}" class="${Q===state.selQ?'on':''}"><td>${Q} un</td><td><b>${money(t.price)}</b>${d>0.005?` <span class="disc">−${Math.round(d*100)}%</span>`:''}</td><td>${money(t.total)}</td><td>${t.plates} × ${t.per}</td><td>${t.days<1? hm(t.hours*60) : n1.format(t.days)+' d'}</td></tr>`;
+  }).join('');
+
+  const b = q.b; const single = Calc.quote(p, s, 1);
+  holder.innerHTML = `
+  ${msgs}
+  <div class="card hero">
+    <div class="qsel"><p class="eyebrow" style="margin:0">Preço unitário sugerido · pedido de</p>
+      <select id="selQ">${ts.map(Q=>`<option value="${Q}" ${Q===state.selQ?'selected':''}>${Q} un</option>`).join('')}</select></div>
+    <div class="price num">${money(q.price)}</div>
+    <div class="sub num">Total do pedido ${money(q.total)} · ${q.plates} ${q.plates>1?'mesas':'mesa'} de até ${q.per} un · ${n1.format(q.hours)} h de máquina</div>
+    <div class="row num">
+      <div><div class="k">Custo por unidade</div><div class="v">${money(q.unitCost)}</div></div>
+      <div><div class="k">Lucro por unidade</div><div class="v m">${money(q.profitU)}</div><div class="k">líquido, após impostos</div></div>
+      <div><div class="k">Preço mínimo</div><div class="v">${money(q.breakEven)}</div></div>
+    </div>
+    <div class="row num" style="grid-template-columns:1fr 1fr">
+      <div><div class="k">Revenda sugerida ao cliente (${fmtIn(s.resellerMarkup)}×)</div><div class="v">${money(q.retail)}</div></div>
+      <div><div class="k">Prazo de produção</div><div class="v">${q.days<1? hm(q.hours*60) : n1.format(q.days)+' dias'}</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><h3>Tabela B2B por quantidade</h3><button class="btn ghost small" id="btnCopy">Copiar tabela</button></div>
+    <table class="tiers num"><thead><tr><th>Pedido</th><th>Preço un.</th><th>Total</th><th>Mesas</th><th>Prazo</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="note" style="margin:10px 0 0">O desconto vem do custo real: mais peças por mesa dividem a purga, as trocas de cor e o atendimento do pedido.</p>
+  </div>
+
+  ${s.priceMode!=='margin' ? `<div class="card">
+    <h3>Como o preço é montado (por unidade)</h3>
+    <table class="tiers num"><tbody>
+      <tr style="cursor:default"><td>Custo da unidade <span style="color:var(--muted);font-size:12px">tudo incluído</span></td><td>${money(q.unitCost)}</td></tr>
+      <tr style="cursor:default"><td>+ Garantia <span class="disc">${fmtIn(s.guardPct)}%</span></td><td>${money(q.guardU)}</td></tr>
+      <tr style="cursor:default"><td><b>= Custo com garantia</b></td><td><b>${money(q.costGuard)}</b></td></tr>
+      <tr style="cursor:default"><td>+ Lucro <span class="disc">${fmtIn(s.profitPct)}%</span></td><td>${money(q.costGuard*s.profitPct/100)}</td></tr>
+      ${s.taxOnTop==='yes' ? `<tr style="cursor:default"><td>+ Impostos e taxas <span class="disc">${fmtIn(s.tax+s.fees+s.commission)}%</span></td><td>${money(q.taxesU)}</td></tr>` : ''}
+      <tr style="cursor:default"><td><b>= Preço final</b>${Math.abs(q.price - (s.taxOnTop==='yes' ? q.costGuard*(1+s.profitPct/100)/(1-(s.tax+s.fees+s.commission)/100) : q.costGuard*(1+s.profitPct/100)))>0.004?' <span style="color:var(--muted);font-size:12px">arredondado</span>':''}</td><td><b>${money(q.price)}</b></td></tr>
+      ${s.taxOnTop!=='yes' ? `<tr style="cursor:default"><td>− Impostos e taxas <span class="disc">${fmtIn(s.tax+s.fees+s.commission)}%</span></td><td>${money(-q.taxesU)}</td></tr>` : ''}
+      <tr style="cursor:default"><td><b>Lucro líquido</b> <span class="disc">${pct(q.profitOnCost)} sobre o custo com garantia</span></td><td style="color:var(--mint-d)"><b>${money(q.profitU)}</b></td></tr>
+    </tbody></table>
+  </div>` : ''}
+
+  <div class="card">
+    <h3>Para onde vai o preço (${state.selQ} un)</h3>
+    <div class="bar">${bar}</div>
+    <div class="legend">${legend}<span></span><span class="tot">Preço por unidade</span><span class="tot pct num">100%</span><span class="tot val num">${money(q.price)}</span></div>
+  </div>
+
+  <div class="card">
+    <h3>Desperdício de filamento</h3>
+    <div class="waste-meter"><div class="big num" style="color:var(--warn)">${pct(single.wastePct)}</div>
+      <div style="flex:1;font-size:13px;color:var(--muted)">do filamento vira purga e torre imprimindo <b style="color:var(--ink)">1 unidade</b> por mesa (${n1.format(b.wasteG)} g de ${n1.format(single.grams)} g).</div></div>
+    <div class="waste-meter" style="margin-top:10px"><div class="big num" style="color:var(--mint-d)">${pct(q.wastePct)}</div>
+      <div style="flex:1;font-size:13px;color:var(--muted)">com <b style="color:var(--ink)">${q.per} por mesa</b> no pedido de ${state.selQ} un. Para cortar mais, use “Purgar no preenchimento do objeto” no fatiador ou agrupe cores por camada.</div></div>
+  </div>`;
+}
+
+/* ================= Orçamento ================= */
+const quoteNo = () => `${new Date().getFullYear()}-${String(state.quote.seq).padStart(3,'0')}`;
+const dateBR = d => d.toLocaleDateString('pt-BR');
+
+function quoteData(){
+  const qt = state.quote, s = state.settings;
+  const lines = qt.items.map((it, idx)=>{
+    const p = state.products.find(x=>x.id===it.pid);
+    if (!p || !(it.qty>0)) return null;
+    const q = Calc.quote(p, opFor(p), it.qty);
+    const custom = it.total != null && it.total >= 0;
+    const total = custom ? it.total : q.total;
+    return {idx, p, qty:q.Q, price: total/q.Q, total, hours:q.hours, days:q.days, custom, suggested:q.total};
+  }).filter(Boolean);
+  const m = qt.modeling;
+  const rate = m.rate > 0 ? m.rate : s.modelRate;
+  const model = m.on ? {hours:m.hours, rate, total: m.mode==='fixed' ? m.fixed : m.hours*rate, days: Math.max(0, Math.round(m.days||0))} : null;
+  const total = lines.reduce((a,l)=>a+l.total,0) + (model ? model.total : 0);
+  const hours = lines.reduce((a,l)=>a+l.hours,0);
+  const prodDays = lines.length ? Math.max(1, Math.ceil(lines.reduce((a,l)=>a+l.days,0) - 1e-9)) : 0; // cada item no ritmo do seu modelo
+  const days = Math.max(1, prodDays + (model ? model.days : 0));
+  const today = new Date(); const valid = new Date(today); valid.setDate(valid.getDate() + (+qt.validity||0));
+  return {lines, model, total, hours, prodDays, days, today, valid};
+}
+
+// Prazo oculto temporariamente no orçamento/pedido. Mude para true para mostrar de novo (campo e PDF).
+const SHOW_LEAD_TIME = false;
+
+// Prazo digitado: só número vira "N dias úteis após a confirmação"; texto livre aparece como está
+function leadText(v){
+  const t = String(v ?? '').trim(); if (!t) return '';
+  if (/^\d+$/.test(t)){ const n = +t; return `${n} ${n>1?'dias úteis':'dia útil'} após a confirmação`; }
+  return esc(t);
+}
+
+function docHTML(){
+  const qt = state.quote, s = state.settings, d = quoteData();
+  const co = [s.coDoc && 'CNPJ ' + s.coDoc, s.coCity, s.coPhone, s.coEmail].filter(Boolean).map(esc).join('<br>');
+  const m = qt.modeling;
+  const modelRow = d.model ? `<tr><td><b>Modelagem 3D</b>${m.desc?'<br><small>'+esc(m.desc)+'</small>':''}</td><td>${m.mode==='fixed' ? '1 serviço' : n1.format(d.model.hours)+' h'}</td><td>${m.mode==='fixed' ? money(d.model.total) : money(d.model.rate)+'/h'}</td><td><b>${money(d.model.total)}</b></td></tr>` : '';
+  const showImg = qt.showImages !== false && d.lines.some(l=>l.p.image);
+  const rows = (d.lines.length || d.model) ? modelRow + d.lines.map(l=>`<tr><td><div class="it">${showImg ? (l.p.image ? `<img src="${l.p.image}" alt="">` : '<span class="noimg"></span>') : ''}<div><b>${esc(l.p.name)}</b><br><small>Impressão 3D multicolor</small></div></div></td><td>${l.qty} un</td><td>${money(l.price)}</td><td><b>${money(l.total)}</b></td></tr>`).join('')
+    : `<tr><td colspan="4" style="text-align:center;color:#8A93A5">Adicione itens ao orçamento</td></tr>`;
+  return `<div class="doc">
+    <div class="top">
+      <div class="logo"><svg width="46" height="46" viewBox="0 0 120 120"><rect width="120" height="120" rx="28" fill="#0A1633"/><rect x="30" y="32" width="60" height="18" fill="#fff"/><rect x="51" y="32" width="18" height="40" fill="#fff"/><rect x="51" y="72" width="18" height="18" fill="#2EE6B0"/></svg><span class="w">tera</span></div>
+      <div class="co"><b>${esc(s.coName||'Tera')}</b>${co?'<br>'+co:''}</div>
+    </div>
+    <div class="title"><h1>${docName()}</h1>
+      <div class="meta">Nº <b>${quoteNo()}</b><br>${isOrder() ? `Data do pedido <b>${dateBR(d.today)}</b>` : `Emitido em ${dateBR(d.today)}<br>Válido até <b>${dateBR(d.valid)}</b>`}</div></div>
+    <div class="client"><div class="lbl">Cliente</div><b>${esc(qt.client||'—')}</b>${qt.contact?'<br>'+esc(qt.contact):''}</div>
+    <table><thead><tr><th>Item</th><th>Quantidade</th><th>Preço unitário</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>
+    ${isOrder() ? `<div class="sum"><div><span>Total do pedido</span><span class="v">${money(d.total)}</span></div></div>` : '<div style="height:18px"></div>'}
+    <div class="terms">
+      ${SHOW_LEAD_TIME ? `<div><div class="lbl">${d.model ? 'Prazo de entrega' : 'Prazo de produção'}</div>${leadText(qt.leadTime) || `${d.days} ${d.days>1?'dias úteis':'dia útil'} após a confirmação${d.model && d.model.days && d.prodDays ? `<br><small style="color:#5B6577">${d.model.days} de modelagem + ${d.prodDays} de produção</small>` : ''}`}</div>` : ''}
+      <div><div class="lbl">Pagamento</div>${esc(qt.payment)}</div>
+      <div><div class="lbl">Entrega</div>${esc(qt.delivery)}</div>
+      ${isOrder() ? '' : `<div><div class="lbl">Validade</div>${+qt.validity||0} dias</div>`}
+    </div>
+    ${qt.notes?`<div class="lbl">Observações</div><div class="notes">${esc(qt.notes)}</div>`:''}
+    <div class="foot"><span>${esc(s.coName||'Tera')} · impressão 3D sob encomenda</span><span>${docName()} ${quoteNo()}</span></div>
+  </div>`;
+}
+const isOrder = () => state.quote.docType === 'order';
+const docName = () => isOrder() ? 'Pedido' : 'Orçamento';
+
+function renderQuote(){
+  const qt = state.quote;
+  const opts = sel => state.products.map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${esc(p.name)}</option>`).join('');
+  const items = qt.items.map((it,i)=>`<div class="qitem">
+      <div style="display:flex;gap:8px;align-items:center">
+        ${(p=>p?imgSlot(p, 44):'')(state.products.find(x=>x.id===it.pid))}
+        <select class="in" data-path="q.items.${i}.pid" data-type="text">${opts(it.pid)}</select>
+        <button class="x" data-delitem="${i}" title="Remover item">✕</button>
+      </div>
+      <div style="display:grid;grid-template-columns:110px 1fr;gap:8px;margin-top:8px">
+        <label class="f">Quantidade<span class="inwrap"><input class="in num" inputmode="decimal" data-path="q.items.${i}.qty" value="${fmtIn(it.qty)}" style="padding-right:28px;text-align:right"><span class="u">un</span></span></label>
+        <label class="f">Total do item (editável)<span class="inwrap"><input class="in num" inputmode="decimal" data-path="q.items.${i}.total" data-total="${i}" style="padding-right:30px;text-align:right" title="Edite para aplicar outro valor a este item"><span class="u">R$</span></span></label>
+      </div>
+      <div class="num" style="text-align:right;font-size:12px;color:var(--muted);margin-top:4px" data-line="${i}"></div>
+    </div>`).join('');
+  $('main').innerHTML = `
+  <div class="card"><p class="eyebrow">${docName()}</p>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <h2>Nº <span id="qNo">${quoteNo()}</span></h2>
+      <div style="display:flex;gap:8px"><button class="btn small" id="btnNewQuote">Novo documento</button><button class="btn primary small" id="btnPrint">Baixar PDF</button></div>
+    </div>
+    <div class="seg" role="radiogroup" aria-label="Tipo de documento" style="margin-top:14px">
+      <button data-doctype="quote" class="${isOrder()?'':'on'}" role="radio" aria-checked="${!isOrder()}">Orçamento<small>sem total geral, com validade</small></button>
+      <button data-doctype="order" class="${isOrder()?'on':''}" role="radio" aria-checked="${isOrder()}">Pedido<small>com total do pedido</small></button>
+    </div></div>
+  <div class="card"><h3>Cliente</h3><div class="grid">
+    ${textField('Empresa / nome', 'q.client', qt.client)}
+    ${textField('Contato', 'q.contact', qt.contact, 'Pessoa, telefone ou e-mail')}
+  </div></div>
+  <div class="card"><h3>Itens</h3>
+    <div class="qitems">${items}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap">
+      <button class="btn small" id="btnAddItem">+ Item</button>
+      <label style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);cursor:pointer"><input type="checkbox" data-path="q.showImages" data-type="bool" ${qt.showImages!==false?'checked':''} style="accent-color:var(--mint-d)">Mostrar imagens no PDF</label>
+    </div>
+    <p class="note" style="margin:12px 0 0">Clique em <b>+ foto</b> ou arraste uma imagem para o quadro do item. A imagem fica salva no produto e vale para todos os orçamentos.</p>
+    <p class="note" style="margin:12px 0 0">O total sugerido sai da tabela B2B de cada produto. Digite outro valor no total para negociar um item. Use ↺ para voltar ao sugerido. Se você mudar o produto ou a quantidade, o item volta ao valor sugerido.</p></div>
+  <div class="card">
+    <label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" data-path="q.modeling.on" data-type="bool" ${qt.modeling.on?'checked':''} style="width:18px;height:18px;accent-color:var(--mint-d)"><h3 style="margin:0">Cobrar modelagem 3D</h3></label>
+    ${qt.modeling.on ? `<div class="stack" style="gap:12px;margin-top:12px">
+      <label class="f" style="max-width:260px">Forma de cobrança
+        <select class="in" data-path="q.modeling.mode" data-type="text">
+          <option value="hours" ${qt.modeling.mode!=='fixed'?'selected':''}>Por hora</option>
+          <option value="fixed" ${qt.modeling.mode==='fixed'?'selected':''}>Valor fechado</option>
+        </select></label>
+      <div class="grid">
+        ${qt.modeling.mode==='fixed'
+          ? field('Valor da modelagem', 'q.modeling.fixed', qt.modeling.fixed, 'R$')
+          : field('Horas de modelagem', 'q.modeling.hours', qt.modeling.hours, 'h') + field('Valor da hora', 'q.modeling.rate', qt.modeling.rate>0?qt.modeling.rate:'', 'R$/h', 'Vazio usa o padrão de R$ '+fmtIn(state.settings.modelRate)+'/h', 'placeholder="'+fmtIn(state.settings.modelRate)+'"')}
+        ${field('Prazo da modelagem', 'q.modeling.days', qt.modeling.days, 'dias', 'Somado ao prazo de produção')}
+      </div>
+      ${textField('Descrição no orçamento', 'q.modeling.desc', qt.modeling.desc)}
+      <div class="note" id="modelNote"></div>
+    </div>` : '<p class="note" style="margin:10px 0 0">Marque para incluir a criação ou o ajuste do modelo 3D como item do orçamento, cobrado uma vez por pedido.</p>'}
+  </div>
+  <div class="card"><h3>Condições</h3><div class="stack" style="gap:12px">
+    <div class="grid">
+      ${field('Validade', 'q.validity', qt.validity, 'dias')}
+      ${SHOW_LEAD_TIME ? `<label class="f">Prazo de entrega<input class="in" data-path="q.leadTime" data-type="text" value="${esc(qt.leadTime||'')}" id="leadIn"><span class="hint" id="leadHint"></span></label>` : ''}
+    </div>
+    ${textField('Pagamento', 'q.payment', qt.payment)}
+    ${textField('Entrega', 'q.delivery', qt.delivery)}
+  </div>
+  <label class="f" style="margin-top:12px">Observações<textarea class="in" rows="3" data-path="q.notes" data-type="text" style="resize:vertical">${esc(qt.notes)}</textarea></label></div>`;
+  updateQuote();
+}
+
+function updateQuote(){
+  const d = quoteData(), s = state.settings;
+  state.quote.items.forEach((it,i)=>{
+    const c = document.querySelector(`[data-line="${i}"]`); if (!c) return;
+    const inp = document.querySelector(`[data-total="${i}"]`);
+    const l = d.lines.find(x=>x.idx===i);
+    if (!l){ c.textContent = '—'; return; }
+    // O campo segue o valor sugerido enquanto não for editado (e nunca é reescrito durante a digitação)
+    if (inp && document.activeElement !== inp && !l.custom) inp.value = n2.format(l.total);
+    if (inp) inp.style.borderColor = l.custom ? 'var(--warn)' : '';
+    c.innerHTML = l.custom
+      ? `${money(l.price)} un · sugerido ${money(l.suggested)} <button class="x" data-resetline="${i}" title="Voltar ao valor sugerido" style="color:var(--mint-d)">↺</button>`
+      : `${money(l.price)} un`;
+  });
+  const li = $('leadIn'), lh = $('leadHint');
+  if (li){ li.placeholder = `${d.days} (calculado)`;
+    lh.textContent = String(state.quote.leadTime||'').trim() ? `Calculado: ${d.days} dias úteis. Apague para voltar ao cálculo.` : 'Vazio usa o cálculo. Aceita número ou texto, ex.: 15 a 20 dias úteis'; }
+  const mn = $('modelNote'); if (mn && d.model) mn.innerHTML = `Modelagem: <b>${money(d.model.total)}</b>, cobrada uma vez neste pedido.`;
+  $('results').innerHTML = `<div class="paper">${docHTML()}</div>`;
+}
+
+function printQuote(){
+  const d = quoteData();
+  if (!d.lines.length && !d.model){ toast('Adicione pelo menos um item.'); return; }
+  $('printDoc').innerHTML = docHTML();
+  const old = document.title;
+  const cli = (state.quote.client||'cliente').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'');
+  document.title = `${isOrder()?'Pedido':'Orcamento'}-Tera-${quoteNo()}-${cli}`; // vira o nome do PDF
+  window.print();
+  setTimeout(()=>{ document.title = old; }, 500);
+}
+
+function renderAll(){
+  renderNav();
+  document.querySelector('.app').classList.toggle('quote', state.view==='quote');
+  if (state.view === 'quote'){ renderQuote(); return; }
+  if (state.view === 'settings') renderSettings(); else renderProduct();
+  renderResults();
+}
+function refresh(){
+  renderNav();
+  if (state.view==='quote'){ updateQuote(); save(); return; }
+  renderResults(); if (state.view==='product') updateProductTotals(); save();
+}
+
+/* ================= Eventos ================= */
+function setPath(path, raw, isText){
+  const p = cur(), s = state.settings;
+  const v = isText ? raw : num(raw);
+  const parts = path.split('.');
+  if (parts[0]==='s'){ const tgt = PROFILE_KEYS.includes(parts[1]) ? editOp() : s; tgt[parts[1]] = parts[1]==='round' ? parseFloat(raw) : v; return; }
+  if (parts[0]==='op'){ editOp()[parts[1]] = v; return; }
+  if (parts[0]==='q'){
+    if (parts[1]==='items'){
+      const it = state.quote.items[+parts[2]], k = parts[3];
+      if (k==='total') it.total = String(raw).trim()==='' ? null : Math.max(0, Math.round(v*100)/100);
+      else { it[k] = k==='qty' ? Math.max(0, Math.round(v)) : v; it.total = null; } // mudou produto/quantidade: volta ao sugerido
+    }
+    else if (parts[1]==='modeling') state.quote.modeling[parts[2]] = v;
+    else state.quote[parts[1]] = v;
+    return;
+  }
+  if (parts[0]==='f'){ p.filaments[+parts[1]][parts[2]] = v; return; }
+  p[path] = v;
+}
+document.addEventListener('input', e=>{
+  const el = e.target; if (!el.dataset.path) return;
+  if (el.dataset.type==='bool') setPath(el.dataset.path, el.checked, true);
+  else setPath(el.dataset.path, el.value, el.dataset.type==='text');
+  refresh();
+});
+document.addEventListener('change', e=>{
+  const el = e.target;
+  if (el.id==='selQ'){ state.selQ = +el.value; refresh(); return; }
+  if (el.dataset.path==='s.round'){ setPath('s.round', el.value); refresh(); }
+  if (el.dataset.path==='q.modeling.on' || el.dataset.path==='q.modeling.mode'){ renderQuote(); return; }
+  if (el.dataset.path==='profileId'){ renderAll(); return; } // trocou o modelo do produto
+  if (el.dataset.path && state.view==='settings') renderSettings(); // atualiza o custo/hora exibido
+});
+document.addEventListener('click', e=>{
+  const t = e.target.closest('button, tr[data-q], tr[data-go]'); if (!t) return;
+  if (t.dataset.id){ state.current = t.dataset.id; state.view='product'; renderAll(); save(); return; }
+  if (t.dataset.q){ state.selQ = +t.dataset.q; refresh(); return; }
+  if (t.dataset.go){ state.current = t.dataset.go; state.view='product'; renderAll(); save(); return; }
+  if (t.dataset.del!=null){ cur().filaments.splice(+t.dataset.del,1); renderAll(); save(); return; }
+  if (t.dataset.imgdel){
+    const p = state.products.find(x=>x.id===t.dataset.imgdel);
+    if (p && confirm(`Remover a imagem de "${p.name}"?`)){ delete p.image; renderAll(); save(); }
+    return;
+  }
+  if (t.dataset.op){ state.editProfile = t.dataset.op; renderAll(); save(); return; }
+  if (t.dataset.editop){ state.editProfile = t.dataset.editop; state.view='settings'; renderAll(); save(); return; }
+  if (t.dataset.doctype){ state.quote.docType = t.dataset.doctype; renderQuote(); save(); return; }
+  if (t.dataset.resetline!=null){ state.quote.items[+t.dataset.resetline].total = null; refresh(); return; }
+  if (t.dataset.delitem!=null){ state.quote.items.splice(+t.dataset.delitem,1); renderAll(); save(); return; }
+  switch (t.id){
+    case 'navQuote': state.view='quote'; renderAll(); save(); break;
+    case 'btnAddItem': state.quote.items.push({pid: cur().id, qty: 10}); renderAll(); save(); break;
+    case 'btnPrint': printQuote(); break;
+    case 'btnNewQuote':
+      if (confirm('Começar um novo orçamento? O número avança e cliente e itens são limpos.')){
+        const q = state.quote; q.seq++; q.client=''; q.contact=''; q.items=[{pid: cur().id, qty: 10}]; q.modeling.on=false; q.leadTime=''; renderAll(); save(); }
+      break;
+    case 'navSettings': state.view='settings'; renderAll(); save(); break;
+    case 'btnAddFil': cur().filaments.push(fil('#9AA3B5',0,0,0,0)); renderAll(); save(); break;
+    case 'btnNew': {
+      const id='p'+Date.now();
+      state.products.push({id, profileId: cur().profileId, name:'Novo produto', unitsInSlice:1, maxPerPlate:4, time:'1h00m', prep:'6m', changes:0, postMin:5, pack:1, filaments:[fil('#0A1633',10,0,0,0)]});
+      state.current=id; state.view='product'; renderAll(); save(); break; }
+    case 'btnDup': {
+      const c = structuredClone(cur()); c.id='p'+Date.now(); c.name += ' (cópia)';
+      state.products.push(c); state.current=c.id; state.view='product'; renderAll(); save(); break; }
+    case 'btnDel':
+      if (state.products.length<2){ toast('Mantenha pelo menos um produto.'); break; }
+      if (confirm(`Excluir "${cur().name}"?`)){ const gone = cur().id; state.products = state.products.filter(p=>p.id!==gone); state.current=state.products[0].id;
+        state.quote.items.forEach(it=>{ if (it.pid===gone) it.pid = state.current; }); renderAll(); save(); }
+      break;
+    case 'btnResetS':
+      if (confirm(`Restaurar os custos de "${editOp().name}" para os valores padrão?`)){ const o = editOp(); Object.assign(o, pickProfile(DEFAULT_SETTINGS, o.id, o.name)); renderAll(); save(); }
+      break;
+    case 'btnOpNew': {
+      const o = pickProfile(DEFAULT_SETTINGS, 'op'+Date.now(), 'Nova operação');
+      state.profiles.push(o); state.editProfile = o.id; renderAll(); save(); break; }
+    case 'btnOpDup': {
+      const o = {...editOp(), id:'op'+Date.now()}; o.name = (o.name||'Modelo') + ' (cópia)';
+      state.profiles.push(o); state.editProfile = o.id; renderAll(); save(); break; }
+    case 'btnOpDel': {
+      if (state.profiles.length<2){ toast('Mantenha pelo menos um modelo de operação.'); break; }
+      const o = editOp(), rest = state.profiles.filter(x=>x.id!==o.id), n = state.products.filter(p=>p.profileId===o.id).length;
+      if (confirm(`Excluir o modelo "${o.name}"?` + (n ? ` ${n} ${n===1?'produto passa':'produtos passam'} a usar "${rest[0].name}".` : ''))){
+        state.products.forEach(p=>{ if (p.profileId===o.id) p.profileId = rest[0].id; });
+        state.profiles = rest; state.editProfile = rest[0].id; renderAll(); save(); }
+      break; }
+    case 'btnCopy': copyTable(); break;
+    case 'btnExport': exportJSON(); break;
+    case 'btnImport': $('fileImport').click(); break;
+  }
+});
+// Imagem do modelo: clique no quadro abre o seletor; também aceita arrastar e soltar
+document.addEventListener('click', e=>{
+  if (e.target.closest('[data-imgdel]')) return;
+  const slot = e.target.closest('[data-imgfor]'); if (!slot) return;
+  imgTarget = slot.dataset.imgfor; $('imgInput').click();
+});
+$('imgInput').addEventListener('change', e=>{
+  const f = e.target.files[0]; if (f && imgTarget) setProductImage(imgTarget, f);
+  e.target.value = '';
+});
+document.addEventListener('dragover', e=>{
+  const slot = e.target.closest && e.target.closest('[data-imgfor]');
+  if (slot){ e.preventDefault(); slot.classList.add('drag'); }
+});
+document.addEventListener('dragleave', e=>{ const slot = e.target.closest && e.target.closest('[data-imgfor]'); if (slot) slot.classList.remove('drag'); });
+document.addEventListener('drop', e=>{
+  const slot = e.target.closest && e.target.closest('[data-imgfor]'); if (!slot) return;
+  e.preventDefault(); slot.classList.remove('drag');
+  const f = e.dataTransfer.files[0]; if (f) setProductImage(slot.dataset.imgfor, f);
+});
+
+$('fileImport').addEventListener('change', async e=>{
+  const f = e.target.files[0]; if (!f) return;
+  try{ const d = JSON.parse(await f.text()); if (!d.products||!d.settings) throw 0;
+    state = normalize(d); state.current = state.products[0].id;
+    renderAll(); save(); toast('Backup carregado.'); }
+  catch(err){ toast('Arquivo inválido.'); }
+  e.target.value='';
+});
+
+function copyTable(){
+  const p = cur(), s = opFor(p);
+  const lines = [`Tera · ${p.name}`, 'Quantidade\tPreço unitário\tTotal\tPrazo de produção'];
+  for (const Q of tiers()){ const t = Calc.quote(p,s,Q);
+    lines.push(`${Q} un\t${money(t.price)}\t${money(t.total)}\t${Math.max(1,Math.ceil(t.days))} dia(s) útil(eis)`); }
+  navigator.clipboard.writeText(lines.join('\n')).then(()=>toast('Tabela copiada. Cole na planilha ou no e-mail.'), ()=>toast('Não foi possível copiar.'));
+}
+function exportJSON(){
+  const blob = new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `tera-precificador-${new Date().toISOString().slice(0,10)}.json`; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+}
+let toastT; function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2200); }
+
+renderAll();
+</script>
+</body>
+</html>
