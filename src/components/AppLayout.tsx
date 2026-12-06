@@ -20,7 +20,7 @@ export function AppLayout() {
 
   return (
     <div className="min-h-screen bg-ice">
-      <header className="bg-ink text-white print:hidden">
+      <header className="bg-ink text-white">
         <div className="flex items-center gap-4 px-4 py-3 sm:px-6">
           <span className="font-display text-xl font-bold">tera</span>
           <nav aria-label="Navegação principal" className="hidden gap-4 text-sm sm:flex">

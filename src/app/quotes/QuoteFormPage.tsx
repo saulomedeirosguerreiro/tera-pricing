@@ -31,7 +31,13 @@ import {
   quoteFormSchema,
   type QuoteFormInput,
 } from '../../lib/validation/quotes'
-import { QuoteDocument } from './QuoteDocument'
+import {
+  PAYMENT_METHOD_PRESETS,
+  addCustomPaymentMethod,
+  removePaymentMethod,
+  togglePaymentMethod,
+} from '../../lib/quotes/paymentMethods'
+import { downloadQuotePdf, QuoteDocumentPreview } from './QuoteDocument'
 
 const asNumber = (value: string) => (value === '' ? NaN : Number(value))
 const asNullableNumber = (value: string) => (value === '' ? null : Number(value))
@@ -125,6 +131,89 @@ function CustomerPicker({
         </div>
       ) : null}
       {error ? <p className="mt-1 text-xs text-bad">{error}</p> : null}
+    </div>
+  )
+}
+
+/** Badges, not checkboxes (explicit product decision): click a preset to toggle it, or type a
+ * custom method and add it as its own removable badge. Shown on the PDF exactly as selected here. */
+function PaymentMethodsField({
+  value,
+  onChange,
+}: {
+  value: string[]
+  onChange: (next: string[]) => void
+}) {
+  const [customLabel, setCustomLabel] = useState('')
+  const presetKeys = PAYMENT_METHOD_PRESETS.map((preset) => preset.key) as string[]
+  const customMethods = value.filter((method) => !presetKeys.includes(method))
+
+  function handleAddCustom() {
+    const next = addCustomPaymentMethod(value, customLabel)
+    if (next) {
+      onChange(next)
+      setCustomLabel('')
+    }
+  }
+
+  return (
+    <div>
+      <p className="mb-2 text-sm font-medium text-muted">Formas de pagamento aceitas</p>
+      <div className="flex flex-wrap gap-2">
+        {PAYMENT_METHOD_PRESETS.map((preset) => {
+          const active = value.includes(preset.key)
+          return (
+            <button
+              key={preset.key}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onChange(togglePaymentMethod(value, preset.key))}
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                active ? 'bg-mint/20 text-mint-dark' : 'bg-ice text-muted'
+              }`}
+            >
+              {preset.label}
+            </button>
+          )
+        })}
+        {customMethods.map((method) => (
+          <span
+            key={method}
+            className="inline-flex items-center gap-1.5 rounded-full bg-mint/20 px-3 py-1.5 text-xs font-semibold text-mint-dark"
+          >
+            {method}
+            <button
+              type="button"
+              onClick={() => onChange(removePaymentMethod(value, method))}
+              aria-label={`Remover ${method}`}
+              className="text-mint-dark/70 hover:text-mint-dark"
+            >
+              ×
+            </button>
+          </span>
+        ))}
+      </div>
+      <div className="mt-2 flex items-center gap-2">
+        <input
+          className="w-52 rounded-lg border border-line px-2 py-1.5 text-xs text-ink"
+          placeholder="Outra forma de pagamento"
+          value={customLabel}
+          onChange={(e) => setCustomLabel(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              handleAddCustom()
+            }
+          }}
+        />
+        <button
+          type="button"
+          onClick={handleAddCustom}
+          className="text-xs font-semibold text-mint-dark hover:underline"
+        >
+          + adicionar
+        </button>
+      </div>
     </div>
   )
 }
@@ -258,6 +347,7 @@ function toFormValues(quote: Quote): QuoteFormInput {
     modeling_fixed: quote.modeling_fixed,
     modeling_days: quote.modeling_days,
     modeling_desc: quote.modeling_desc,
+    payment_methods: quote.payment_methods,
   }
 }
 
@@ -291,6 +381,8 @@ function QuoteEditor({
   const modelingOn = watch('modeling_on')
   const modelingMode = watch('modeling_mode')
   const docType = watch('doc_type')
+  const paymentMethods = watch('payment_methods')
+  const [downloading, setDownloading] = useState(false)
 
   const { data: items } = useQuery({
     queryKey: ['quote-items', quote.id],
@@ -352,9 +444,18 @@ function QuoteEditor({
     void navigate('/quotes')
   }
 
+  async function handleDownload() {
+    setDownloading(true)
+    try {
+      await downloadQuotePdf({ org, quote, items: items ?? [], products: products ?? [] })
+    } finally {
+      setDownloading(false)
+    }
+  }
+
   return (
-    <div className="grid gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start print:block print:p-0">
-      <div className="space-y-5 print:hidden">
+    <div className="grid gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start">
+      <div className="space-y-5">
         <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate className="space-y-5">
           <section className="rounded-2xl border border-line bg-card p-5">
             <div className="mb-3 flex items-center justify-between gap-3">
@@ -471,6 +572,12 @@ function QuoteEditor({
             </div>
             <TextField label="Pagamento" {...register('payment_terms')} />
             <TextField label="Entrega" {...register('delivery_terms')} />
+            <div className="mb-3">
+              <PaymentMethodsField
+                value={paymentMethods}
+                onChange={(next) => setValue('payment_methods', next, { shouldDirty: true })}
+              />
+            </div>
             <label className="mb-3 flex flex-col gap-1 text-sm font-medium text-muted">
               Observações
               <textarea
@@ -499,15 +606,28 @@ function QuoteEditor({
         </form>
       </div>
 
-      <aside className="print:w-full">
-        <div className="mb-3 flex items-center justify-between print:hidden">
+      <aside>
+        <div className="mb-3 flex items-center justify-between">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">Documento</p>
-          <Button type="button" variant="ghost" onClick={() => window.print()}>
-            Baixar PDF
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={downloading}
+            onClick={() => void handleDownload()}
+          >
+            {downloading ? 'Gerando…' : 'Baixar PDF'}
           </Button>
         </div>
-        <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm print:rounded-none print:border-0 print:shadow-none">
-          <QuoteDocument org={org} quote={quote} items={items ?? []} products={products ?? []} />
+        <div
+          className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm"
+          style={{ height: 560 }}
+        >
+          <QuoteDocumentPreview
+            org={org}
+            quote={quote}
+            items={items ?? []}
+            products={products ?? []}
+          />
         </div>
       </aside>
     </div>

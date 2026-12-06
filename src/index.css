@@ -27,13 +27,3 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
 }
-
-/* Quote/order document (src/app/quotes/QuoteDocument.tsx): A4 page setup for "Baixar PDF"
- * (window.print()). Visibility of everything else on the page is handled with Tailwind's
- * print: variant directly in the components (AppLayout's header, QuoteFormPage's edit column). */
-@media print {
-  @page {
-    size: A4;
-    margin: 14mm;
-  }
-}
