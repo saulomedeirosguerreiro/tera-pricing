@@ -5,8 +5,9 @@ import { supabase } from '../lib/supabase/client'
 const navItems = [
   { to: '/', label: 'Dashboard' },
   { to: '/products', label: 'Produtos' },
+  { to: '/customers', label: 'Clientes' },
   { to: '/quotes', label: 'Orçamento / Pedido' },
-  { to: '/settings', label: 'Custos da operação' },
+  { to: '/settings', label: 'Configurações' },
 ]
 
 export function AppLayout() {

@@ -7,6 +7,8 @@ import ResetPasswordPage from './app/auth/reset-password/ResetPasswordPage'
 import UpdatePasswordPage from './app/auth/update-password/UpdatePasswordPage'
 import OnboardingPage from './app/onboarding/OnboardingPage'
 import ProductsPage from './app/products/ProductsPage'
+import ProductFormPage from './app/products/ProductFormPage'
+import CustomersPage from './app/customers/CustomersPage'
 import QuotesPage from './app/quotes/QuotesPage'
 import SettingsPage from './app/settings/SettingsPage'
 import DashboardPage from './app/dashboard/DashboardPage'
@@ -45,6 +47,9 @@ export const router = createBrowserRouter([
     children: [
       { path: '/', element: <DashboardPage /> },
       { path: '/products', element: <ProductsPage /> },
+      { path: '/products/new', element: <ProductFormPage /> },
+      { path: '/products/:id', element: <ProductFormPage /> },
+      { path: '/customers', element: <CustomersPage /> },
       { path: '/quotes', element: <QuotesPage /> },
       { path: '/settings', element: <SettingsPage /> },
     ],

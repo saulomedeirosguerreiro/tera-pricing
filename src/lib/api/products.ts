@@ -1,0 +1,144 @@
+import { supabase } from '../supabase/client'
+import type { Tables, TablesInsert } from '../../types/database'
+import type { ProductInput } from '../validation/products'
+
+export type Product = Tables<'products'>
+export type ProductFilament = Tables<'product_filaments'>
+export type ProductWithFilaments = Product & { filaments: ProductFilament[] }
+
+export async function listProducts(organizationId: string): Promise<Product[]> {
+  const { data, error } = await supabase
+    .from('products')
+    .select('*')
+    .eq('organization_id', organizationId)
+    .order('created_at')
+  if (error) throw error
+  return data
+}
+
+export async function getProduct(id: string): Promise<ProductWithFilaments> {
+  const [{ data: product, error: productError }, { data: filaments, error: filamentsError }] =
+    await Promise.all([
+      supabase.from('products').select('*').eq('id', id).single(),
+      supabase.from('product_filaments').select('*').eq('product_id', id).order('position'),
+    ])
+  if (productError) throw productError
+  if (filamentsError) throw filamentsError
+  return { ...product, filaments: filaments ?? [] }
+}
+
+function filamentRows(productId: string, filaments: ProductInput['filaments']) {
+  return filaments.map((f, position): TablesInsert<'product_filaments'> => ({
+    product_id: productId,
+    position,
+    color_hex: f.color_hex,
+    model_grams: f.model_grams,
+    support_grams: f.support_grams,
+    purge_grams: f.purge_grams,
+    tower_grams: f.tower_grams,
+    price_per_kg: f.price_per_kg,
+  }))
+}
+
+export async function createProduct(organizationId: string, input: ProductInput): Promise<Product> {
+  const { filaments, ...productFields } = input
+  const { data: product, error } = await supabase
+    .from('products')
+    .insert({ organization_id: organizationId, ...productFields })
+    .select()
+    .single()
+  if (error) throw error
+
+  const { error: filamentsError } = await supabase
+    .from('product_filaments')
+    .insert(filamentRows(product.id, filaments))
+  if (filamentsError) throw filamentsError
+
+  return product
+}
+
+/**
+ * Filaments are replaced wholesale (delete all, insert the submitted array) rather than diffed —
+ * the form always submits the full list, so this stays simple and never leaves a stale row.
+ */
+export async function updateProduct(id: string, input: ProductInput): Promise<void> {
+  const { filaments, ...productFields } = input
+  const { error } = await supabase.from('products').update(productFields).eq('id', id)
+  if (error) throw error
+
+  const { error: deleteError } = await supabase
+    .from('product_filaments')
+    .delete()
+    .eq('product_id', id)
+  if (deleteError) throw deleteError
+
+  const { error: insertError } = await supabase
+    .from('product_filaments')
+    .insert(filamentRows(id, filaments))
+  if (insertError) throw insertError
+}
+
+export async function duplicateProduct(id: string): Promise<Product> {
+  const original = await getProduct(id)
+  const { data: product, error } = await supabase
+    .from('products')
+    .insert({
+      organization_id: original.organization_id,
+      operation_profile_id: original.operation_profile_id,
+      name: `${original.name} (cópia)`,
+      image_path: null,
+      units_in_slice: original.units_in_slice,
+      max_per_plate: original.max_per_plate,
+      slice_time_raw: original.slice_time_raw,
+      prep_time_raw: original.prep_time_raw,
+      color_changes: original.color_changes,
+      post_processing_min: original.post_processing_min,
+      packaging_cost: original.packaging_cost,
+    })
+    .select()
+    .single()
+  if (error) throw error
+
+  if (original.filaments.length) {
+    const { error: filamentsError } = await supabase.from('product_filaments').insert(
+      original.filaments.map((f): TablesInsert<'product_filaments'> => ({
+        product_id: product.id,
+        position: f.position,
+        color_hex: f.color_hex,
+        model_grams: f.model_grams,
+        support_grams: f.support_grams,
+        purge_grams: f.purge_grams,
+        tower_grams: f.tower_grams,
+        price_per_kg: f.price_per_kg,
+      })),
+    )
+    if (filamentsError) throw filamentsError
+  }
+
+  return product
+}
+
+export async function deleteProduct(id: string): Promise<void> {
+  const { error } = await supabase.from('products').delete().eq('id', id)
+  if (error) throw error
+}
+
+/** Uploads to org-assets/<organizationId>/products/<productId>.<ext> — any member may write there. */
+export async function uploadProductImage(
+  organizationId: string,
+  productId: string,
+  file: File,
+): Promise<string> {
+  const ext = file.name.split('.').pop() ?? 'jpg'
+  const path = `${organizationId}/products/${productId}.${ext}`
+  const { error } = await supabase.storage
+    .from('org-assets')
+    .upload(path, file, { upsert: true, contentType: file.type })
+  if (error) throw error
+  return path
+}
+
+export async function updateProductImagePath(id: string, imagePath: string): Promise<void> {
+  const { error } = await supabase.from('products').update({ image_path: imagePath }).eq('id', id)
+  if (error) throw error
+}
