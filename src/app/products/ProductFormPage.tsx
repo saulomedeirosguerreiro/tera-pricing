@@ -17,6 +17,7 @@ import {
 } from '../../lib/api/products'
 import { useOrg } from '../../lib/org/OrgProvider'
 import { productSchema, type ProductInput } from '../../lib/validation/products'
+import { ProductSimulator } from './ProductSimulator'
 
 /** See the comment on productSchema: numeric conversion happens here, not inside Zod. */
 const asNumber = (value: string) => (value === '' ? NaN : Number(value))
@@ -53,12 +54,22 @@ export default function ProductFormPage() {
   if (isEdit && !existing) return null
 
   return (
-    <ProductForm
-      key={existing?.id ?? 'new'}
-      orgId={org.id}
-      profileOptions={profileOptions}
-      existing={existing}
-    />
+    <div className="grid gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:p-0 lg:pt-6">
+      <ProductForm
+        key={existing?.id ?? 'new'}
+        orgId={org.id}
+        profileOptions={profileOptions}
+        existing={existing}
+      />
+      {existing ? (
+        <aside className="lg:sticky lg:top-6">
+          <p className="mb-3 px-1 text-xs font-semibold uppercase tracking-wide text-muted">
+            Simulador
+          </p>
+          <ProductSimulator product={existing} role={activeMembership.role} organization={org} />
+        </aside>
+      ) : null}
+    </div>
   )
 }
 

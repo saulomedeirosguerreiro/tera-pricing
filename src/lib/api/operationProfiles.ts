@@ -15,6 +15,17 @@ export async function listOperationProfiles(organizationId: string): Promise<Ope
   return data
 }
 
+/** owner/admin only — used by the product simulator to run the calc engine client-side. */
+export async function getOperationProfile(id: string): Promise<OperationProfile> {
+  const { data, error } = await supabase
+    .from('operation_profiles')
+    .select('*')
+    .eq('id', id)
+    .single()
+  if (error) throw error
+  return data
+}
+
 /** Cost-free id/name projection — safe for any role, used by the product form's profile picker. */
 export async function listOperationProfileOptions(
   organizationId: string,
