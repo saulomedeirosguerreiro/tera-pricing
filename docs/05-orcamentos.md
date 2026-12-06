@@ -90,13 +90,13 @@ só nesse projeto.
 
 ## 3. Correção à parte: dado sensível no seed da Fase 1
 
-O seed de `customers`/`quotes` da Fase 1 usava o nome real de um cliente
-("Victa Participações LTDA") que já tinha sido removido do histórico do Git na limpeza da Fase 0.
-Troquei por um cliente fictício ("Estúdio Nimbus") em `supabase/seed.sql` — é só dado de
-desenvolvimento local, nunca chegou a ser aplicado em produção, mas não deveria ter voltado.
+O seed de `customers`/`quotes` da Fase 1 usava o nome real de um dos clientes dos documentos
+removidos na limpeza da Fase 0 (ver `docs/00-plano-de-arquitetura.md` §1, decisão nº4). Troquei por
+um cliente fictício ("Estúdio Nimbus") em `supabase/seed.sql` — é só dado de desenvolvimento local,
+nunca chegou a ser aplicado em produção, mas não deveria ter voltado.
 
-**Revisão adicional:** achei outra ocorrência de nome real que escapou da limpeza da Fase 0 —
-"Ateliê Nimbus" (outro cliente dos PDFs removidos) tinha ficado em `docs/03-cadastros.md` e em
+**Revisão adicional:** achei outra ocorrência de nome real que escapou da limpeza da Fase 0 — outro
+cliente dos mesmos documentos removidos tinha ficado em `docs/03-cadastros.md` e em
 `src/lib/validation/customers.test.ts` desde a Fase 2c, **já enviados ao GitHub** nos commits
 `4821841`/`d3cbcab`. Troquei por "Ateliê Nimbus" nos dois arquivos. Diferente do caso acima, esses
 dois commits já estão no histórico público do repositório — ainda não reescrevi o histórico do Git
