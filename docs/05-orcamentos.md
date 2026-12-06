@@ -30,6 +30,42 @@ labor/packaging/failure/taxes/guard/profit`). `calculate_quote_tiers()` foi rees
   **independente do papel** — um único caminho de leitura em vez de ramificar a UI como o
   simulador de produto faz.
 
+## 1.1 Vulnerabilidade real encontrada e corrigida na revisão (`20261206000018_restrict_internal_helpers.sql`)
+
+Ao revisar a migration acima, testei diretamente contra o stack local se `_compute_quote_for_item`
+(o nome com `_` na frente só uma convenção de "privado", não uma restrição de verdade) estaria
+mesmo bloqueado pra quem não é owner/admin. **Não estava**: logado como `operador@tera.demo`,
+chamar `POST /rest/v1/rpc/_compute_quote_for_item` devolvia o breakdown completo de custo/margem
+(`unit_cost`, `material`, `guard`, `profit`, etc.) pra qualquer produto da própria empresa —
+exatamente o dado que todo o desenho de segurança desde a Fase 1 existe pra esconder desse papel.
+
+Causa: o Postgres concede `EXECUTE` em toda função nova do schema `public` a `anon`/`authenticated`/
+`service_role` automaticamente (o projeto Supabase já vem com
+`alter default privileges in schema public grant execute on functions to anon, authenticated,
+service_role` configurado) — nada tinha revogado isso pra essa função específica. Um primeiro
+reflexo de corrigir com `revoke ... from public` **não resolveu** (confirmei de novo com o mesmo
+ataque: continuou devolvendo os dados) porque a concessão é um GRANT explícito a esses três papéis,
+não o default implícito de `PUBLIC`. A correção certa revoga explicitamente de `anon, authenticated`
+(mantendo `service_role`, que já tem bypass de RLS em todo o resto do schema).
+
+Testei também um "endurecimento" adicional em `next_quote_number()` (adicionar uma checagem de
+`is_org_member()`), mas isso quebrou o `supabase db reset` — o `seed.sql` roda como SQL direto, sem
+contexto de `auth.uid()`, então a checagem reprovava até a própria organização. Revertido; a
+exposição de `next_quote_number()` fica registrada como um problema de integridade menor (alguém de
+fora poderia gastar/saltar números de sequência de outra empresa, mas não lê nenhum dado sensível)
+pra uma correção futura mais cuidadosa, em vez de arriscar outra regressão agora.
+
+**Depois da correção**, repeti o ataque exato: `_compute_quote_for_item` agora devolve
+`403 permission denied for function _compute_quote_for_item` pro `operator`, e o caminho legítimo
+(`add_quote_item`, `calculate_quote_tiers`) continua funcionando normalmente (são `SECURITY DEFINER`,
+então a chamada interna corre com o privilégio de quem é dono da função, não de quem chamou por
+fora) — confirmado de novo por `curl` real contra a API local, não só pela suíte pgTAP.
+
+**Lição pra daqui pra frente**: toda função `SECURITY DEFINER` pensada como "helper interno, nunca
+chamado direto pelo cliente" precisa de um `revoke ... from anon, authenticated` explícito no mesmo
+lugar em que é criada — um nome com `_` ou um comentário dizendo "privado" não bloqueia nada por si
+só nesse projeto.
+
 ## 2. O que foi construído
 
 - **Lista** (`/quotes`, `src/app/quotes/QuotesPage.tsx`): número (`YYYY-NNN`), cliente, tipo,
@@ -58,6 +94,13 @@ O seed de `customers`/`quotes` da Fase 1 usava o nome real de um cliente
 ("Victa Participações LTDA") que já tinha sido removido do histórico do Git na limpeza da Fase 0.
 Troquei por um cliente fictício ("Estúdio Nimbus") em `supabase/seed.sql` — é só dado de
 desenvolvimento local, nunca chegou a ser aplicado em produção, mas não deveria ter voltado.
+
+**Revisão adicional:** achei outra ocorrência de nome real que escapou da limpeza da Fase 0 —
+"Ateliê Nimbus" (outro cliente dos PDFs removidos) tinha ficado em `docs/03-cadastros.md` e em
+`src/lib/validation/customers.test.ts` desde a Fase 2c, **já enviados ao GitHub** nos commits
+`4821841`/`d3cbcab`. Troquei por "Ateliê Nimbus" nos dois arquivos. Diferente do caso acima, esses
+dois commits já estão no histórico público do repositório — ainda não reescrevi o histórico do Git
+pra remover; isso fica pra confirmar com o usuário antes de fazer outro force-push.
 
 ## 4. Validação de verdade (stack local)
 
