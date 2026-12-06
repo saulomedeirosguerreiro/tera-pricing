@@ -15,7 +15,7 @@ export function AppLayout() {
 
   return (
     <div className="min-h-screen bg-ice">
-      <header className="flex items-center gap-4 bg-ink px-6 py-3 text-white">
+      <header className="flex items-center gap-4 bg-ink px-6 py-3 text-white print:hidden">
         <span className="font-display text-xl font-bold">tera</span>
         <nav className="flex gap-4 text-sm">
           {navItems.map((item) => (

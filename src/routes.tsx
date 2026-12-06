@@ -10,6 +10,7 @@ import ProductsPage from './app/products/ProductsPage'
 import ProductFormPage from './app/products/ProductFormPage'
 import CustomersPage from './app/customers/CustomersPage'
 import QuotesPage from './app/quotes/QuotesPage'
+import QuoteFormPage from './app/quotes/QuoteFormPage'
 import SettingsPage from './app/settings/SettingsPage'
 import DashboardPage from './app/dashboard/DashboardPage'
 import { RequireAuth } from './lib/auth/RequireAuth'
@@ -51,6 +52,8 @@ export const router = createBrowserRouter([
       { path: '/products/:id', element: <ProductFormPage /> },
       { path: '/customers', element: <CustomersPage /> },
       { path: '/quotes', element: <QuotesPage /> },
+      { path: '/quotes/new', element: <QuoteFormPage /> },
+      { path: '/quotes/:id', element: <QuoteFormPage /> },
       { path: '/settings', element: <SettingsPage /> },
     ],
   },
