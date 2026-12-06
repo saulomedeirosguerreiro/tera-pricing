@@ -1,19 +1,216 @@
+import {
+  Circle,
+  Document,
+  Image,
+  Page,
+  PDFViewer,
+  Path,
+  Rect,
+  StyleSheet,
+  Svg,
+  Text,
+  View,
+  pdf,
+} from '@react-pdf/renderer'
 import { publicAssetUrl, type Organization } from '../../lib/api/organizations'
 import type { Product } from '../../lib/api/products'
 import { quoteNumber, type Quote, type QuoteItemLine } from '../../lib/api/quotes'
 import { money } from '../../lib/format'
+import {
+  paymentMethodIconKind,
+  paymentMethodLabel,
+  type PaymentMethodIconKind,
+} from '../../lib/quotes/paymentMethods'
 import { modelingTotal, quoteTotal, type ModelingInput } from '../../lib/quotes/totals'
 
 function dateBR(date: Date): string {
   return date.toLocaleDateString('pt-BR')
 }
 
-/**
- * Printable A4 document, ported from the original sketch's docHTML() (docs/esboco-original.html:766).
- * Renders with live org branding (logo/name/contact) instead of a hardcoded "Tera" — the whole
- * point of the multi-tenant rewrite. SHOW_LEAD_TIME stays off, same decision confirmed in Fase 2b:
- * no delivery-time field or line here.
- */
+/** First letter of up to the first two words, e.g. "Casa Alecrim" -> "CA". Exported for tests. */
+export function clientInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return '—'
+  return words
+    .slice(0, 2)
+    .map((word) => word[0].toUpperCase())
+    .join('')
+}
+
+function tint(hex: string, alphaHex: string): string {
+  return `${hex}${alphaHex}`
+}
+
+const styles = StyleSheet.create({
+  page: {
+    padding: 40,
+    fontFamily: 'Helvetica',
+    fontSize: 10,
+    color: '#10172E',
+    lineHeight: 1.5,
+  },
+  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  logo: { width: 36, height: 36, objectFit: 'contain' },
+  brandName: { fontFamily: 'Helvetica-Bold', fontSize: 20, marginBottom: 2 },
+  eyebrow: {
+    fontSize: 8,
+    fontFamily: 'Helvetica-Bold',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    color: '#64708A',
+  },
+  muted: { fontSize: 9, color: '#64708A' },
+  docNumber: { fontFamily: 'Helvetica-Bold', fontSize: 17, marginVertical: 2 },
+  rule: { height: 3, borderRadius: 2, marginVertical: 16 },
+  deParaRow: { flexDirection: 'row', gap: 18, marginBottom: 20 },
+  deParaCol: { flex: 1 },
+  label: { fontWeight: 700 },
+  paraBox: { borderRadius: 10, padding: 10, flex: 1 },
+  avatar: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 8,
+  },
+  avatarText: { fontFamily: 'Helvetica-Bold', fontSize: 10 },
+  tableHead: { flexDirection: 'row', borderRadius: 8, paddingVertical: 6, paddingHorizontal: 8 },
+  tableRow: {
+    flexDirection: 'row',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E6E9F2',
+    paddingVertical: 8,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+  },
+  colItem: { flex: 3 },
+  colQty: { flex: 1, textAlign: 'right' },
+  colPrice: { flex: 1.2, textAlign: 'right' },
+  colTotal: { flex: 1.2, textAlign: 'right' },
+  thumb: {
+    width: 28,
+    height: 28,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#E6E9F2',
+    marginRight: 8,
+  },
+  summaryRow: { flexDirection: 'row', justifyContent: 'flex-end', marginVertical: 16 },
+  totalBox: {
+    borderRadius: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    minWidth: 180,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+  },
+  totalLabel: { fontSize: 9, color: 'rgba(255,255,255,0.75)' },
+  totalValue: { fontFamily: 'Helvetica-Bold', fontSize: 16 },
+  neutralSummary: {
+    borderWidth: 1,
+    borderColor: '#E6E9F2',
+    borderRadius: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    fontSize: 9,
+    color: '#64708A',
+  },
+  conditionsRow: { flexDirection: 'row', gap: 16, marginBottom: 16 },
+  conditionsCol: { flex: 1 },
+  methodsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 16 },
+  methodBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 999,
+    paddingVertical: 4,
+    paddingHorizontal: 9,
+    gap: 4,
+  },
+  methodLabel: { fontFamily: 'Helvetica-Bold', fontSize: 9 },
+  notesCard: { borderRadius: 10, padding: 12 },
+  notesHeaderRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 4, gap: 6 },
+  notesIcon: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  footer: {
+    position: 'absolute',
+    bottom: 24,
+    left: 40,
+    right: 40,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    borderTopWidth: 1,
+    borderTopColor: '#E6E9F2',
+    paddingTop: 8,
+    fontSize: 8,
+    color: '#8A93A5',
+  },
+})
+
+/** Small line-icon set, one per payment-method kind — react-pdf's own Svg/Path/Rect/Circle
+ * primitives (no network font/image dependency), matching the artifact design's icon shapes. */
+function PaymentMethodIcon({ kind, color }: { kind: PaymentMethodIconKind; color: string }) {
+  switch (kind) {
+    case 'pix':
+      return (
+        <Svg width={10} height={10} viewBox="0 0 24 24">
+          <Path d="M13 2 4 14h6l-1 8 9-12h-6z" fill={color} />
+        </Svg>
+      )
+    case 'boleto':
+      return (
+        <Svg width={10} height={10} viewBox="0 0 24 24">
+          <Rect x={2} y={5} width={2} height={14} fill={color} />
+          <Rect x={6} y={5} width={1} height={14} fill={color} />
+          <Rect x={9} y={5} width={3} height={14} fill={color} />
+          <Rect x={14} y={5} width={1} height={14} fill={color} />
+          <Rect x={17} y={5} width={2} height={14} fill={color} />
+          <Rect x={21} y={5} width={1} height={14} fill={color} />
+        </Svg>
+      )
+    case 'bank_transfer':
+      return (
+        <Svg width={10} height={10} viewBox="0 0 24 24">
+          <Path
+            d="M3 10 12 4l9 6M5 10v9M10 10v9M14 10v9M19 10v9M3 19h18"
+            stroke={color}
+            strokeWidth={2}
+            fill="none"
+          />
+        </Svg>
+      )
+    case 'card':
+      return (
+        <Svg width={10} height={10} viewBox="0 0 24 24">
+          <Rect
+            x={2}
+            y={5}
+            width={20}
+            height={14}
+            rx={2}
+            stroke={color}
+            strokeWidth={2}
+            fill="none"
+          />
+          <Path d="M2 10h20" stroke={color} strokeWidth={2} />
+        </Svg>
+      )
+    default:
+      return (
+        <Svg width={10} height={10} viewBox="0 0 24 24">
+          <Path d="M12 2 2 12l10 10 10-10Z" stroke={color} strokeWidth={2} fill="none" />
+          <Circle cx={8.5} cy={8.5} r={1.4} fill={color} />
+        </Svg>
+      )
+  }
+}
+
 export function QuoteDocument({
   org,
   quote,
@@ -26,6 +223,8 @@ export function QuoteDocument({
   products: Product[]
 }) {
   const isOrder = quote.doc_type === 'order'
+  const primary = org.brand_primary_color
+  const accent = org.brand_accent_color
   const today = new Date()
   const validUntil = new Date(today)
   validUntil.setDate(validUntil.getDate() + (quote.validity_days || 0))
@@ -44,6 +243,7 @@ export function QuoteDocument({
     org.default_model_rate,
   )
   const effectiveRate = modeling.rate ?? org.default_model_rate
+  const totalUnits = items.reduce((sum, item) => sum + item.quantity, 0)
 
   const companyLines = [
     org.doc_cnpj ? `CNPJ ${org.doc_cnpj}` : null,
@@ -53,163 +253,228 @@ export function QuoteDocument({
   ].filter((line): line is string => !!line)
 
   const showImages = quote.show_images
+  const docLabel = isOrder ? 'Pedido' : 'Orçamento'
 
   return (
-    <div className="mx-auto w-full max-w-[794px] bg-white p-10 text-[13px] leading-relaxed text-ink print:max-w-none print:p-0">
-      <div className="flex items-start justify-between gap-5 border-b-[3px] border-ink pb-5">
-        <div className="flex items-center gap-3">
-          {org.logo_path ? (
-            <img src={publicAssetUrl(org.logo_path)} alt="" className="h-11 w-11 object-contain" />
-          ) : null}
-          <span className="font-display text-3xl font-bold tracking-tight">{org.name}</span>
-        </div>
-        <div className="text-right text-xs text-muted">
-          {companyLines.map((line) => (
-            <p key={line}>{line}</p>
-          ))}
-        </div>
-      </div>
+    <Document title={`${docLabel} ${quoteNumber(quote)} - ${org.name}`}>
+      <Page size="A4" style={styles.page}>
+        <View style={styles.headerRow}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            {org.logo_path ? (
+              <Image src={publicAssetUrl(org.logo_path)} style={styles.logo} />
+            ) : null}
+            <Text style={styles.brandName}>{org.name}</Text>
+          </View>
+          <View style={{ alignItems: 'flex-end' }}>
+            <Text style={styles.eyebrow}>{docLabel}</Text>
+            <Text style={styles.docNumber}>Nº {quoteNumber(quote)}</Text>
+            {isOrder ? (
+              <Text style={styles.muted}>Data do pedido {dateBR(today)}</Text>
+            ) : (
+              <>
+                <Text style={styles.muted}>Emitido em {dateBR(today)}</Text>
+                <Text style={styles.muted}>Válido até {dateBR(validUntil)}</Text>
+              </>
+            )}
+          </View>
+        </View>
 
-      <div className="mt-6 mb-4 flex items-end justify-between">
-        <h1 className="font-display text-2xl font-bold">{isOrder ? 'Pedido' : 'Orçamento'}</h1>
-        <div className="text-right text-xs text-muted">
-          <p>
-            Nº <b className="text-ink">{quoteNumber(quote)}</b>
-          </p>
-          {isOrder ? (
-            <p>
-              Data do pedido <b className="text-ink">{dateBR(today)}</b>
-            </p>
-          ) : (
-            <>
-              <p>Emitido em {dateBR(today)}</p>
-              <p>
-                Válido até <b className="text-ink">{dateBR(validUntil)}</b>
-              </p>
-            </>
-          )}
-        </div>
-      </div>
+        <View style={[styles.rule, { backgroundColor: primary }]} />
 
-      <div className="mb-5 rounded-lg bg-ice px-4 py-3">
-        <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Cliente</p>
-        <p className="font-bold">{quote.client_name_snapshot || '—'}</p>
-        {quote.client_contact ? <p>{quote.client_contact}</p> : null}
-      </div>
-
-      <table className="mb-2 w-full border-collapse">
-        <thead>
-          <tr className="border-b border-ink text-right text-[10px] uppercase tracking-wide text-muted">
-            <th className="pb-2 text-left">Item</th>
-            <th className="pb-2">Quantidade</th>
-            <th className="pb-2">Preço unitário</th>
-            <th className="pb-2">Total</th>
-          </tr>
-        </thead>
-        <tbody>
-          {quote.modeling_on ? (
-            <tr className="border-b border-line">
-              <td className="py-2.5">
-                <b>Modelagem 3D</b>
-                {quote.modeling_desc ? (
-                  <>
-                    <br />
-                    <span className="text-muted">{quote.modeling_desc}</span>
-                  </>
+        <View style={styles.deParaRow}>
+          <View style={styles.deParaCol}>
+            <Text style={[styles.eyebrow, { marginBottom: 4 }]}>De</Text>
+            <Text style={styles.label}>{org.name}</Text>
+            {companyLines.map((line) => (
+              <Text key={line} style={styles.muted}>
+                {line}
+              </Text>
+            ))}
+          </View>
+          <View style={[styles.paraBox, { backgroundColor: '#F6F7FB' }]}>
+            <Text style={[styles.eyebrow, { marginBottom: 6 }]}>Para</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <View style={[styles.avatar, { backgroundColor: tint(primary, '1A') }]}>
+                <Text style={[styles.avatarText, { color: primary }]}>
+                  {clientInitials(quote.client_name_snapshot)}
+                </Text>
+              </View>
+              <View>
+                <Text style={styles.label}>{quote.client_name_snapshot || '—'}</Text>
+                {quote.client_contact ? (
+                  <Text style={styles.muted}>{quote.client_contact}</Text>
                 ) : null}
-              </td>
-              <td className="py-2.5 text-right">
-                {modeling.mode === 'fixed' ? '1 serviço' : `${modeling.hours} h`}
-              </td>
-              <td className="py-2.5 text-right">
-                {modeling.mode === 'fixed' ? money(modeling.fixed) : `${money(effectiveRate)}/h`}
-              </td>
-              <td className="py-2.5 text-right font-bold">{money(modelTotal)}</td>
-            </tr>
-          ) : null}
-          {items.length === 0 && !quote.modeling_on ? (
-            <tr>
-              <td colSpan={4} className="py-6 text-center text-muted">
-                Adicione itens ao orçamento
-              </td>
-            </tr>
-          ) : (
-            items.map((item) => {
-              const product = products.find((p) => p.id === item.product_id)
-              return (
-                <tr key={item.id} className="border-b border-line">
-                  <td className="py-2.5">
-                    <div className="flex items-center gap-3">
-                      {showImages ? (
-                        product?.image_path ? (
-                          <img
-                            src={publicAssetUrl(product.image_path)}
-                            alt=""
-                            className="h-12 w-12 flex-none rounded-lg border border-line object-contain"
-                          />
-                        ) : (
-                          <span className="h-12 w-12 flex-none rounded-lg border border-line" />
-                        )
-                      ) : null}
-                      <div>
-                        <p className="font-bold">{item.product_name_snapshot}</p>
-                        <p className="text-xs text-muted">Impressão 3D multicolor</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-2.5 text-right">{item.quantity} un</td>
-                  <td className="py-2.5 text-right">{money(item.unit_price_snapshot)}</td>
-                  <td className="py-2.5 text-right font-bold">{money(item.total_snapshot)}</td>
-                </tr>
-              )
-            })
-          )}
-        </tbody>
-      </table>
+              </View>
+            </View>
+          </View>
+        </View>
 
-      {isOrder ? (
-        <div className="mb-6 flex justify-end">
-          <div className="flex min-w-[260px] items-baseline justify-between gap-5 rounded-lg bg-ink px-4 py-3 text-white">
-            <span>Total do pedido</span>
-            <span className="font-display text-xl font-bold text-mint">{money(grandTotal)}</span>
-          </div>
-        </div>
-      ) : (
-        <div className="h-4" />
-      )}
+        <View style={[styles.tableHead, { backgroundColor: tint(primary, '0D') }]}>
+          <Text style={[styles.eyebrow, styles.colItem]}>Item</Text>
+          <Text style={[styles.eyebrow, styles.colQty]}>Qtd.</Text>
+          <Text style={[styles.eyebrow, styles.colPrice]}>Preço un.</Text>
+          <Text style={[styles.eyebrow, styles.colTotal]}>Total</Text>
+        </View>
 
-      <div className="mb-5 grid grid-cols-2 gap-5">
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Pagamento</p>
-          <p>{quote.payment_terms}</p>
-        </div>
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Entrega</p>
-          <p>{quote.delivery_terms}</p>
-        </div>
-        {!isOrder ? (
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Validade</p>
-            <p>{quote.validity_days} dias</p>
-          </div>
+        {quote.modeling_on ? (
+          <View style={styles.tableRow}>
+            <View style={styles.colItem}>
+              <Text style={styles.label}>Modelagem 3D</Text>
+              {quote.modeling_desc ? <Text style={styles.muted}>{quote.modeling_desc}</Text> : null}
+            </View>
+            <Text style={styles.colQty}>
+              {modeling.mode === 'fixed' ? '1 serviço' : `${modeling.hours} h`}
+            </Text>
+            <Text style={styles.colPrice}>
+              {modeling.mode === 'fixed' ? money(modeling.fixed) : `${money(effectiveRate)}/h`}
+            </Text>
+            <Text style={[styles.colTotal, styles.label]}>{money(modelTotal)}</Text>
+          </View>
         ) : null}
-      </div>
 
-      {quote.notes ? (
-        <>
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">
-            Observações
-          </p>
-          <p className="mb-6 whitespace-pre-wrap border-l-[3px] border-mint pl-3">{quote.notes}</p>
-        </>
-      ) : null}
+        {items.length === 0 && !quote.modeling_on ? (
+          <View style={[styles.tableRow, { justifyContent: 'center' }]}>
+            <Text style={styles.muted}>Adicione itens ao orçamento</Text>
+          </View>
+        ) : (
+          items.map((item) => {
+            const product = products.find((p) => p.id === item.product_id)
+            return (
+              <View key={item.id} style={styles.tableRow}>
+                <View style={[styles.colItem, { flexDirection: 'row', alignItems: 'center' }]}>
+                  {showImages ? (
+                    product?.image_path ? (
+                      <Image src={publicAssetUrl(product.image_path)} style={styles.thumb} />
+                    ) : (
+                      <View style={styles.thumb} />
+                    )
+                  ) : null}
+                  <View>
+                    <Text style={styles.label}>{item.product_name_snapshot}</Text>
+                    <Text style={styles.muted}>Impressão 3D multicolor</Text>
+                  </View>
+                </View>
+                <Text style={styles.colQty}>{item.quantity} un</Text>
+                <Text style={styles.colPrice}>{money(item.unit_price_snapshot)}</Text>
+                <Text style={[styles.colTotal, styles.label]}>{money(item.total_snapshot)}</Text>
+              </View>
+            )
+          })
+        )}
 
-      <div className="flex justify-between border-t border-line pt-3 text-[10.5px] text-muted">
-        <span>{org.name} · impressão 3D sob encomenda</span>
-        <span>
-          {isOrder ? 'Pedido' : 'Orçamento'} {quoteNumber(quote)}
-        </span>
-      </div>
-    </div>
+        <View style={styles.summaryRow}>
+          {isOrder ? (
+            <View style={[styles.totalBox, { backgroundColor: primary }]}>
+              <Text style={styles.totalLabel}>Total do pedido</Text>
+              <Text style={[styles.totalValue, { color: accent }]}>{money(grandTotal)}</Text>
+            </View>
+          ) : (
+            <Text style={styles.neutralSummary}>
+              {items.length} {items.length === 1 ? 'item' : 'itens'} · {totalUnits} unidades — total
+              definido na confirmação do pedido
+            </Text>
+          )}
+        </View>
+
+        <View style={styles.conditionsRow}>
+          <View style={styles.conditionsCol}>
+            <Text style={[styles.eyebrow, { marginBottom: 2 }]}>Pagamento</Text>
+            <Text>{quote.payment_terms}</Text>
+          </View>
+          <View style={styles.conditionsCol}>
+            <Text style={[styles.eyebrow, { marginBottom: 2 }]}>Entrega</Text>
+            <Text>{quote.delivery_terms}</Text>
+          </View>
+          {!isOrder ? (
+            <View style={styles.conditionsCol}>
+              <Text style={[styles.eyebrow, { marginBottom: 2 }]}>Validade</Text>
+              <Text>{quote.validity_days} dias</Text>
+            </View>
+          ) : null}
+        </View>
+
+        {quote.payment_methods.length > 0 ? (
+          <View>
+            <Text style={[styles.eyebrow, { marginBottom: 6 }]}>Formas de pagamento aceitas</Text>
+            <View style={styles.methodsRow}>
+              {quote.payment_methods.map((methodValue) => (
+                <View
+                  key={methodValue}
+                  style={[styles.methodBadge, { backgroundColor: tint(accent, '26') }]}
+                >
+                  <PaymentMethodIcon kind={paymentMethodIconKind(methodValue)} color={primary} />
+                  <Text style={[styles.methodLabel, { color: primary }]}>
+                    {paymentMethodLabel(methodValue)}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : null}
+
+        {quote.notes ? (
+          <View style={[styles.notesCard, { backgroundColor: tint(accent, '14') }]}>
+            <View style={styles.notesHeaderRow}>
+              <View style={[styles.notesIcon, { backgroundColor: accent }]} />
+              <Text style={styles.eyebrow}>Observações</Text>
+            </View>
+            <Text style={{ color: '#22305A' }}>{quote.notes}</Text>
+          </View>
+        ) : null}
+
+        <View style={styles.footer} fixed>
+          <Text>
+            {org.name}
+            {companyLines.length ? ` · ${companyLines.join(' · ')}` : ''}
+          </Text>
+          <Text
+            render={({ pageNumber, totalPages }) =>
+              `${docLabel} ${quoteNumber(quote)} · Página ${pageNumber} de ${totalPages}`
+            }
+          />
+        </View>
+      </Page>
+    </Document>
   )
+}
+
+type QuoteDocumentData = {
+  org: Organization
+  quote: Quote
+  items: QuoteItemLine[]
+  products: Product[]
+}
+
+/** Live, on-screen preview — the actual PDF rendered in an iframe (react-pdf's own viewer), so
+ * what the user sees here is pixel-for-pixel what "Baixar PDF" produces. Never a second,
+ * hand-maintained HTML rendition of the same document (same lesson as the pricing engine). */
+export function QuoteDocumentPreview(props: QuoteDocumentData) {
+  return (
+    <PDFViewer width="100%" height="100%" showToolbar={false} style={{ border: 'none' }}>
+      <QuoteDocument {...props} />
+    </PDFViewer>
+  )
+}
+
+function filenameSlug(value: string): string {
+  return (
+    value
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .replace(/[^\w]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'cliente'
+  )
+}
+
+/** Generates the PDF client-side and triggers a browser download — no print dialog, no server. */
+export async function downloadQuotePdf(data: QuoteDocumentData): Promise<void> {
+  const blob = await pdf(<QuoteDocument {...data} />).toBlob()
+  const url = URL.createObjectURL(blob)
+  const docLabel = data.quote.doc_type === 'order' ? 'Pedido' : 'Orcamento'
+  const filename = `${docLabel}-${quoteNumber(data.quote)}-${filenameSlug(data.quote.client_name_snapshot)}.pdf`
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

@@ -1,0 +1,141 @@
+import { pdf } from '@react-pdf/renderer'
+import { describe, expect, it } from 'vitest'
+import type { Organization } from '../../lib/api/organizations'
+import type { Product } from '../../lib/api/products'
+import type { Quote, QuoteItemLine } from '../../lib/api/quotes'
+import { clientInitials, QuoteDocument } from './QuoteDocument'
+
+describe('clientInitials', () => {
+  it('pega a primeira letra das duas primeiras palavras', () => {
+    expect(clientInitials('Casa Alecrim')).toBe('CA')
+    expect(clientInitials('Ateliê Nimbus Design')).toBe('AN')
+  })
+  it('nome de uma palavra só vira uma letra', () => {
+    expect(clientInitials('Tera')).toBe('T')
+  })
+  it('vazio vira travessão', () => {
+    expect(clientInitials('  ')).toBe('—')
+  })
+})
+
+const org: Organization = {
+  id: 'org1',
+  name: 'Tera',
+  slug: 'tera',
+  logo_path: null,
+  brand_primary_color: '#0A1633',
+  brand_accent_color: '#2EE6B0',
+  doc_cnpj: '',
+  doc_phone: '',
+  doc_email: '',
+  doc_city: '',
+  default_model_rate: 80,
+  quantity_tiers: '1, 10, 25, 50',
+  default_payment_terms: '',
+  default_delivery_terms: '',
+  default_notes: '',
+  created_at: '2026-01-01T00:00:00Z',
+  updated_at: '2026-01-01T00:00:00Z',
+}
+
+const quote: Quote = {
+  id: 'q1',
+  organization_id: 'org1',
+  sequence_year: 2026,
+  sequence_number: 2,
+  doc_type: 'quote',
+  status: 'draft',
+  customer_id: null,
+  client_name_snapshot: 'Casa Alecrim',
+  client_contact: 'Mariana Alves',
+  validity_days: 15,
+  payment_terms: '50% na confirmação e 50% na entrega',
+  delivery_terms: 'Retirada ou frete a combinar',
+  notes: 'Cores conforme amostra aprovada.',
+  show_images: true,
+  modeling_on: false,
+  modeling_mode: 'hours',
+  modeling_hours: 0,
+  modeling_rate: null,
+  modeling_fixed: 0,
+  modeling_days: 0,
+  modeling_desc: '',
+  payment_methods: ['pix', 'boleto', 'bank_transfer', 'Permuta'],
+  created_by: null,
+  created_at: '2026-06-01T00:00:00Z',
+  updated_at: '2026-06-01T00:00:00Z',
+}
+
+const items: QuoteItemLine[] = [
+  {
+    id: 'item1',
+    quote_id: 'q1',
+    product_id: 'prod1',
+    product_name_snapshot: 'Modelo 12 cm',
+    quantity: 3,
+    unit_price_snapshot: 188.9,
+    total_snapshot: 566.7,
+    is_custom_total: false,
+    suggested_total_snapshot: 566.7,
+    created_at: '2026-06-01T00:00:00Z',
+  },
+]
+
+const products: Product[] = [
+  {
+    id: 'prod1',
+    organization_id: 'org1',
+    operation_profile_id: 'profile1',
+    name: 'Modelo 12 cm',
+    image_path: null,
+    units_in_slice: 1,
+    max_per_plate: 2,
+    slice_time_raw: '11h59m',
+    slice_time_minutes: 719,
+    prep_time_raw: '6m16s + 15m37s',
+    prep_time_minutes: 21.88,
+    color_changes: 335,
+    post_processing_min: 10,
+    packaging_cost: 3,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  },
+]
+
+describe('QuoteDocument (react-pdf)', () => {
+  it('gera um PDF de verdade sem lançar, com conteúdo', async () => {
+    const blob = await pdf(
+      <QuoteDocument org={org} quote={quote} items={items} products={products} />,
+    ).toBlob()
+    expect(blob.size).toBeGreaterThan(0)
+    expect(blob.type).toBe('application/pdf')
+  })
+
+  it('também gera pro tipo "pedido" (com total) e sem itens', async () => {
+    const orderQuote: Quote = { ...quote, doc_type: 'order', payment_methods: [] }
+    const blob = await pdf(
+      <QuoteDocument org={org} quote={orderQuote} items={[]} products={products} />,
+    ).toBlob()
+    expect(blob.size).toBeGreaterThan(0)
+  })
+
+  it('usa a cor de marca da própria empresa, não uma cor fixa da Tera (bugfix desta fase)', async () => {
+    const tera = await pdf(
+      <QuoteDocument org={org} quote={quote} items={items} products={products} />,
+    ).toBlob()
+    const otherOrg: Organization = {
+      ...org,
+      name: 'Outra Empresa',
+      brand_primary_color: '#7A1F2B',
+      brand_accent_color: '#F2A33A',
+    }
+    const other = await pdf(
+      <QuoteDocument org={otherOrg} quote={quote} items={items} products={products} />,
+    ).toBlob()
+    const teraBytes = Buffer.from(await tera.arrayBuffer())
+    const otherBytes = Buffer.from(await other.arrayBuffer())
+    // Different brand colors must produce a byte-different PDF — if this ever fails, the
+    // document went back to rendering a fixed Tera palette instead of org.brand_*_color.
+    expect(teraBytes.equals(otherBytes)).toBe(false)
+  })
+})
