@@ -2,7 +2,7 @@
 
 ## Contexto
 
-Hoje o "Tera Precificador" existe como um único `index.html` (1050 linhas, sem build, sem backend) que calcula o custo e o preço de venda de peças impressas em 3D e gera um PDF de orçamento/pedido via `window.print()`. Todo o estado vive em `localStorage` do navegador, para um único usuário, de uma única empresa, sem autenticação.
+Hoje o "Tera Precificador" existe como um único `docs/esboco-original.html` (1050 linhas, sem build, sem backend) que calcula o custo e o preço de venda de peças impressas em 3D e gera um PDF de orçamento/pedido via `window.print()`. Todo o estado vive em `localStorage` do navegador, para um único usuário, de uma única empresa, sem autenticação.
 
 O objetivo é transformar isso num SaaS real: React + TypeScript + Vite + Tailwind + Supabase, multiempresa (cada empresa com dados isolados, logo própria, colaboradores com papéis), preservando fielmente a lógica de cálculo do esboço. Este documento é a entrega da **Fase 0**: análise do esboço, decisões de arquitetura, diagrama ER, matriz de papéis, estrutura de pastas e plano de fases — **sem código de aplicação**.
 
@@ -15,16 +15,16 @@ As 4 decisões de produto que mudam a estrutura do banco já foram confirmadas c
 3. **Visibilidade de custos/margem**: só papéis Owner/Admin veem "Custos da operação" (margem, lucro, impostos, modelos de operação). Colaboradores operacionais cadastram produtos e montam orçamentos vendo o preço sugerido, não a composição interna de custo.
 4. **Dados sensíveis no repo**: os PDFs reais de orçamento, `Logomarca Tera.html` (894KB) e as fotos de amostra foram **removidos do repositório e do histórico do Git** (via `git filter-repo` + force-push) antes de abrirmos a Fase 2.
 
-## 2. Análise do esboço (`index.html`)
+## 2. Análise do esboço (`docs/esboco-original.html`)
 
 ### 2.1 Telas e fluxo de usuário
 
-| Tela | Conteúdo |
-|---|---|
-| **Produto** (padrão) | Nome + foto do produto · seletor de "modelo de operação" · tabela de filamentos por cor (peça/suporte/purga/torre/preço) · tempo total e de preparação, trocas de filamento, unidades no fatiamento · máximo por mesa, pós-processamento, embalagem |
-| **Custos da operação** (`⚙`) | Abas de "modelos de operação" (perfis de custo) · material e energia · máquina · mão de obra e perdas · modo de lucro (cascata ou margem única) · preço de venda (impostos/taxas/comissão/arredondamento/markup revenda) · campos globais da empresa: hora de modelagem padrão, faixas de quantidade da tabela B2B, dados da empresa (nome/CNPJ/telefone/e-mail/cidade) |
-| **Orçamento / Pedido** | Tipo de documento (orçamento × pedido) · dados do cliente · itens (produto, quantidade, total editável) · serviço de modelagem 3D opcional · condições (validade, pagamento, entrega) · observações · documento A4 pronto para imprimir/PDF |
-| **Painel de resultados** (lateral, muda conforme a tela) | Card "preço sugerido" com seletor de quantidade, tabela B2B por faixa de quantidade, breakdown "como o preço é montado" (modo cascata), gráfico de barras + legenda de para onde vai o preço, medidor de desperdício de filamento |
+| Tela                                                     | Conteúdo                                                                                                                                                                                                                                                                                                                                                                |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Produto** (padrão)                                     | Nome + foto do produto · seletor de "modelo de operação" · tabela de filamentos por cor (peça/suporte/purga/torre/preço) · tempo total e de preparação, trocas de filamento, unidades no fatiamento · máximo por mesa, pós-processamento, embalagem                                                                                                                     |
+| **Custos da operação** (`⚙`)                             | Abas de "modelos de operação" (perfis de custo) · material e energia · máquina · mão de obra e perdas · modo de lucro (cascata ou margem única) · preço de venda (impostos/taxas/comissão/arredondamento/markup revenda) · campos globais da empresa: hora de modelagem padrão, faixas de quantidade da tabela B2B, dados da empresa (nome/CNPJ/telefone/e-mail/cidade) |
+| **Orçamento / Pedido**                                   | Tipo de documento (orçamento × pedido) · dados do cliente · itens (produto, quantidade, total editável) · serviço de modelagem 3D opcional · condições (validade, pagamento, entrega) · observações · documento A4 pronto para imprimir/PDF                                                                                                                             |
+| **Painel de resultados** (lateral, muda conforme a tela) | Card "preço sugerido" com seletor de quantidade, tabela B2B por faixa de quantidade, breakdown "como o preço é montado" (modo cascata), gráfico de barras + legenda de para onde vai o preço, medidor de desperdício de filamento                                                                                                                                       |
 
 Ações auxiliares: criar/duplicar/excluir produto; criar/duplicar/excluir modelo de operação; adicionar/remover filamento; adicionar/remover item do orçamento; iniciar novo orçamento (hoje: zera o documento corrente); copiar tabela B2B para a área de transferência; exportar/importar backup JSON; upload de foto do produto (drag-and-drop ou clique, redimensionada para 480px e salva como JPEG).
 
@@ -39,20 +39,23 @@ Ações auxiliares: criar/duplicar/excluir produto; criar/duplicar/excluir model
 
 ### 2.3 Motor de cálculo (`Calc`), com exemplo numérico
 
-Fórmulas em `index.html:217-329`, puras (sem DOM) — ótimo ponto de partida para portar como funções TypeScript testáveis (Fase 2d).
+Fórmulas em `docs/esboco-original.html:217-329`, puras (sem DOM) — ótimo ponto de partida para portar como funções TypeScript testáveis (Fase 2d).
 
 **`parseTime(str)`** — converte "4h53m", "7m16s", "6m16s + 15m37s" ou um número puro (interpretado como minutos) em minutos totais, somando `d*1440 + h*60 + m + s/60` por cada trecho casado pela regex `/(\d+(?:\.\d+)?)\s*(d|h|m|s)/g`.
 
 **`base(produto, perfil)`** — constantes do produto independentes da quantidade do pedido:
+
 - `k` = unidades por fatiamento (mín. 1)
 - para cada filamento: preço R$/g = (preço próprio > 0 ? preço próprio : preço padrão do perfil) / 1000; gramas de peça por unidade = (modelo+suporte)/k; gramas de desperdício (purga+torre) **não dividem por k** — são fixas por mesa, não por peça
 - `unitMin` = (tempo total − preparo − tempo de trocas) / k; se isso for ≤ 0, **ignora o tempo de trocas no cálculo** e emite aviso (ex.: trocas de cor consomem mais tempo do que o fatiamento todo — situação real no `Modelo 5 cm` de exemplo: 134 trocas × 55s = 122,83 min de trocas, dentro de 293 min totais e 7,27 min de preparo, então ainda sobra tempo: unitMin = (293 − 7,27 − 122,83)/1 ≈ **162,9 min/unidade**).
 
 **`plate(base, n, perfil)`** — uma mesa com `n` unidades. Preparo, trocas de cor, purga e torre **não aumentam com `n`** (ficam numa mesa só); só o tempo de impressão por unidade escala.
+
 - minutos = preparo + trocas + n×unitMin; horas = minutos/60
 - material = n × custo-peça; desperdício = custo-purga+torre (fixo); energia = horas × (W/1000) × R$/kWh; máquina = horas × (preço impressora/vida útil + manutenção/h); mão de obra da mesa = tempo de preparo de mesa × valor-hora
 
 **`quote(produto, perfil, Q)`** — custo e preço final para um pedido de `Q` unidades:
+
 1. `per` = unidades por mesa (limitado por `maxPerPlate`, por `Q` e por `k`); monta `Q÷per` mesas cheias + 1 mesa com o resto
 2. soma material, desperdício, energia, máquina e mão-de-obra-de-mesa de todas as mesas
 3. reserva de falhas = custo-de-produção × `f/(1−f)`, com `f` = taxa de falha % (máx. 90%) — infla o custo para cobrir reimpressões
@@ -63,25 +66,26 @@ Fórmulas em `index.html:217-329`, puras (sem DOM) — ótimo ponto de partida p
 8. preço final é arredondado para cima no passo configurado (ex.: múltiplos de R$0,10)
 9. também calcula: preço mínimo (break-even), prazo de produção (horas ÷ nº de impressoras ÷ horas/dia), % de desperdício de filamento, preço de revenda sugerido (preço × markup), e o breakdown por unidade usado no gráfico de barras
 
-Exemplo concreto com os dados reais do `Modelo 5 cm` (`index.html:362-365`, perfil padrão `index.html:332-345`): 4 filamentos, preço padrão R$120/kg, `k=1`, `changes=134`, `swapSec=55` → tempo de trocas ≈122,83 min; tempo total 293 min; preparo 7,27 min → `unitMin≈162,9 min`. Isso bate com o aviso de "trocas" só aparecer quando o tempo não sobra — útil como caso de teste de regressão (Fase 2d).
+Exemplo concreto com os dados reais do `Modelo 5 cm` (`docs/esboco-original.html:362-365`, perfil padrão `docs/esboco-original.html:332-345`): 4 filamentos, preço padrão R$120/kg, `k=1`, `changes=134`, `swapSec=55` → tempo de trocas ≈122,83 min; tempo total 293 min; preparo 7,27 min → `unitMin≈162,9 min`. Isso bate com o aviso de "trocas" só aparecer quando o tempo não sobra — útil como caso de teste de regressão (Fase 2d).
 
 ### 2.4 Valores fixos que devem virar configuração (e já são, no esboço)
 
-A maior parte dos "números de exemplo" (preço do filamento R$120/kg, impressora R$8.000, 6000h de vida útil, R$0,95/kWh etc.) já está em `DEFAULT_SETTINGS` — ou seja, já são configuráveis, só precisam continuar como *seed* de um novo `OperationProfile`, não como valores embutidos no código novo.
+A maior parte dos "números de exemplo" (preço do filamento R$120/kg, impressora R$8.000, 6000h de vida útil, R$0,95/kWh etc.) já está em `DEFAULT_SETTINGS` — ou seja, já são configuráveis, só precisam continuar como _seed_ de um novo `OperationProfile`, não como valores embutidos no código novo.
 
 Pontos que **não** são configuráveis hoje e deveriam ser avaliados:
-- `SHOW_LEAD_TIME = false` (`index.html:757`) — um feature flag embutido no código que esconde o campo e a linha de "prazo de entrega" no PDF, embora todo o código da feature exista. Proposta: tratar como *assumption* — manter oculto por padrão no v1 (replicando o comportamento atual), sem virar configuração de empresa agora; reavaliar se algum cliente pedir.
-- Textos padrão do orçamento (`payment`, `delivery`, `notes` em `DEFAULT_QUOTE`, `index.html:352-359`) estão em português fixo no código. Proposta: continuam como *valor inicial sugerido* ao criar uma empresa nova (seed), mas editáveis por empresa — já é essencialmente o comportamento atual, só muda de "constante JS" para "default no banco".
-- Paleta de cores da marca (`--ink`, `--mint` etc., `index.html:12-15`) e o SVG do logo da Tera estão fixos no CSS/HTML. Isso **precisa** virar por-empresa (upload de logo + cor de destaque), conforme a visão de negócio do prompt original.
+
+- `SHOW_LEAD_TIME = false` (`docs/esboco-original.html:757`) — um feature flag embutido no código que esconde o campo e a linha de "prazo de entrega" no PDF, embora todo o código da feature exista. Proposta: tratar como _assumption_ — manter oculto por padrão no v1 (replicando o comportamento atual), sem virar configuração de empresa agora; reavaliar se algum cliente pedir.
+- Textos padrão do orçamento (`payment`, `delivery`, `notes` em `DEFAULT_QUOTE`, `docs/esboco-original.html:352-359`) estão em português fixo no código. Proposta: continuam como _valor inicial sugerido_ ao criar uma empresa nova (seed), mas editáveis por empresa — já é essencialmente o comportamento atual, só muda de "constante JS" para "default no banco".
+- Paleta de cores da marca (`--ink`, `--mint` etc., `docs/esboco-original.html:12-15`) e o SVG do logo da Tera estão fixos no CSS/HTML. Isso **precisa** virar por-empresa (upload de logo + cor de destaque), conforme a visão de negócio do prompt original.
 
 ### 2.5 Inconsistências, bugs e lacunas encontrados
 
-1. **Orçamento não tem histórico** — `state.quote` é um único objeto; "Novo documento" (`index.html:963-966`) só limpa campos e incrementa `seq`. Resolvido pela decisão confirmada nº1 (vai virar tabela com histórico).
-2. **Preço de um item de orçamento é recalculado ao vivo** com os custos *atuais* do produto (`quoteData()`, `index.html:735-754`), a menos que o usuário tenha digitado um total manual. Resolvido pela decisão confirmada nº2 (snapshot por insert, sem travar a UI por agora).
-3. **`maxPerPlate = 0` é tratado como "não definido"** (`Math.round(p.maxPerPlate || b.k)`, `index.html:270`) — mesmo padrão aparece em `f.price > 0 ? ... : padrão` e `m.rate > 0 ? ... : padrão`. É um "zero como nulo" disfarçado. No banco novo, esses campos devem ser `nullable`, com `NULL` significando "usar o padrão", nunca `0`.
-4. **`failMigrated`** (`index.html:337`) é uma flag de migração de uma versão antiga do app (quando a taxa de falha deixou de ser uma reserva separada e passou a ser cobrta pela garantia) — é estado de migração do cliente antigo, não uma regra de negócio; não precisa existir no schema novo.
-5. **`profitGross`** é calculado (`index.html:306`) mas não aparece em nenhum lugar da UI atual — campo possivelmente morto; não portar, a menos que haja uso futuro planejado.
-6. **Backup exportado (`tera-precificador-2026-11-29.json`) estava num formato mais antigo** (sem `profiles`/`priceMode`/`quote`) do que o `index.html` atual — era só um arquivo de exemplo/backup do usuário, não uma segunda fonte de verdade; o `index.html` prevalece (o arquivo foi removido do repositório, decisão confirmada nº4).
+1. **Orçamento não tem histórico** — `state.quote` é um único objeto; "Novo documento" (`docs/esboco-original.html:963-966`) só limpa campos e incrementa `seq`. Resolvido pela decisão confirmada nº1 (vai virar tabela com histórico).
+2. **Preço de um item de orçamento é recalculado ao vivo** com os custos _atuais_ do produto (`quoteData()`, `docs/esboco-original.html:735-754`), a menos que o usuário tenha digitado um total manual. Resolvido pela decisão confirmada nº2 (snapshot por insert, sem travar a UI por agora).
+3. **`maxPerPlate = 0` é tratado como "não definido"** (`Math.round(p.maxPerPlate || b.k)`, `docs/esboco-original.html:270`) — mesmo padrão aparece em `f.price > 0 ? ... : padrão` e `m.rate > 0 ? ... : padrão`. É um "zero como nulo" disfarçado. No banco novo, esses campos devem ser `nullable`, com `NULL` significando "usar o padrão", nunca `0`.
+4. **`failMigrated`** (`docs/esboco-original.html:337`) é uma flag de migração de uma versão antiga do app (quando a taxa de falha deixou de ser uma reserva separada e passou a ser cobrta pela garantia) — é estado de migração do cliente antigo, não uma regra de negócio; não precisa existir no schema novo.
+5. **`profitGross`** é calculado (`docs/esboco-original.html:306`) mas não aparece em nenhum lugar da UI atual — campo possivelmente morto; não portar, a menos que haja uso futuro planejado.
+6. **Backup exportado (`tera-precificador-2026-11-29.json`) estava num formato mais antigo** (sem `profiles`/`priceMode`/`quote`) do que o `docs/esboco-original.html` atual — era só um arquivo de exemplo/backup do usuário, não uma segunda fonte de verdade; o `docs/esboco-original.html` prevalece (o arquivo foi removido do repositório, decisão confirmada nº4).
 7. **Arquivos de dados reais de clientes no repositório** (PDFs de orçamento com nomes de empresas reais, `Logomarca Tera.html` de 894KB, fotos de amostra) — resolvido pela decisão confirmada nº4 (removidos do repo e do histórico do Git).
 
 ## 3. Decisões de arquitetura (auth, authz, multi-tenant, Storage)
@@ -244,24 +248,25 @@ erDiagram
 ```
 
 Notas:
+
 - `organizations` concentra os campos "globais" hoje espalhados em `DEFAULT_SETTINGS` fora de `PROFILE_KEYS` (dados da empresa, hora de modelagem padrão, faixas de quantidade, textos padrão do orçamento).
 - `operation_profiles` é a tabela dos "modelos de operação" — já é multi-perfil no esboço atual, só muda de array no `localStorage` para tabela.
-- `quote_items` guarda `cost_breakdown_snapshot` (jsonb com o resultado completo de `Calc.quote()` daquele momento) — resolve a "imutabilidade do histórico" por *insert-only*, sem precisar de uma feature de "congelar" na UI (decisão confirmada nº2).
+- `quote_items` guarda `cost_breakdown_snapshot` (jsonb com o resultado completo de `Calc.quote()` daquele momento) — resolve a "imutabilidade do histórico" por _insert-only_, sem precisar de uma feature de "congelar" na UI (decisão confirmada nº2).
 - `max_per_plate` e `price_per_kg` ficam `nullable`, corrigindo o "zero como nulo" do esboço (achado 2.5.3).
 - O subagente DBA da Fase 1 pode propor normalizações adicionais (ex.: separar textos padrão de orçamento numa tabela própria), índices, checks e o `ON DELETE` de cada FK.
 
 ## 5. Matriz de papéis × permissões (proposta)
 
-| Ação | Owner | Admin | Operador (colaborador) |
-|---|---|---|---|
-| Ver/editar "Custos da operação" (modelos, margem, lucro) | ✅ | ✅ | ❌ |
-| Criar/editar produtos e filamentos | ✅ | ✅ | ✅ |
-| Ver preço sugerido e tabela B2B | ✅ | ✅ | ✅ |
-| Criar/editar orçamentos e pedidos | ✅ | ✅ | ✅ |
-| Editar branding (logo, cor) e dados da empresa | ✅ | ✅ | ❌ |
-| Convidar/remover colaboradores | ✅ | ✅ | ❌ |
-| Mudar papel de um colaborador | ✅ | ❌ (não pode promover a Owner) | ❌ |
-| Excluir a empresa | ✅ | ❌ | ❌ |
+| Ação                                                     | Owner | Admin                          | Operador (colaborador) |
+| -------------------------------------------------------- | ----- | ------------------------------ | ---------------------- |
+| Ver/editar "Custos da operação" (modelos, margem, lucro) | ✅    | ✅                             | ❌                     |
+| Criar/editar produtos e filamentos                       | ✅    | ✅                             | ✅                     |
+| Ver preço sugerido e tabela B2B                          | ✅    | ✅                             | ✅                     |
+| Criar/editar orçamentos e pedidos                        | ✅    | ✅                             | ✅                     |
+| Editar branding (logo, cor) e dados da empresa           | ✅    | ✅                             | ❌                     |
+| Convidar/remover colaboradores                           | ✅    | ✅                             | ❌                     |
+| Mudar papel de um colaborador                            | ✅    | ❌ (não pode promover a Owner) | ❌                     |
+| Excluir a empresa                                        | ✅    | ❌                             | ❌                     |
 
 (Nomes de papel e limites exatos de Admin podem ser refinados na Fase 1; a linha "custos" segue a decisão confirmada nº3.)
 
@@ -283,7 +288,7 @@ tera-pricing/
 │   │   ├── quotes/
 │   │   └── settings/
 │   ├── lib/
-│   │   ├── calc/                  # motor de cálculo puro, portado do index.html, com testes
+│   │   ├── calc/                  # motor de cálculo puro, portado do docs/esboco-original.html, com testes
 │   │   ├── supabase/               # client, tipos gerados, queries
 │   │   └── auth/
 │   ├── hooks/
@@ -310,15 +315,15 @@ tera-pricing/
 
 ## 8. Plano de fases e riscos
 
-| Fase | Entrega | Principal risco |
-|---|---|---|
-| 0 (esta) | Plano de arquitetura | Interpretar errado uma fórmula do esboço — mitigado por rastreio linha a linha acima |
-| 1 | Schema + RLS + testes de RLS + tipos gerados (subagente DBA) | Recursão de policy / performance multi-tenant — mitigado com função `SECURITY DEFINER` e índices em `organization_id` |
-| 2a | Scaffold (Vite, TS, Tailwind, Router, ESLint, Prettier, commitlint, Husky, CI, `.env.example`) | — |
-| 2b | Auth, onboarding, branding, equipe e convites | Convite sem e-mail automático no MVP (link manual) — aceito como simplificação, não bloqueante |
-| 2c | Cadastros (produtos, filamentos, modelos de operação) | Fidelidade aos campos e nomes do esboço |
-| 2d | Motor de cálculo + simulador, portado como funções puras com testes que reproduzem os números do `index.html` | Qualquer divergência numérica quebra a confiança no preço — mitigado com testes-dourados usando os dois produtos de exemplo do esboço |
-| 2e | Dashboard e polimento (acessibilidade, responsivo, estados vazio/erro/loading, pt-BR) | — |
+| Fase     | Entrega                                                                                                                      | Principal risco                                                                                                                       |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 0 (esta) | Plano de arquitetura                                                                                                         | Interpretar errado uma fórmula do esboço — mitigado por rastreio linha a linha acima                                                  |
+| 1        | Schema + RLS + testes de RLS + tipos gerados (subagente DBA)                                                                 | Recursão de policy / performance multi-tenant — mitigado com função `SECURITY DEFINER` e índices em `organization_id`                 |
+| 2a       | Scaffold (Vite, TS, Tailwind, Router, ESLint, Prettier, commitlint, Husky, CI, `.env.example`)                               | —                                                                                                                                     |
+| 2b       | Auth, onboarding, branding, equipe e convites                                                                                | Convite sem e-mail automático no MVP (link manual) — aceito como simplificação, não bloqueante                                        |
+| 2c       | Cadastros (produtos, filamentos, modelos de operação)                                                                        | Fidelidade aos campos e nomes do esboço                                                                                               |
+| 2d       | Motor de cálculo + simulador, portado como funções puras com testes que reproduzem os números do `docs/esboco-original.html` | Qualquer divergência numérica quebra a confiança no preço — mitigado com testes-dourados usando os dois produtos de exemplo do esboço |
+| 2e       | Dashboard e polimento (acessibilidade, responsivo, estados vazio/erro/loading, pt-BR)                                        | —                                                                                                                                     |
 
 ## 9. Checklist de segurança (do prompt original, mantido)
 
