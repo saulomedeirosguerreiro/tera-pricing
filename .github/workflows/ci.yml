@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # Placeholders só para o build/testes não quebrarem quando algo importar
+      # src/lib/supabase/client.ts (que exige essas vars em runtime). Nunca uma secret real.
+      VITE_SUPABASE_URL: 'http://localhost:54321'
+      VITE_SUPABASE_ANON_KEY: 'ci-placeholder-anon-key'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
