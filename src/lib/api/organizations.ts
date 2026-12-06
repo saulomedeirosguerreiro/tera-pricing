@@ -52,6 +52,25 @@ export async function updateBranding(organizationId: string, patch: BrandingUpda
   if (error) throw error
 }
 
+export type CompanyDetailsUpdate = Partial<
+  Pick<
+    Organization,
+    | 'name'
+    | 'default_model_rate'
+    | 'quantity_tiers'
+    | 'doc_cnpj'
+    | 'doc_phone'
+    | 'doc_email'
+    | 'doc_city'
+  >
+>
+
+/** owner/admin only (RLS already enforces this on `organizations` UPDATE). */
+export async function updateCompanyDetails(organizationId: string, patch: CompanyDetailsUpdate) {
+  const { error } = await supabase.from('organizations').update(patch).eq('id', organizationId)
+  if (error) throw error
+}
+
 /** Uploads to org-assets/<organizationId>/logo/<filename> — only owner/admin may write there. */
 export async function uploadLogo(organizationId: string, file: File): Promise<string> {
   const ext = file.name.split('.').pop() ?? 'png'

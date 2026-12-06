@@ -8,6 +8,8 @@ import { publicAssetUrl, updateBranding, uploadLogo, type Role } from '../../lib
 import { buildInviteUrl, createInvitation, listMembers } from '../../lib/api/members'
 import { useOrg } from '../../lib/org/OrgProvider'
 import { inviteSchema, type InviteInput } from '../../lib/validation/team'
+import { OperationProfilesSection } from './OperationProfilesSection'
+import { CompanySection } from './CompanySection'
 
 const ROLE_LABEL: Record<Role, string> = {
   owner: 'Owner',
@@ -33,6 +35,8 @@ export default function SettingsPage() {
         canManage={canManage}
         onSaved={refetchOrgs}
       />
+      <OperationProfilesSection orgId={org.id} canManage={canManage} />
+      <CompanySection organization={org} canManage={canManage} onSaved={refetchOrgs} />
       <TeamCard orgId={org.id} canManage={canManage} />
     </div>
   )
