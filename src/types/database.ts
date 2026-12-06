@@ -272,6 +272,11 @@ isOneToOne: false
               "granted_role": string,"org_id": string
             }[]
                            },
+"calculate_quote_tiers":
+{ Args: { "p_product_id": string,"p_quantities": (number)[] }; Returns: {
+              "days": number,"errors": (string)[],"hours": number,"per_plate": number,"plates": number,"price": number,"quantity": number,"retail": number,"total": number,"warnings": (string)[],"waste_pct": number
+            }[]
+                           },
 "create_invitation":
 { Args: { "p_email": string,"p_org_id": string,"p_role": string,"p_ttl_hours"?: number }; Returns: string
                            },
