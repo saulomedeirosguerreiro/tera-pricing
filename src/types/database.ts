@@ -264,13 +264,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"quote_item_lines": {
+                  Row: {
+                    "created_at": string,"id": string,"is_custom_total": boolean,"product_id": string | null,"product_name_snapshot": string,"quantity": number,"quote_id": string,"suggested_total_snapshot": number,"total_snapshot": number,"unit_price_snapshot": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "quote_items_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quote_items_quote_id_fkey"
+      columns: ["quote_id"]
+isOneToOne: false
+      referencedRelation: "quotes"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Functions: {
-            "accept_invitation":
+            "_compute_quote_for_item":
+{ Args: { "p_product_id": string,"p_quantity": number }; Returns: Database["public"]['CompositeTypes']["quote_calc_result"]
+                          SetofOptions: {
+        from: "*"
+        to: "quote_calc_result"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"accept_invitation":
 { Args: { "p_token": string }; Returns: {
               "granted_role": string,"org_id": string
             }[]
+                           },
+"add_quote_item":
+{ Args: { "p_custom_total"?: number,"p_product_id": string,"p_quantity": number,"p_quote_id": string }; Returns: string
                            },
 "calculate_quote_tiers":
 { Args: { "p_product_id": string,"p_quantities": (number)[] }; Returns: {
@@ -296,13 +327,18 @@ isOneToOne: false
                            },
 "parse_duration_minutes":
 { Args: { "raw": string }; Returns: number
+                           },
+"set_quote_item_total":
+{ Args: { "p_custom_total": number,"p_item_id": string }; Returns: undefined
                            }
           }
           Enums: {
             [_ in never]: never
           }
           CompositeTypes: {
-            [_ in never]: never
+            "quote_calc_result": {
+                        "quantity": number | null,"price": number | null,"total": number | null,"retail": number | null,"per_plate": number | null,"plates": number | null,"hours": number | null,"days": number | null,"waste_pct": number | null,"warnings": (string)[] | null,"errors": (string)[] | null,"unit_cost": number | null,"material": number | null,"waste": number | null,"energy": number | null,"machine": number | null,"labor": number | null,"packaging": number | null,"failure": number | null,"taxes": number | null,"guard": number | null,"profit": number | null
+                      }
           }
         }
 }

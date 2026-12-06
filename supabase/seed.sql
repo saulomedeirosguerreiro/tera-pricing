@@ -44,8 +44,10 @@ insert into product_filaments (product_id, position, color_hex, model_grams, sup
   ('cccccccc-0000-0000-0000-000000000002', 2, '#19C23A', 10.11, 3.25, 28.52, 0),
   ('cccccccc-0000-0000-0000-000000000002', 3, '#FFFFFF', 0.78, 0.98, 31.57, 0);
 
+-- Fictional customer — never reuse a real client's name/contact here (this repo's git history
+-- was deliberately scrubbed of real client data during Fase 0; seed data must stay fictional).
 insert into customers (id, organization_id, name, contact) values
-  ('dddddddd-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'Victa Participações LTDA', 'financeiro@victa.demo');
+  ('dddddddd-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'Estúdio Nimbus', 'financeiro@nimbus.demo');
 
 -- One seed quote for "Modelo 5 cm" × 50 un, under the Padrão profile's defaults. The snapshot
 -- values below were hand-computed against Calc.quote() (same formula documented in
@@ -54,7 +56,7 @@ insert into customers (id, organization_id, name, contact) values
 --   unitCost ≈ 12.615435, price = R$34,10 (rounded up to the 0.10 step), total = R$1.705,00.
 insert into quotes (id, organization_id, customer_id, client_name_snapshot, client_contact, doc_type, status, validity_days, payment_terms, delivery_terms, created_by) values
   ('eeeeeeee-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'dddddddd-0000-0000-0000-000000000001',
-   'Victa Participações LTDA', 'financeiro@victa.demo', 'quote', 'sent', 15,
+   'Estúdio Nimbus', 'financeiro@nimbus.demo', 'quote', 'sent', 15,
    '50% na confirmação do pedido e 50% na entrega', 'Retirada ou frete a combinar', '11111111-1111-1111-1111-111111111111');
 
 insert into quote_items (quote_id, product_id, product_name_snapshot, quantity, unit_price_snapshot, total_snapshot, is_custom_total, suggested_total_snapshot, cost_breakdown_snapshot) values
