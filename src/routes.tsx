@@ -1,20 +1,52 @@
 import { createBrowserRouter } from 'react-router'
+import { AppLayout } from './components/AppLayout'
+import AcceptInvitePage from './app/invite/AcceptInvitePage'
 import LoginPage from './app/auth/login/LoginPage'
 import SignupPage from './app/auth/signup/SignupPage'
 import ResetPasswordPage from './app/auth/reset-password/ResetPasswordPage'
+import UpdatePasswordPage from './app/auth/update-password/UpdatePasswordPage'
 import OnboardingPage from './app/onboarding/OnboardingPage'
 import ProductsPage from './app/products/ProductsPage'
 import QuotesPage from './app/quotes/QuotesPage'
 import SettingsPage from './app/settings/SettingsPage'
 import DashboardPage from './app/dashboard/DashboardPage'
+import { RequireAuth } from './lib/auth/RequireAuth'
+import { RequireOrg } from './lib/org/RequireOrg'
 
 export const router = createBrowserRouter([
-  { path: '/', element: <DashboardPage /> },
   { path: '/login', element: <LoginPage /> },
   { path: '/signup', element: <SignupPage /> },
   { path: '/reset-password', element: <ResetPasswordPage /> },
-  { path: '/onboarding', element: <OnboardingPage /> },
-  { path: '/products', element: <ProductsPage /> },
-  { path: '/quotes', element: <QuotesPage /> },
-  { path: '/settings', element: <SettingsPage /> },
+  { path: '/auth/update-password', element: <UpdatePasswordPage /> },
+  {
+    path: '/invite/:token',
+    element: (
+      <RequireAuth>
+        <AcceptInvitePage />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: '/onboarding',
+    element: (
+      <RequireAuth>
+        <OnboardingPage />
+      </RequireAuth>
+    ),
+  },
+  {
+    element: (
+      <RequireAuth>
+        <RequireOrg>
+          <AppLayout />
+        </RequireOrg>
+      </RequireAuth>
+    ),
+    children: [
+      { path: '/', element: <DashboardPage /> },
+      { path: '/products', element: <ProductsPage /> },
+      { path: '/quotes', element: <QuotesPage /> },
+      { path: '/settings', element: <SettingsPage /> },
+    ],
+  },
 ])
