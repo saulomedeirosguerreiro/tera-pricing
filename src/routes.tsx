@@ -1,5 +1,7 @@
+import { lazy, Suspense } from 'react'
 import { createBrowserRouter } from 'react-router'
 import { AppLayout } from './components/AppLayout'
+import { LoadingScreen } from './components/LoadingScreen'
 import AcceptInvitePage from './app/invite/AcceptInvitePage'
 import LoginPage from './app/auth/login/LoginPage'
 import SignupPage from './app/auth/signup/SignupPage'
@@ -10,11 +12,15 @@ import ProductsPage from './app/products/ProductsPage'
 import ProductFormPage from './app/products/ProductFormPage'
 import CustomersPage from './app/customers/CustomersPage'
 import QuotesPage from './app/quotes/QuotesPage'
-import QuoteFormPage from './app/quotes/QuoteFormPage'
 import SettingsPage from './app/settings/SettingsPage'
 import DashboardPage from './app/dashboard/DashboardPage'
 import { RequireAuth } from './lib/auth/RequireAuth'
 import { RequireOrg } from './lib/org/RequireOrg'
+
+// Lazy: QuoteFormPage pulls in @react-pdf/renderer (the PDF engine), by far the heaviest
+// dependency in the app. Splitting it into its own chunk keeps every other route's bundle small;
+// it only loads when someone actually opens a quote.
+const QuoteFormPage = lazy(() => import('./app/quotes/QuoteFormPage'))
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -52,8 +58,22 @@ export const router = createBrowserRouter([
       { path: '/products/:id', element: <ProductFormPage /> },
       { path: '/customers', element: <CustomersPage /> },
       { path: '/quotes', element: <QuotesPage /> },
-      { path: '/quotes/new', element: <QuoteFormPage /> },
-      { path: '/quotes/:id', element: <QuoteFormPage /> },
+      {
+        path: '/quotes/new',
+        element: (
+          <Suspense fallback={<LoadingScreen />}>
+            <QuoteFormPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: '/quotes/:id',
+        element: (
+          <Suspense fallback={<LoadingScreen />}>
+            <QuoteFormPage />
+          </Suspense>
+        ),
+      },
       { path: '/settings', element: <SettingsPage /> },
     ],
   },
