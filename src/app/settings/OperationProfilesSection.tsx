@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Button } from '../../components/Button'
 import { TextField } from '../../components/TextField'
+import { friendlyError } from '../../lib/errors'
 import {
   createOperationProfile,
   deleteOperationProfile,
@@ -106,7 +107,7 @@ export function OperationProfilesSection({
       await invalidate()
       setSelectedId(null)
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Não foi possível excluir.')
+      setActionError(friendlyError(err, 'Não foi possível excluir.'))
     }
   }
 
@@ -190,7 +191,7 @@ function ProfileForm({ profile, onSaved }: { profile: OperationProfile; onSaved:
       onSaved()
       setSaved(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível salvar.')
+      setError(friendlyError(err, 'Não foi possível salvar.'))
     }
   }
 

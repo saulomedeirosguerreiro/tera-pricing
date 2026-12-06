@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router'
 import { AuthCard } from '../../../components/AuthCard'
 import { Button } from '../../../components/Button'
 import { TextField } from '../../../components/TextField'
+import { friendlyError } from '../../../lib/errors'
 import { supabase } from '../../../lib/supabase/client'
 import { signupSchema, type SignupInput } from '../../../lib/validation/auth'
 
@@ -25,7 +26,7 @@ export default function SignupPage() {
       password: values.password,
     })
     if (error) {
-      setFormError(error.message)
+      setFormError(friendlyError(error, 'Não foi possível criar a conta. Tente de novo.'))
       return
     }
     // Local dev has auth.email.enable_confirmations = false, so signUp already returns a usable

@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { AuthCard } from '../../../components/AuthCard'
 import { Button } from '../../../components/Button'
 import { TextField } from '../../../components/TextField'
+import { friendlyError } from '../../../lib/errors'
 import { supabase } from '../../../lib/supabase/client'
 import { resetRequestSchema, type ResetRequestInput } from '../../../lib/validation/auth'
 
@@ -23,7 +24,7 @@ export default function ResetPasswordPage() {
       redirectTo: `${window.location.origin}/auth/update-password`,
     })
     if (error) {
-      setFormError(error.message)
+      setFormError(friendlyError(error, 'Não foi possível enviar o link. Tente de novo.'))
       return
     }
     setSent(true)

@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router'
 import { AuthCard } from '../../components/AuthCard'
 import { LoadingScreen } from '../../components/LoadingScreen'
 import { acceptInvitation } from '../../lib/api/members'
+import { friendlyError } from '../../lib/errors'
 import { useOrg } from '../../lib/org/OrgProvider'
 
 export default function AcceptInvitePage() {
@@ -24,7 +25,7 @@ export default function AcceptInvitePage() {
         void refetch()
         void navigate('/', { replace: true })
       })
-      .catch((err: Error) => setError(err.message))
+      .catch((err: Error) => setError(friendlyError(err, 'Não foi possível aceitar o convite.')))
   }, [token, navigate, refetch, setActiveOrgId])
 
   if (error) {

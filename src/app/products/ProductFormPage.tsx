@@ -7,6 +7,7 @@ import { Button } from '../../components/Button'
 import { TextField } from '../../components/TextField'
 import { publicAssetUrl } from '../../lib/api/organizations'
 import { listOperationProfileOptions } from '../../lib/api/operationProfiles'
+import { friendlyError } from '../../lib/errors'
 import {
   createProduct,
   getProduct,
@@ -151,7 +152,7 @@ function ProductForm({
         void navigate(`/products/${created.id}`, { replace: true })
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível salvar.')
+      setError(friendlyError(err, 'Não foi possível salvar.'))
     }
   }
 
@@ -164,7 +165,7 @@ function ProductForm({
       await updateProductImagePath(existing.id, path)
       await queryClient.invalidateQueries({ queryKey: ['product', existing.id] })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível enviar a foto.')
+      setError(friendlyError(err, 'Não foi possível enviar a foto.'))
     } finally {
       setUploading(false)
     }
@@ -245,20 +246,34 @@ function ProductForm({
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs text-muted">
-                  <th className="pb-2"></th>
-                  <th className="pb-2">Peça (g)</th>
-                  <th className="pb-2">Suporte (g)</th>
-                  <th className="pb-2">Purga (g)</th>
-                  <th className="pb-2">Torre (g)</th>
-                  <th className="pb-2">R$/kg</th>
-                  <th className="pb-2"></th>
+                  <th scope="col" className="pb-2"></th>
+                  <th scope="col" className="pb-2">
+                    Peça (g)
+                  </th>
+                  <th scope="col" className="pb-2">
+                    Suporte (g)
+                  </th>
+                  <th scope="col" className="pb-2">
+                    Purga (g)
+                  </th>
+                  <th scope="col" className="pb-2">
+                    Torre (g)
+                  </th>
+                  <th scope="col" className="pb-2">
+                    R$/kg
+                  </th>
+                  <th scope="col" className="pb-2"></th>
                 </tr>
               </thead>
               <tbody>
                 {fields.map((field, index) => (
                   <tr key={field.id} className="border-t border-line/60">
                     <td className="py-1 pr-2">
-                      <input type="color" {...register(`filaments.${index}.color_hex`)} />
+                      <input
+                        type="color"
+                        aria-label={`Cor do filamento ${index + 1}`}
+                        {...register(`filaments.${index}.color_hex`)}
+                      />
                     </td>
                     <td className="py-1 pr-2">
                       <input

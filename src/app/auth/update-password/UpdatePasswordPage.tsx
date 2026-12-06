@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router'
 import { AuthCard } from '../../../components/AuthCard'
 import { Button } from '../../../components/Button'
 import { TextField } from '../../../components/TextField'
+import { friendlyError } from '../../../lib/errors'
 import { supabase } from '../../../lib/supabase/client'
 import { updatePasswordSchema, type UpdatePasswordInput } from '../../../lib/validation/auth'
 
@@ -26,7 +27,7 @@ export default function UpdatePasswordPage() {
     setFormError(null)
     const { error } = await supabase.auth.updateUser({ password: values.password })
     if (error) {
-      setFormError(error.message)
+      setFormError(friendlyError(error, 'Não foi possível salvar a nova senha. Tente de novo.'))
       return
     }
     void navigate('/', { replace: true })

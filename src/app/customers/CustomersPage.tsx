@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Button } from '../../components/Button'
+import { EmptyState, ErrorState } from '../../components/EmptyState'
 import { TextField } from '../../components/TextField'
 import { publicAssetUrl } from '../../lib/api/organizations'
 import {
@@ -14,6 +15,7 @@ import {
   uploadCustomerImage,
   type Customer,
 } from '../../lib/api/customers'
+import { friendlyError } from '../../lib/errors'
 import { useOrg } from '../../lib/org/OrgProvider'
 import { customerSchema, type CustomerInput } from '../../lib/validation/customers'
 
@@ -23,7 +25,12 @@ export default function CustomersPage() {
   const queryClient = useQueryClient()
   const [selected, setSelected] = useState<Customer | null | 'new'>(null)
 
-  const { data: customers, isLoading } = useQuery({
+  const {
+    data: customers,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['customers', org?.id],
     queryFn: () => listCustomers(org!.id),
     enabled: !!org,
@@ -53,8 +60,13 @@ export default function CustomersPage() {
         </div>
         {isLoading ? (
           <p className="text-sm text-muted">Carregando…</p>
+        ) : isError ? (
+          <ErrorState onRetry={() => void refetch()} />
         ) : customers && customers.length === 0 ? (
-          <p className="text-sm text-muted">Nenhum cliente cadastrado ainda.</p>
+          <EmptyState
+            title="Nenhum cliente cadastrado ainda."
+            action={<Button onClick={() => setSelected('new')}>+ Novo cliente</Button>}
+          />
         ) : (
           <ul className="space-y-2">
             {customers?.map((customer) => (
@@ -64,7 +76,7 @@ export default function CustomersPage() {
               >
                 <button
                   type="button"
-                  className="flex flex-1 items-center gap-3 text-left"
+                  className="flex flex-1 items-center gap-3 rounded text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
                   onClick={() => setSelected(customer)}
                 >
                   {customer.image_path ? (
@@ -146,7 +158,7 @@ function CustomerForm({
         setSavedCustomer(created)
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível salvar.')
+      setError(friendlyError(err, 'Não foi possível salvar.'))
     }
   }
 
@@ -159,7 +171,7 @@ function CustomerForm({
       await updateCustomerImagePath(savedCustomer.id, path)
       setSavedCustomer({ ...savedCustomer, image_path: path })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível enviar a foto.')
+      setError(friendlyError(err, 'Não foi possível enviar a foto.'))
     } finally {
       setUploading(false)
     }

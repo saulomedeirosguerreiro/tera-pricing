@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { Button } from '../../components/Button'
 import { TextField } from '../../components/TextField'
 import { updateCompanyDetails, type Organization } from '../../lib/api/organizations'
+import { friendlyError } from '../../lib/errors'
 import {
   companySettingsSchema,
   type CompanySettingsInput,
@@ -48,7 +49,7 @@ export function CompanySection({
       await onSaved()
       setSaved(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível salvar.')
+      setError(friendlyError(err, 'Não foi possível salvar.'))
     }
   }
 

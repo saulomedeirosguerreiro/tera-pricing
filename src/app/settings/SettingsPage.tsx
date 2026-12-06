@@ -6,6 +6,7 @@ import { Button } from '../../components/Button'
 import { TextField } from '../../components/TextField'
 import { publicAssetUrl, updateBranding, uploadLogo, type Role } from '../../lib/api/organizations'
 import { buildInviteUrl, createInvitation, listMembers } from '../../lib/api/members'
+import { friendlyError } from '../../lib/errors'
 import { useOrg } from '../../lib/org/OrgProvider'
 import { inviteSchema, type InviteInput } from '../../lib/validation/team'
 import { OperationProfilesSection } from './OperationProfilesSection'
@@ -71,7 +72,7 @@ function BrandingCard({
       await updateBranding(orgId, { logo_path: path })
       await onSaved()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível enviar a logo.')
+      setError(friendlyError(err, 'Não foi possível enviar a logo.'))
     } finally {
       setSaving(false)
     }
@@ -84,7 +85,7 @@ function BrandingCard({
       await updateBranding(orgId, { brand_primary_color: primary, brand_accent_color: accent })
       await onSaved()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível salvar as cores.')
+      setError(friendlyError(err, 'Não foi possível salvar as cores.'))
     } finally {
       setSaving(false)
     }
@@ -176,7 +177,7 @@ function TeamCard({ orgId, canManage }: { orgId: string; canManage: boolean }) {
       reset({ email: '', role: 'operator' })
       await queryClient.invalidateQueries({ queryKey: ['members', orgId] })
     } catch (err) {
-      setInviteError(err instanceof Error ? err.message : 'Não foi possível criar o convite.')
+      setInviteError(friendlyError(err, 'Não foi possível criar o convite.'))
     }
   }
 
@@ -186,22 +187,28 @@ function TeamCard({ orgId, canManage }: { orgId: string; canManage: boolean }) {
       {isLoading ? (
         <p className="text-sm text-muted">Carregando…</p>
       ) : (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left text-muted">
-              <th className="pb-2">E-mail</th>
-              <th className="pb-2">Papel</th>
-            </tr>
-          </thead>
-          <tbody>
-            {members?.map((m) => (
-              <tr key={m.membershipId} className="border-t border-line/60">
-                <td className="py-2 text-ink">{m.email}</td>
-                <td className="py-2 text-muted">{ROLE_LABEL[m.role]}</td>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-muted">
+                <th scope="col" className="pb-2">
+                  E-mail
+                </th>
+                <th scope="col" className="pb-2">
+                  Papel
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {members?.map((m) => (
+                <tr key={m.membershipId} className="border-t border-line/60">
+                  <td className="py-2 text-ink">{m.email}</td>
+                  <td className="py-2 text-muted">{ROLE_LABEL[m.role]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       {canManage ? (

@@ -7,6 +7,7 @@ import { Button } from '../../components/Button'
 import { LoadingScreen } from '../../components/LoadingScreen'
 import { TextField } from '../../components/TextField'
 import { createOrganization } from '../../lib/api/organizations'
+import { friendlyError } from '../../lib/errors'
 import { useOrg } from '../../lib/org/OrgProvider'
 import { onboardingSchema, type OnboardingInput } from '../../lib/validation/auth'
 
@@ -32,7 +33,7 @@ export default function OnboardingPage() {
       await refetch()
       void navigate('/', { replace: true })
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Não foi possível criar a empresa.')
+      setFormError(friendlyError(err, 'Não foi possível criar a empresa.'))
     }
   }
 

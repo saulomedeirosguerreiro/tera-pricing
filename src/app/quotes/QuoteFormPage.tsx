@@ -22,6 +22,7 @@ import {
   type QuoteItemLine,
 } from '../../lib/api/quotes'
 import { useAuth } from '../../lib/auth/AuthProvider'
+import { friendlyError } from '../../lib/errors'
 import { useOrg } from '../../lib/org/OrgProvider'
 import { money } from '../../lib/format'
 import {
@@ -166,7 +167,7 @@ function NewQuoteForm({
         customerId = created.id
         clientName = created.name
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Não foi possível criar o cliente.')
+        setError(friendlyError(err, 'Não foi possível criar o cliente.'))
         setSubmitting(false)
         return
       }
@@ -192,7 +193,7 @@ function NewQuoteForm({
       })
       void navigate(`/quotes/${created.id}`, { replace: true })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível criar o orçamento.')
+      setError(friendlyError(err, 'Não foi possível criar o orçamento.'))
     } finally {
       setSubmitting(false)
     }
@@ -340,7 +341,7 @@ function QuoteEditor({
       await queryClient.invalidateQueries({ queryKey: ['quote', quote.id] })
       await queryClient.invalidateQueries({ queryKey: ['quotes', org.id] })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível salvar.')
+      setError(friendlyError(err, 'Não foi possível salvar.'))
     }
   }
 
@@ -541,7 +542,7 @@ function QuoteItems({
       await addQuoteItem(quoteId, parsed.data.product_id, parsed.data.quantity)
       await onChanged()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não foi possível adicionar o item.')
+      setError(friendlyError(err, 'Não foi possível adicionar o item.'))
     } finally {
       setAdding(false)
     }
@@ -553,22 +554,32 @@ function QuoteItems({
       {items.length === 0 ? (
         <p className="mb-3 text-sm text-muted">Nenhum item ainda.</p>
       ) : (
-        <table className="mb-3 w-full text-sm">
-          <thead>
-            <tr className="text-left text-xs text-muted">
-              <th className="pb-2">Produto</th>
-              <th className="pb-2 text-right">Quantidade</th>
-              <th className="pb-2 text-right">Preço un.</th>
-              <th className="pb-2 text-right">Total</th>
-              <th className="pb-2"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((item) => (
-              <QuoteItemRow key={item.id} item={item} onChanged={onChanged} />
-            ))}
-          </tbody>
-        </table>
+        <div className="overflow-x-auto">
+          <table className="mb-3 w-full text-sm">
+            <thead>
+              <tr className="text-left text-xs text-muted">
+                <th scope="col" className="pb-2">
+                  Produto
+                </th>
+                <th scope="col" className="pb-2 text-right">
+                  Quantidade
+                </th>
+                <th scope="col" className="pb-2 text-right">
+                  Preço un.
+                </th>
+                <th scope="col" className="pb-2 text-right">
+                  Total
+                </th>
+                <th scope="col" className="pb-2"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item) => (
+                <QuoteItemRow key={item.id} item={item} onChanged={onChanged} />
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {products.length === 0 ? (
         <p className="text-xs text-muted">Cadastre um produto antes de adicionar itens.</p>
@@ -668,9 +679,10 @@ function QuoteItemRow({
           {item.is_custom_total ? (
             <button
               type="button"
-              className="text-xs text-mint-dark hover:underline"
+              className="text-xs text-mint-dark hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
               onClick={() => void revert()}
               title="Voltar ao valor sugerido"
+              aria-label="Voltar ao valor sugerido"
             >
               ↺
             </button>

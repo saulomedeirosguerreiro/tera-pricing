@@ -1,0 +1,30 @@
+/**
+ * Supabase Auth and Postgres/PostgREST errors come back in English (GoTrue messages, RPC
+ * `raise exception` text, RLS violations). Showing those directly breaks the app's pt-BR
+ * requirement and can leak internal details. This is the one place that decides what is safe and
+ * friendly enough to show; anything not recognized falls back to the caller's own generic message
+ * instead of the raw error.
+ */
+const KNOWN_PATTERNS: [RegExp, string][] = [
+  [/invalid login credentials/i, 'E-mail ou senha incorretos.'],
+  [/user already registered/i, 'Já existe uma conta com esse e-mail.'],
+  [/email not confirmed/i, 'Confirme seu e-mail antes de entrar.'],
+  [/password should be at least/i, 'A senha precisa ter pelo menos 6 caracteres.'],
+  [/for security purposes.*after \d+ seconds?/i, 'Aguarde um pouco antes de tentar de novo.'],
+  [/invitation (not found|already used|expired)/i, 'Esse convite não é mais válido.'],
+  [/not a member of this organization/i, 'Você não tem acesso a essa empresa.'],
+  [/product not found/i, 'Esse produto não foi encontrado.'],
+  [/quote not found/i, 'Esse orçamento não foi encontrado.'],
+  [/row-level security/i, 'Você não tem permissão para fazer essa ação.'],
+  [/failed to fetch|network/i, 'Falha de conexão. Verifique sua internet e tente de novo.'],
+]
+
+/** `fallback` is a generic pt-BR message the caller already knows how to phrase for its own
+ * action (e.g. "Não foi possível salvar.") — used whenever the error doesn't match a known,
+ * safe-to-show pattern. */
+export function friendlyError(err: unknown, fallback: string): string {
+  const message = err instanceof Error ? err.message : null
+  if (!message) return fallback
+  const match = KNOWN_PATTERNS.find(([pattern]) => pattern.test(message))
+  return match ? match[1] : fallback
+}
