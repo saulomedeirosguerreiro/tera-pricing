@@ -24,6 +24,8 @@ export const quoteFormSchema = z.object({
   modeling_fixed: z.number().min(0, 'Não pode ser negativo.'),
   modeling_days: z.number().min(0, 'Não pode ser negativo.'),
   modeling_desc: z.string().trim(),
+  /** Open set (presets + free-form custom labels) — see src/lib/quotes/paymentMethods.ts. */
+  payment_methods: z.array(z.string().trim().min(1)).max(10, 'No máximo 10 formas de pagamento.'),
 })
 export type QuoteFormInput = z.infer<typeof quoteFormSchema>
 

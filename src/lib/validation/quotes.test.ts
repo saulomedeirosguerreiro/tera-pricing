@@ -16,6 +16,7 @@ const validQuote = {
   modeling_fixed: 0,
   modeling_days: 0,
   modeling_desc: '',
+  payment_methods: ['pix', 'boleto', 'bank_transfer'],
 }
 
 describe('quoteFormSchema', () => {
@@ -35,6 +36,23 @@ describe('quoteFormSchema', () => {
 
   it('accepts a null modeling rate (uses the organization default)', () => {
     expect(quoteFormSchema.safeParse({ ...validQuote, modeling_rate: null }).success).toBe(true)
+  })
+
+  it('accepts an empty payment_methods array (none selected)', () => {
+    expect(quoteFormSchema.safeParse({ ...validQuote, payment_methods: [] }).success).toBe(true)
+  })
+
+  it('rejects a blank entry in payment_methods', () => {
+    const result = quoteFormSchema.safeParse({ ...validQuote, payment_methods: ['pix', '  '] })
+    expect(result.success).toBe(false)
+  })
+
+  it('rejects more than 10 payment methods', () => {
+    const result = quoteFormSchema.safeParse({
+      ...validQuote,
+      payment_methods: Array.from({ length: 11 }, (_, i) => `metodo-${i}`),
+    })
+    expect(result.success).toBe(false)
   })
 })
 

@@ -25,6 +25,7 @@ function makeQuote(overrides: Partial<Quote>): Quote {
     modeling_fixed: 0,
     modeling_days: 0,
     modeling_desc: '',
+    payment_methods: ['pix', 'boleto', 'bank_transfer'],
     created_by: null,
     created_at: '2026-06-15T10:00:00Z',
     updated_at: '2026-06-15T10:00:00Z',
