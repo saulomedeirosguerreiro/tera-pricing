@@ -281,3 +281,14 @@ reaproveitado como teste de regressão quando o motor de cálculo for portado pa
    colaborador pode excluir), mas agora que há histórico real, pode valer a pena restringir
    exclusão de orçamentos `sent`/`accepted` a owner/admin na Fase 2 (hoje o RLS permite qualquer
    papel; é uma regra de produto, não de segurança, então ficou de fora do escopo da Fase 1).
+
+## 11. Adições da Fase 2b (storage + leitura de membros)
+
+Duas migrations novas, escritas durante a Fase 2b, sem editar nenhuma migration já aplicada —
+detalhes completos em `docs/02-auth-e-equipe.md`:
+
+- `20261206000014_storage_org_assets.sql`: bucket `org-assets` (público para leitura) com
+  policies de escrita por `organization_id`, e o path `<org_id>/logo/*` restrito a `owner`/`admin`.
+- `20261206000015_list_organization_members.sql`: RPC `list_organization_members(org_id)` —
+  necessária porque `auth.users` (onde o e-mail do membro vive) não é exposta via PostgREST;
+  `SECURITY DEFINER` com checagem explícita de `is_org_member()` no corpo da função.
