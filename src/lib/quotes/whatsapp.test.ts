@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest'
+import { buildWhatsappMessage, whatsappPhone, whatsappUrl } from './whatsapp'
+
+const base = {
+  orgName: 'Tera',
+  docLabel: 'Orçamento',
+  number: '2026-007',
+  clientName: 'Loja Nerd Mania',
+  items: [
+    { name: 'Chaveiro', quantity: 250, total: 1050 },
+    { name: 'Porta-cartão', quantity: 100, total: 860 },
+  ],
+  total: 1910,
+  validityDays: 15,
+  paymentMethods: ['pix', 'Cheque'],
+}
+
+describe('buildWhatsappMessage', () => {
+  it('inclui cabeçalho, itens, total, validade e pagamento', () => {
+    const text = buildWhatsappMessage(base)
+    expect(text).toContain('Olá, Loja Nerd Mania! Segue o Orçamento Nº 2026-007 da Tera.')
+    expect(text).toContain('• Chaveiro — 250 un —')
+    expect(text).toContain('• Porta-cartão — 100 un —')
+    expect(text).toMatch(/\*Total: R\$\s1\.910,00\*/)
+    expect(text).toContain('Validade: 15 dias')
+    expect(text).toContain('Pagamento: Pix, Cheque')
+  })
+
+  it('omite validade zerada e pagamento vazio', () => {
+    const text = buildWhatsappMessage({ ...base, validityDays: 0, paymentMethods: [] })
+    expect(text).not.toContain('Validade')
+    expect(text).not.toContain('Pagamento')
+  })
+
+  it('usa o rótulo de pedido', () => {
+    expect(buildWhatsappMessage({ ...base, docLabel: 'Pedido' })).toContain('Segue o Pedido Nº')
+  })
+})
+
+describe('whatsappPhone', () => {
+  it('prefixa 55 em número com DDD', () => {
+    expect(whatsappPhone('(11) 91234-5678')).toBe('5511912345678')
+    expect(whatsappPhone('11 3456-7890')).toBe('551134567890')
+  })
+  it('mantém número que já começa com 55', () => {
+    expect(whatsappPhone('+55 11 91234-5678')).toBe('5511912345678')
+    expect(whatsappPhone('55 11 3456-7890')).toBe('551134567890')
+  })
+  it('rejeita contato sem telefone válido', () => {
+    expect(whatsappPhone('maria@loja.com')).toBeNull()
+    expect(whatsappPhone('91234-5678')).toBeNull()
+    expect(whatsappPhone('')).toBeNull()
+  })
+})
+
+describe('whatsappUrl', () => {
+  it('monta o link com número e texto codificado', () => {
+    expect(whatsappUrl('(11) 91234-5678', 'Olá & tudo bem?')).toBe(
+      'https://wa.me/5511912345678?text=Ol%C3%A1%20%26%20tudo%20bem%3F',
+    )
+  })
+  it('sem telefone válido usa wa.me sem número', () => {
+    expect(whatsappUrl('maria@loja.com', 'oi')).toBe('https://wa.me/?text=oi')
+  })
+})

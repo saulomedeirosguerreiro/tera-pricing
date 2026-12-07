@@ -1,7 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate } from 'react-router'
+import { useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { Button } from '../../components/Button'
-import { EmptyState, ErrorState } from '../../components/EmptyState'
+import { EmptyState, ErrorState, LoadingBlock } from '../../components/EmptyState'
+import { Icon } from '../../components/icons'
+import { Avatar } from '../../components/ui/Avatar'
+import { StatusBadge } from '../../components/ui/Badge'
+import { Card } from '../../components/ui/Card'
+import { PageBody, PageHeader } from '../../components/ui/PageHeader'
+import { Segmented } from '../../components/ui/Segmented'
 import {
   listQuoteItemTotalsByQuote,
   listQuotes,
@@ -9,29 +16,35 @@ import {
   type Quote,
 } from '../../lib/api/quotes'
 import { money } from '../../lib/format'
-import { quoteTotal } from '../../lib/quotes/totals'
 import { useOrg } from '../../lib/org/OrgProvider'
+import {
+  QUOTE_STATUSES,
+  QUOTE_STATUS_LABEL,
+  docTypeLabel,
+  type QuoteStatus,
+} from '../../lib/quotes/status'
+import { quoteTotal } from '../../lib/quotes/totals'
+import { normalizeSearch } from '../../lib/text'
 
-const STATUS_LABEL: Record<string, string> = {
-  draft: 'Rascunho',
-  sent: 'Enviado',
-  accepted: 'Aceito',
-  rejected: 'Rejeitado',
-  expired: 'Expirado',
-}
+type StatusFilter = QuoteStatus | 'all'
+type TypeFilter = 'all' | 'quote' | 'order'
 
-const STATUS_CLASS: Record<string, string> = {
-  draft: 'bg-ice text-muted',
-  sent: 'bg-warn/15 text-warn',
-  accepted: 'bg-mint/20 text-mint-dark',
-  rejected: 'bg-bad/10 text-bad',
-  expired: 'bg-bad/10 text-bad',
-}
+const TYPE_OPTIONS: { value: TypeFilter; label: string }[] = [
+  { value: 'all', label: 'Todos' },
+  { value: 'quote', label: 'Orçamento' },
+  { value: 'order', label: 'Pedido' },
+]
+
+const dateFormatter = new Intl.DateTimeFormat('pt-BR')
+const formatDate = (iso: string) => dateFormatter.format(new Date(iso))
 
 export default function QuotesPage() {
   const { activeMembership } = useOrg()
   const org = activeMembership?.organization
   const navigate = useNavigate()
+  const [status, setStatus] = useState<StatusFilter>('all')
+  const [docType, setDocType] = useState<TypeFilter>('all')
+  const [search, setSearch] = useState('')
 
   const {
     data: quotes,
@@ -43,20 +56,35 @@ export default function QuotesPage() {
     queryFn: () => listQuotes(org!.id),
     enabled: !!org,
   })
-  const quoteIds = quotes?.map((q) => q.id) ?? []
+  const quoteIds = useMemo(() => quotes?.map((q) => q.id) ?? [], [quotes])
   const { data: itemTotalsByQuote } = useQuery({
     queryKey: ['quote-item-totals', org?.id, quoteIds],
     queryFn: () => listQuoteItemTotalsByQuote(quoteIds),
     enabled: !!org && quoteIds.length > 0,
   })
 
+  const counts = useMemo(() => {
+    const result: Record<string, number> = { all: quotes?.length ?? 0 }
+    for (const q of quotes ?? []) result[q.status] = (result[q.status] ?? 0) + 1
+    return result
+  }, [quotes])
+
+  const filtered = useMemo(() => {
+    const term = normalizeSearch(search.trim())
+    return (quotes ?? []).filter((q) => {
+      if (status !== 'all' && q.status !== status) return false
+      if (docType !== 'all' && q.doc_type !== docType) return false
+      if (!term) return true
+      return normalizeSearch(`${quoteNumber(q)} ${q.client_name_snapshot}`).includes(term)
+    })
+  }, [quotes, status, docType, search])
+
   if (!org) return null
   const defaultModelRate = org.default_model_rate
 
   function totalFor(quote: Quote): number {
-    const itemTotals = itemTotalsByQuote?.[quote.id] ?? []
     return quoteTotal(
-      itemTotals,
+      itemTotalsByQuote?.[quote.id] ?? [],
       {
         on: quote.modeling_on,
         mode: quote.modeling_mode === 'fixed' ? 'fixed' : 'hours',
@@ -68,68 +96,221 @@ export default function QuotesPage() {
     )
   }
 
+  const newButton = (
+    <Button onClick={() => void navigate('/quotes/new')}>
+      <Icon name="plus" size={16} strokeWidth={2.2} />
+      Novo orçamento
+    </Button>
+  )
+  const total = quotes?.length ?? 0
+
   return (
-    <div className="mx-auto max-w-5xl p-6">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="font-display text-2xl font-bold text-ink">Orçamento / Pedido</h1>
-        <Button onClick={() => void navigate('/quotes/new')}>+ Novo orçamento</Button>
-      </div>
+    <PageBody>
+      <PageHeader
+        title="Orçamentos"
+        subtitle={
+          quotes
+            ? `${total} ${total === 1 ? 'documento' : 'documentos'} entre orçamentos e pedidos`
+            : undefined
+        }
+        actions={newButton}
+      />
 
       {isLoading ? (
-        <p className="text-sm text-muted">Carregando…</p>
+        <LoadingBlock />
       ) : isError ? (
         <ErrorState onRetry={() => void refetch()} />
-      ) : quotes && quotes.length === 0 ? (
+      ) : total === 0 ? (
         <EmptyState
+          icon="file"
           title="Nenhum orçamento ainda — crie o primeiro."
-          action={<Button onClick={() => void navigate('/quotes/new')}>+ Novo orçamento</Button>}
+          action={newButton}
         />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-line bg-card">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-line text-left text-xs text-muted">
-                <th className="px-4 py-3">Número</th>
-                <th className="px-4 py-3">Cliente</th>
-                <th className="px-4 py-3">Tipo</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Total</th>
-                <th className="px-4 py-3"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {quotes?.map((quote) => (
-                <tr key={quote.id} className="border-b border-line/60 last:border-0">
-                  <td className="px-4 py-3 font-medium text-ink">{quoteNumber(quote)}</td>
-                  <td className="px-4 py-3">{quote.client_name_snapshot}</td>
-                  <td className="px-4 py-3 text-muted">
-                    {quote.doc_type === 'order' ? 'Pedido' : 'Orçamento'}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`rounded-full px-2 py-1 text-xs font-medium ${STATUS_CLASS[quote.status] ?? 'bg-ice text-muted'}`}
-                    >
-                      {STATUS_LABEL[quote.status] ?? quote.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-right font-medium text-ink">
-                    {money(totalFor(quote))}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <button
-                      type="button"
-                      className="rounded text-sm font-medium text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
-                      onClick={() => void navigate(`/quotes/${quote.id}`)}
-                    >
-                      Abrir<span className="sr-only"> orçamento {quoteNumber(quote)}</span>
-                    </button>
-                  </td>
-                </tr>
+        <Card className="overflow-hidden">
+          <div className="flex flex-col gap-3 border-b border-line-soft p-3 sm:p-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-[9px] border border-line-soft bg-white px-3 text-muted focus-within:border-mint-dark focus-within:ring-[3px] focus-within:ring-mint/35 sm:h-[38px] sm:max-w-[340px]">
+                <Icon name="search" size={15} />
+                <input
+                  type="search"
+                  aria-label="Buscar por número ou cliente"
+                  placeholder="Número ou cliente…"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-[#8a93a5] sm:text-[13px]"
+                />
+              </label>
+              <Segmented
+                label="Tipo de documento"
+                options={TYPE_OPTIONS}
+                value={docType}
+                onChange={setDocType}
+                tone="light"
+              />
+            </div>
+            <div
+              role="group"
+              aria-label="Filtrar por situação"
+              className="no-scrollbar -mx-3 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:flex-wrap sm:px-0"
+            >
+              <StatusChip
+                label="Todos"
+                count={counts.all}
+                active={status === 'all'}
+                onClick={() => setStatus('all')}
+              />
+              {QUOTE_STATUSES.map((value) => (
+                <StatusChip
+                  key={value}
+                  label={QUOTE_STATUS_LABEL[value]}
+                  count={counts[value] ?? 0}
+                  active={status === value}
+                  onClick={() => setStatus(value)}
+                />
               ))}
-            </tbody>
-          </table>
-        </div>
+            </div>
+          </div>
+
+          {filtered.length === 0 ? (
+            <p className="px-4 py-10 text-center text-sm text-muted">
+              Nenhum documento encontrado com esses filtros.
+            </p>
+          ) : (
+            <>
+              <QuotesTable quotes={filtered} totalFor={totalFor} />
+              <ul className="divide-y divide-divider lg:hidden">
+                {filtered.map((quote) => (
+                  <QuoteCard key={quote.id} quote={quote} total={totalFor(quote)} />
+                ))}
+              </ul>
+            </>
+          )}
+        </Card>
       )}
+    </PageBody>
+  )
+}
+
+function StatusChip({
+  label,
+  count,
+  active,
+  onClick,
+}: {
+  label: string
+  count: number
+  active: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`h-11 shrink-0 rounded-[9px] border px-3 text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark sm:h-[38px] ${
+        active
+          ? 'border-ink bg-ink font-semibold text-white'
+          : 'border-line-soft bg-white font-medium text-ink-2 hover:border-dash'
+      }`}
+    >
+      {label} <span className="opacity-70">{count}</span>
+    </button>
+  )
+}
+
+function QuotesTable({
+  quotes,
+  totalFor,
+}: {
+  quotes: Quote[]
+  totalFor: (quote: Quote) => number
+}) {
+  const navigate = useNavigate()
+  return (
+    <div className="hidden overflow-x-auto lg:block">
+      <table className="w-full min-w-[820px] border-collapse text-sm">
+        <thead>
+          <tr className="bg-subtle text-left text-xs text-muted">
+            <th scope="col" className="px-4 py-[11px] font-semibold">
+              Número
+            </th>
+            <th scope="col" className="px-3 py-[11px] font-semibold">
+              Cliente
+            </th>
+            <th scope="col" className="px-3 py-[11px] font-semibold">
+              Tipo
+            </th>
+            <th scope="col" className="px-3 py-[11px] font-semibold">
+              Situação
+            </th>
+            <th scope="col" className="px-3 py-[11px] font-semibold">
+              Criado em
+            </th>
+            <th scope="col" className="px-4 py-[11px] text-right font-semibold">
+              Total
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {quotes.map((quote) => (
+            <tr
+              key={quote.id}
+              onClick={() => void navigate(`/quotes/${quote.id}`)}
+              className="cursor-pointer border-t border-divider hover:bg-subtle"
+            >
+              <td className="px-4 py-3 font-semibold text-ink">
+                <Link
+                  to={`/quotes/${quote.id}`}
+                  onClick={(e) => e.stopPropagation()}
+                  className="rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
+                >
+                  {quoteNumber(quote)}
+                </Link>
+              </td>
+              <td className="px-3 py-3">
+                <span className="flex items-center gap-3">
+                  <Avatar name={quote.client_name_snapshot} size={34} variant="soft" />
+                  <span className="font-medium text-ink">{quote.client_name_snapshot}</span>
+                </span>
+              </td>
+              <td className="px-3 py-3 text-muted">{docTypeLabel(quote.doc_type)}</td>
+              <td className="px-3 py-3">
+                <StatusBadge status={quote.status} />
+              </td>
+              <td className="px-3 py-3 text-muted">{formatDate(quote.created_at)}</td>
+              <td className="px-4 py-3 text-right font-semibold text-ink">
+                {money(totalFor(quote))}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
+  )
+}
+
+function QuoteCard({ quote, total }: { quote: Quote; total: number }) {
+  return (
+    <li>
+      <Link
+        to={`/quotes/${quote.id}`}
+        className="flex min-h-[72px] items-center gap-3 px-4 py-3 hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-mint-dark"
+      >
+        <Avatar name={quote.client_name_snapshot} size={44} variant="soft" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[15px] font-semibold text-ink">
+            {quote.client_name_snapshot}
+          </span>
+          <span className="block truncate text-[13px] text-muted">
+            {docTypeLabel(quote.doc_type)} {quoteNumber(quote)} · {formatDate(quote.created_at)}
+          </span>
+        </span>
+        <span className="flex shrink-0 flex-col items-end gap-1">
+          <span className="font-display text-[15px] font-bold text-ink">{money(total)}</span>
+          <StatusBadge status={quote.status} />
+        </span>
+      </Link>
+    </li>
   )
 }

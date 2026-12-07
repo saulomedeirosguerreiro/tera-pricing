@@ -1,0 +1,470 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMemo, useState } from 'react'
+import { FormProvider, useForm } from 'react-hook-form'
+import { Link, useNavigate } from 'react-router'
+import { Button } from '../../../components/Button'
+import { Icon } from '../../../components/icons'
+import { usePageCrumb } from '../../../components/layout/crumbContext'
+import { canSeeCosts } from '../../../components/layout/nav'
+import { StatusBadge } from '../../../components/ui/Badge'
+import { PageBody } from '../../../components/ui/PageHeader'
+import { Segmented } from '../../../components/ui/Segmented'
+import { Sheet } from '../../../components/ui/Sheet'
+import { tiers } from '../../../lib/calc/tiers'
+import { createCustomer, type Customer } from '../../../lib/api/customers'
+import type { Organization } from '../../../lib/api/organizations'
+import { listProducts } from '../../../lib/api/products'
+import {
+  deleteQuote,
+  listQuoteItemCosts,
+  listQuoteItems,
+  quoteNumber,
+  updateQuote,
+  updateQuoteStatus,
+  type Quote,
+} from '../../../lib/api/quotes'
+import { friendlyError } from '../../../lib/errors'
+import { daysLabel, money } from '../../../lib/format'
+import { useOrg } from '../../../lib/org/OrgProvider'
+import { docTypeLabel, type QuoteStatus } from '../../../lib/quotes/status'
+import { modelingTotal as calcModelingTotal } from '../../../lib/quotes/totals'
+import { buildWhatsappMessage, whatsappUrl } from '../../../lib/quotes/whatsapp'
+import {
+  newCustomerNameSchema,
+  quoteFormSchema,
+  type QuoteFormInput,
+} from '../../../lib/validation/quotes'
+import { downloadQuotePdf, QuoteDocumentPreview } from '../QuoteDocument'
+import { ConditionsCard } from './ConditionsCard'
+import { ItemsCard } from './ItemsCard'
+import { ModelingCard } from './ModelingCard'
+import { StatusStepper } from './StatusStepper'
+import { SummaryAside, type CostSummary } from './SummaryAside'
+import { useItemTiming } from './useItemTiming'
+
+const DOC_TYPE_OPTIONS = [
+  { value: 'quote', label: 'Orçamento' },
+  { value: 'order', label: 'Pedido' },
+] as const
+
+const finite = (value: number) => (Number.isFinite(value) ? value : 0)
+
+function toFormValues(quote: Quote): QuoteFormInput {
+  return {
+    doc_type: quote.doc_type === 'order' ? 'order' : 'quote',
+    client_contact: quote.client_contact,
+    validity_days: quote.validity_days,
+    payment_terms: quote.payment_terms,
+    delivery_terms: quote.delivery_terms,
+    notes: quote.notes,
+    show_images: quote.show_images,
+    modeling_on: quote.modeling_on,
+    modeling_mode: quote.modeling_mode === 'fixed' ? 'fixed' : 'hours',
+    modeling_hours: quote.modeling_hours,
+    modeling_rate: quote.modeling_rate,
+    modeling_fixed: quote.modeling_fixed,
+    modeling_days: quote.modeling_days,
+    modeling_desc: quote.modeling_desc,
+    payment_methods: quote.payment_methods,
+  }
+}
+
+type QuoteEditorProps = { org: Organization; customers: Customer[]; quote: Quote }
+
+/** Editor de /quotes/:id: situação, cliente e condições, modelagem, itens e resumo. */
+export function QuoteEditor({ org, customers, quote }: QuoteEditorProps) {
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const { activeMembership } = useOrg()
+  const showCosts = canSeeCosts(activeMembership?.role)
+  const number = quoteNumber(quote)
+  usePageCrumb(number)
+
+  const [error, setError] = useState<string | null>(null)
+  const [saved, setSaved] = useState(false)
+  const [customerChoice, setCustomerChoice] = useState<string>(quote.customer_id ?? 'new')
+  const [newCustomerName, setNewCustomerName] = useState('')
+  const [newCustomerContact, setNewCustomerContact] = useState('')
+  const [customerError, setCustomerError] = useState<string | null>(null)
+  const [statusBusy, setStatusBusy] = useState(false)
+  const [converting, setConverting] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [downloading, setDownloading] = useState(false)
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+
+  const form = useForm<QuoteFormInput>({
+    resolver: zodResolver(quoteFormSchema),
+    defaultValues: toFormValues(quote),
+  })
+  const { handleSubmit, watch, setValue, formState } = form
+  const docType = watch('doc_type')
+  const modeling = {
+    on: watch('modeling_on'),
+    mode: watch('modeling_mode'),
+    hours: watch('modeling_hours'),
+    rate: watch('modeling_rate'),
+    fixed: watch('modeling_fixed'),
+    days: watch('modeling_days'),
+  }
+
+  const { data: items } = useQuery({
+    queryKey: ['quote-items', quote.id],
+    queryFn: () => listQuoteItems(quote.id),
+  })
+  const { data: products } = useQuery({
+    queryKey: ['products', org.id],
+    queryFn: () => listProducts(org.id),
+  })
+  const { data: costRows } = useQuery({
+    queryKey: ['quote-item-costs', quote.id],
+    queryFn: () => listQuoteItemCosts([quote.id]),
+    enabled: showCosts,
+  })
+  const itemList = useMemo(() => items ?? [], [items])
+  const { byItem, totals: timing } = useItemTiming(itemList)
+  const tierList = useMemo(() => tiers(org.quantity_tiers), [org.quantity_tiers])
+
+  const itemsSubtotal = itemList.reduce((sum, item) => sum + item.total_snapshot, 0)
+  const modelingValue = modeling.on
+    ? finite(
+        calcModelingTotal(
+          {
+            on: true,
+            mode: modeling.mode,
+            hours: finite(modeling.hours),
+            rate: modeling.rate != null && Number.isFinite(modeling.rate) ? modeling.rate : null,
+            fixed: finite(modeling.fixed),
+          },
+          org.default_model_rate,
+        ),
+      )
+    : null
+  const total = itemsSubtotal + (modelingValue ?? 0)
+  const productionDays = timing.days + (modeling.on ? finite(modeling.days) : 0)
+  const productionTime =
+    itemList.length === 0 && !modeling.on ? '—' : daysLabel(productionDays, timing.hours)
+
+  const costs: CostSummary | null = useMemo(() => {
+    if (!showCosts || !costRows) return null
+    const cost = costRows.reduce((sum, row) => sum + (row.unit_cost ?? 0) * row.quantity, 0)
+    const profit = total - cost
+    return { cost, profit, margin: total > 0 ? profit / total : null }
+  }, [showCosts, costRows, total])
+
+  async function refreshQuote() {
+    await queryClient.invalidateQueries({ queryKey: ['quote', quote.id] })
+    await queryClient.invalidateQueries({ queryKey: ['quotes', org.id] })
+  }
+
+  async function invalidateItems() {
+    await queryClient.invalidateQueries({ queryKey: ['quote-items', quote.id] })
+    await queryClient.invalidateQueries({ queryKey: ['quote-item-costs', quote.id] })
+    await queryClient.invalidateQueries({ queryKey: ['quote-item-totals', org.id] })
+  }
+
+  async function changeStatus(next: QuoteStatus) {
+    setStatusBusy(true)
+    setError(null)
+    try {
+      await updateQuoteStatus(quote.id, { status: next })
+      await refreshQuote()
+    } catch (err) {
+      setError(friendlyError(err, 'Não foi possível mudar a situação.'))
+    } finally {
+      setStatusBusy(false)
+    }
+  }
+
+  async function convertToOrder() {
+    setConverting(true)
+    setError(null)
+    try {
+      await updateQuoteStatus(quote.id, { doc_type: 'order' })
+      setValue('doc_type', 'order')
+      await refreshQuote()
+    } catch (err) {
+      setError(friendlyError(err, 'Não foi possível converter em pedido.'))
+    } finally {
+      setConverting(false)
+    }
+  }
+
+  async function onSubmit(values: QuoteFormInput) {
+    setError(null)
+    setSaved(false)
+    setCustomerError(null)
+    try {
+      let customerId: string
+      let clientName: string
+      if (customerChoice === 'new') {
+        const parsed = newCustomerNameSchema.safeParse(newCustomerName)
+        if (!parsed.success) {
+          setCustomerError(parsed.error.issues[0].message)
+          return
+        }
+        const created = await createCustomer(org.id, {
+          name: parsed.data,
+          contact: newCustomerContact.trim() || null,
+        })
+        customerId = created.id
+        clientName = created.name
+        setCustomerChoice(created.id)
+        await queryClient.invalidateQueries({ queryKey: ['customers', org.id] })
+      } else {
+        const found = customers.find((c) => c.id === customerChoice)
+        if (!found) {
+          setCustomerError('Selecione um cliente.')
+          return
+        }
+        customerId = found.id
+        clientName = found.name
+      }
+      await updateQuote(quote.id, {
+        ...values,
+        customer_id: customerId,
+        client_name_snapshot: clientName,
+      })
+      await refreshQuote()
+      setSaved(true)
+    } catch (err) {
+      setError(friendlyError(err, 'Não foi possível salvar.'))
+    }
+  }
+
+  async function handleDelete() {
+    if (!window.confirm(`Excluir o orçamento ${number}?`)) return
+    try {
+      await deleteQuote(quote.id)
+      await queryClient.invalidateQueries({ queryKey: ['quotes', org.id] })
+      void navigate('/quotes')
+    } catch (err) {
+      setError(friendlyError(err, 'Não foi possível excluir.'))
+    }
+  }
+
+  const pdfData = { org, quote, items: itemList, products: products ?? [] }
+
+  async function handleDownload() {
+    setDownloading(true)
+    try {
+      await downloadQuotePdf(pdfData)
+    } catch (err) {
+      setError(friendlyError(err, 'Não foi possível gerar o PDF.'))
+    } finally {
+      setDownloading(false)
+    }
+  }
+
+  async function handleWhatsapp() {
+    const message = buildWhatsappMessage({
+      orgName: org.name,
+      docLabel: docTypeLabel(quote.doc_type),
+      number,
+      clientName: quote.client_name_snapshot,
+      items: itemList.map((item) => ({
+        name: item.product_name_snapshot,
+        quantity: item.quantity,
+        total: item.total_snapshot,
+      })),
+      total,
+      validityDays: quote.validity_days,
+      paymentMethods: quote.payment_methods,
+    })
+    window.open(whatsappUrl(quote.client_contact, message), '_blank', 'noopener')
+    setSending(true)
+    setNotice(null)
+    try {
+      await downloadQuotePdf(pdfData)
+      setNotice('PDF baixado — anexe na conversa.')
+      if (quote.status === 'draft') {
+        await updateQuoteStatus(quote.id, { status: 'sent' })
+        await refreshQuote()
+      }
+    } catch (err) {
+      setError(friendlyError(err, 'Não foi possível gerar o PDF.'))
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const title = `${docTypeLabel(docType)} Nº ${number}`
+
+  return (
+    <PageBody>
+      <header className="mb-4 flex flex-wrap items-center gap-2 sm:gap-3">
+        <Link
+          to="/quotes"
+          aria-label="Voltar para Orçamentos"
+          className="-ml-2 flex h-11 w-11 items-center justify-center rounded-xl text-ink hover:bg-divider focus-visible:outline-2 focus-visible:outline-mint-dark lg:hidden"
+        >
+          <Icon name="chevronLeft" size={22} />
+        </Link>
+        <h1 className="min-w-0 flex-1 font-display text-[20px] font-bold tracking-tight text-ink sm:flex-none sm:text-[28px]">
+          {title}
+        </h1>
+        <StatusBadge status={quote.status} />
+        <div className="hidden flex-1 lg:block" />
+        <Segmented
+          label="Tipo de documento"
+          options={[...DOC_TYPE_OPTIONS]}
+          value={docType}
+          onChange={(value) => setValue('doc_type', value, { shouldDirty: true })}
+          tone="light"
+        />
+        <div className="hidden items-center gap-2 lg:flex">
+          <Button variant="secondary" onClick={() => setPreviewOpen(true)}>
+            Pré-visualizar PDF
+          </Button>
+          <Button variant="secondary" disabled={downloading} onClick={() => void handleDownload()}>
+            <Icon name="download" size={16} />
+            {downloading ? 'Gerando…' : 'Baixar PDF'}
+          </Button>
+          <Button type="submit" form="quote-form" disabled={formState.isSubmitting}>
+            {formState.isSubmitting ? 'Salvando…' : 'Salvar'}
+          </Button>
+        </div>
+        <Button
+          variant="secondary"
+          size="sm"
+          className="!h-11 lg:hidden"
+          onClick={() => setPreviewOpen(true)}
+        >
+          Pré-visualizar
+        </Button>
+      </header>
+
+      <div className="flex flex-col gap-4 sm:gap-5">
+        <StatusStepper
+          status={quote.status}
+          busy={statusBusy}
+          onChange={(s) => void changeStatus(s)}
+        />
+
+        <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(340px,2fr)]">
+          <div className="flex min-w-0 flex-col gap-4">
+            <FormProvider {...form}>
+              <form
+                id="quote-form"
+                noValidate
+                onSubmit={(e) => void handleSubmit(onSubmit)(e)}
+                className="flex flex-col gap-4"
+              >
+                <ConditionsCard
+                  customer={{
+                    customers,
+                    choice: customerChoice,
+                    onChoice: setCustomerChoice,
+                    newName: newCustomerName,
+                    onNewName: setNewCustomerName,
+                    newContact: newCustomerContact,
+                    onNewContact: setNewCustomerContact,
+                    error: customerError,
+                  }}
+                />
+                <ModelingCard defaultModelRate={org.default_model_rate} />
+              </form>
+            </FormProvider>
+
+            <ItemsCard
+              quoteId={quote.id}
+              items={itemList}
+              products={products ?? []}
+              tierList={tierList}
+              timingByItem={byItem}
+              onChanged={invalidateItems}
+            />
+
+            {error ? (
+              <p role="alert" className="text-sm text-bad">
+                {error}
+              </p>
+            ) : null}
+            {saved && !formState.isDirty ? (
+              <p role="status" className="text-sm text-link-hover">
+                Alterações salvas.
+              </p>
+            ) : null}
+            <div className="flex flex-wrap gap-3">
+              <Button
+                type="submit"
+                form="quote-form"
+                size="lg"
+                className="flex-1 sm:flex-none"
+                disabled={formState.isSubmitting}
+              >
+                {formState.isSubmitting ? 'Salvando…' : 'Salvar'}
+              </Button>
+              <Button size="lg" variant="danger" onClick={() => void handleDelete()}>
+                <Icon name="trash" size={16} />
+                Excluir
+              </Button>
+            </div>
+          </div>
+
+          <SummaryAside
+            itemCount={itemList.length}
+            itemsSubtotal={itemsSubtotal}
+            modelingTotal={modelingValue}
+            total={total}
+            productionTime={productionTime}
+            plates={timing.plates}
+            costs={costs}
+            notice={notice}
+            sending={sending}
+            converting={converting}
+            canConvert={quote.doc_type !== 'order'}
+            onWhatsapp={() => void handleWhatsapp()}
+            onConvert={() => void convertToOrder()}
+          />
+        </div>
+      </div>
+
+      <div className="h-40 lg:hidden" aria-hidden="true" />
+      <div className="fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-20 border-t border-line-soft bg-white px-4 pt-3 pb-3 lg:hidden">
+        <div className="mb-2 flex items-baseline justify-between">
+          <span className="text-[13px] text-muted">Total · {productionTime}</span>
+          <span className="font-display text-[26px] leading-tight font-bold text-ink">
+            {money(total)}
+          </span>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            variant="secondary"
+            size="lg"
+            className="flex-1"
+            disabled={downloading}
+            onClick={() => void handleDownload()}
+          >
+            {downloading ? 'Gerando…' : 'PDF'}
+          </Button>
+          <Button
+            variant="accent"
+            size="lg"
+            className="flex-[2]"
+            disabled={sending}
+            onClick={() => void handleWhatsapp()}
+          >
+            <Icon name="message" size={18} />
+            {sending ? 'Preparando…' : 'Enviar no WhatsApp'}
+          </Button>
+        </div>
+      </div>
+
+      <Sheet
+        open={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        title={`Pré-visualização — ${title}`}
+        placement="center"
+        wide
+      >
+        {previewOpen ? (
+          <div className="h-[70vh] overflow-hidden rounded-xl border border-line-soft">
+            <QuoteDocumentPreview {...pdfData} />
+          </div>
+        ) : null}
+      </Sheet>
+    </PageBody>
+  )
+}
