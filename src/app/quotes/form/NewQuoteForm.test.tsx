@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Customer } from '../../../lib/api/customers'
 import type { Organization } from '../../../lib/api/organizations'
+import type { Seller } from '../../../lib/api/sellers'
 import { NewQuoteForm } from './NewQuoteForm'
 
 const api = vi.hoisted(() => ({ createQuote: vi.fn(), createCustomer: vi.fn() }))
@@ -14,15 +15,28 @@ const org = {
   default_payment_terms: 'Pix',
   default_delivery_terms: 'Retirada',
   default_notes: '',
+  default_commission_rate: 7,
 } as Organization
 const customers = [{ id: 'c1', name: 'Casa Alecrim' }] as Customer[]
+const sellers = [
+  { id: 's1', name: 'Ana Souza', user_id: 'u1' },
+  { id: 's2', name: 'Bruno Lima', user_id: null },
+] as Seller[]
 
-function renderAt(url: string) {
+function renderAt(url: string, userId = 'u9') {
   const router = createMemoryRouter(
     [
       {
         path: '/quotes/new',
-        element: <NewQuoteForm orgId="org1" customers={customers} org={org} userId="u1" />,
+        element: (
+          <NewQuoteForm
+            orgId="org1"
+            customers={customers}
+            sellers={sellers}
+            org={org}
+            userId={userId}
+          />
+        ),
       },
       { path: '/quotes/:id', element: <p>editor</p> },
     ],
@@ -76,5 +90,49 @@ describe('NewQuoteForm — padrão ou rápido', () => {
     renderAt('/quotes/new?mode=quick')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /orçamento rápido/i })).toBeInTheDocument()
+  })
+})
+
+describe('NewQuoteForm — vendedor responsável', () => {
+  it('é opcional: cria sem vendedor e sem comissão', async () => {
+    renderAt('/quotes/new?mode=standard&customer=c1')
+    expect(screen.getByLabelText('Vendedor responsável')).toHaveValue('')
+    await userEvent.click(screen.getByRole('button', { name: /criar orçamento/i }))
+    await waitFor(() => expect(api.createQuote).toHaveBeenCalledTimes(1))
+    expect(api.createQuote.mock.calls[0]?.[1]).not.toHaveProperty('seller_id')
+  })
+
+  it('vendedor ligado ao usuário já vem escolhido, com a comissão padrão de 7%', async () => {
+    renderAt('/quotes/new?mode=standard&customer=c1', 'u1')
+    expect(screen.getByLabelText('Vendedor responsável')).toHaveValue('s1')
+    expect(screen.getByLabelText('Comissão (%)')).toHaveValue(7)
+    await userEvent.click(screen.getByRole('button', { name: /criar orçamento/i }))
+    await waitFor(() => expect(api.createQuote).toHaveBeenCalledTimes(1))
+    expect(api.createQuote).toHaveBeenCalledWith(
+      'org1',
+      expect.objectContaining({
+        seller_id: 's1',
+        seller_name_snapshot: 'Ana Souza',
+        commission_rate: 7,
+      }),
+    )
+  })
+
+  it('trocar e limpar o vendedor; comissão fora de 5–10% bloqueia', async () => {
+    renderAt('/quotes/new?mode=standard&customer=c1')
+    await userEvent.selectOptions(screen.getByLabelText('Vendedor responsável'), 's2')
+    const rate = screen.getByLabelText('Comissão (%)')
+    expect(rate).toHaveValue(7)
+    await userEvent.clear(rate)
+    await userEvent.type(rate, '11')
+    expect(screen.getByText(/Informe a comissão \(5% a 10%\)/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /criar orçamento/i }))
+    expect(api.createQuote).not.toHaveBeenCalled()
+
+    await userEvent.selectOptions(screen.getByLabelText('Vendedor responsável'), '')
+    expect(screen.queryByLabelText('Comissão (%)')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /criar orçamento/i }))
+    await waitFor(() => expect(api.createQuote).toHaveBeenCalledTimes(1))
+    expect(api.createQuote.mock.calls[0]?.[1]).not.toHaveProperty('seller_id')
   })
 })

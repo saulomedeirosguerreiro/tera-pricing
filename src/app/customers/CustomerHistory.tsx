@@ -7,11 +7,16 @@ import { docTypeLabel } from '../../lib/quotes/status'
 type CustomerHistoryProps = {
   quotes: Quote[]
   totalOf: (quote: Quote) => number
+  emptyText?: string
 }
 
-export function CustomerHistory({ quotes, totalOf }: CustomerHistoryProps) {
+export function CustomerHistory({
+  quotes,
+  totalOf,
+  emptyText = 'Nenhum orçamento para este cliente ainda.',
+}: CustomerHistoryProps) {
   if (quotes.length === 0) {
-    return <p className="py-3 text-sm text-muted">Nenhum orçamento para este cliente ainda.</p>
+    return <p className="py-3 text-sm text-muted">{emptyText}</p>
   }
   return (
     <ul>

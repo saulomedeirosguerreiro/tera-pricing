@@ -14,6 +14,7 @@ import { Sheet } from '../../../components/ui/Sheet'
 import { tiers } from '../../../lib/calc/tiers'
 import { createCustomer, type Customer } from '../../../lib/api/customers'
 import type { Organization } from '../../../lib/api/organizations'
+import type { Seller } from '../../../lib/api/sellers'
 import { listProducts } from '../../../lib/api/products'
 import {
   deleteQuote,
@@ -28,6 +29,7 @@ import { friendlyError } from '../../../lib/errors'
 import { daysLabel, money } from '../../../lib/format'
 import { useOrg } from '../../../lib/org/OrgProvider'
 import { docTypeLabel, type QuoteStatus } from '../../../lib/quotes/status'
+import { commissionAmount } from '../../../lib/quotes/commission'
 import { discountLabel, documentDiscountAmount, toDiscount } from '../../../lib/quotes/discount'
 import { modelingTotal as calcModelingTotal } from '../../../lib/quotes/totals'
 import { buildWhatsappMessage, whatsappUrl } from '../../../lib/quotes/whatsapp'
@@ -73,13 +75,20 @@ function toFormValues(quote: Quote): QuoteFormInput {
         ? quote.discount_kind
         : null,
     discount_value: quote.discount_value,
+    seller_id: quote.seller_id,
+    commission_rate: quote.commission_rate,
   }
 }
 
-type QuoteEditorProps = { org: Organization; customers: Customer[]; quote: Quote }
+type QuoteEditorProps = {
+  org: Organization
+  customers: Customer[]
+  sellers: Seller[]
+  quote: Quote
+}
 
 /** Editor de /quotes/:id: situação, cliente e condições, modelagem, itens e resumo. */
-export function QuoteEditor({ org, customers, quote }: QuoteEditorProps) {
+export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { activeMembership } = useOrg()
@@ -115,6 +124,8 @@ export function QuoteEditor({ org, customers, quote }: QuoteEditorProps) {
     days: watch('modeling_days'),
   }
   const discountKind = watch('discount_kind')
+  const sellerId = watch('seller_id')
+  const commissionRate = watch('commission_rate')
   const discountValue = watch('discount_value')
 
   const { data: items } = useQuery({
@@ -153,6 +164,18 @@ export function QuoteEditor({ org, customers, quote }: QuoteEditorProps) {
   const discount = toDiscount(discountKind, discountValue)
   const discountAmount = documentDiscountAmount(subtotal, discount)
   const total = subtotal - discountAmount
+  const sellerName = sellerId
+    ? (sellers.find((s) => s.id === sellerId)?.name ??
+      (sellerId === quote.seller_id ? quote.seller_name_snapshot : null))
+    : null
+  const sellerSummary =
+    sellerId && sellerName
+      ? {
+          name: sellerName,
+          rate: commissionRate,
+          amount: commissionAmount(total, commissionRate),
+        }
+      : null
   const productionDays = timing.days + (modeling.on ? finite(modeling.days) : 0)
   const productionTime =
     itemList.length === 0 && !modeling.on ? '—' : daysLabel(productionDays, timing.hours)
@@ -234,8 +257,18 @@ export function QuoteEditor({ org, customers, quote }: QuoteEditorProps) {
         clientName = found.name
       }
       const hasDiscount = values.discount_kind != null && values.discount_value != null
+      // O nome do vendedor é histórico: só é regravado quando o vendedor muda.
+      const sellerChanged = values.seller_id !== quote.seller_id
       await updateQuote(quote.id, {
         ...values,
+        commission_rate: values.seller_id ? values.commission_rate : null,
+        ...(sellerChanged
+          ? {
+              seller_name_snapshot: values.seller_id
+                ? (sellers.find((s) => s.id === values.seller_id)?.name ?? null)
+                : null,
+            }
+          : {}),
         discount_kind: hasDiscount ? values.discount_kind : null,
         discount_value: hasDiscount ? values.discount_value : null,
         customer_id: customerId,
@@ -386,6 +419,7 @@ export function QuoteEditor({ org, customers, quote }: QuoteEditorProps) {
                     onNewContact: setNewCustomerContact,
                     error: customerError,
                   }}
+                  seller={{ sellers, defaultRate: org.default_commission_rate }}
                 />
                 <ModelingCard defaultModelRate={org.default_model_rate} />
               </form>
@@ -445,6 +479,7 @@ export function QuoteEditor({ org, customers, quote }: QuoteEditorProps) {
               },
             }}
             total={total}
+            seller={sellerSummary}
             productionTime={productionTime}
             plates={timing.plates}
             costs={costs}

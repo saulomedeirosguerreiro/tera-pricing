@@ -19,9 +19,24 @@ const validQuote = {
   payment_methods: ['pix', 'boleto', 'bank_transfer'],
   discount_kind: null,
   discount_value: null,
+  seller_id: null,
+  commission_rate: null,
 }
 
 describe('quoteFormSchema', () => {
+  it('vendedor é opcional; com vendedor a comissão vai de 5% a 10%', () => {
+    expect(quoteFormSchema.safeParse(validQuote).success).toBe(true)
+    const withSeller = { ...validQuote, seller_id: 's1' }
+    for (const rate of [5, 7, 10]) {
+      expect(quoteFormSchema.safeParse({ ...withSeller, commission_rate: rate }).success).toBe(true)
+    }
+    for (const rate of [4.9, 10.1, null]) {
+      expect(quoteFormSchema.safeParse({ ...withSeller, commission_rate: rate }).success).toBe(
+        false,
+      )
+    }
+  })
+
   it('desconto do documento: percentual até 100%; sem valor = sem desconto', () => {
     const ok = { ...validQuote, discount_kind: 'percent' as const, discount_value: 10 }
     expect(quoteFormSchema.safeParse(ok).success).toBe(true)

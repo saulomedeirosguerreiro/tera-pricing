@@ -52,6 +52,7 @@ describe('companySettingsSchema', () => {
     const valid = {
       name: 'Tera',
       default_model_rate: 80,
+      default_commission_rate: 7,
       quantity_tiers: '1, 10, 25',
       doc_cnpj: '',
       doc_phone: '',
@@ -61,5 +62,27 @@ describe('companySettingsSchema', () => {
     expect(companySettingsSchema.safeParse(valid).success).toBe(true)
     expect(companySettingsSchema.safeParse({ ...valid, name: '' }).success).toBe(false)
     expect(companySettingsSchema.safeParse({ ...valid, quantity_tiers: '' }).success).toBe(false)
+  })
+
+  it('comissão padrão do vendedor entre 5% e 10%', () => {
+    const base = {
+      name: 'Tera',
+      default_model_rate: 80,
+      quantity_tiers: '1',
+      doc_cnpj: '',
+      doc_phone: '',
+      doc_email: '',
+      doc_city: '',
+    }
+    for (const rate of [5, 7, 7.5, 10]) {
+      expect(
+        companySettingsSchema.safeParse({ ...base, default_commission_rate: rate }).success,
+      ).toBe(true)
+    }
+    for (const rate of [4.9, 10.1, 11, Number.NaN]) {
+      expect(
+        companySettingsSchema.safeParse({ ...base, default_commission_rate: rate }).success,
+      ).toBe(false)
+    }
   })
 })

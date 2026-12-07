@@ -3,6 +3,7 @@ import { useParams } from 'react-router'
 import { LoadingBlock } from '../../components/EmptyState'
 import { listCustomers } from '../../lib/api/customers'
 import { getQuote } from '../../lib/api/quotes'
+import { listSellers } from '../../lib/api/sellers'
 import { useAuth } from '../../lib/auth/AuthProvider'
 import { useOrg } from '../../lib/org/OrgProvider'
 import { NewQuoteForm } from './form/NewQuoteForm'
@@ -21,13 +22,18 @@ export default function QuoteFormPage() {
     queryFn: () => listCustomers(org!.id),
     enabled: !!org,
   })
+  const { data: sellers } = useQuery({
+    queryKey: ['sellers', org?.id],
+    queryFn: () => listSellers(org!.id),
+    enabled: !!org,
+  })
   const { data: existing, isLoading: loadingExisting } = useQuery({
     queryKey: ['quote', id],
     queryFn: () => getQuote(id!),
     enabled: isEdit,
   })
 
-  if (!org || !customers) return null
+  if (!org || !customers || !sellers) return null
   if (isEdit && loadingExisting) return <LoadingBlock />
   if (isEdit && !existing) return null
 
@@ -36,10 +42,11 @@ export default function QuoteFormPage() {
       <NewQuoteForm
         orgId={org.id}
         customers={customers}
+        sellers={sellers}
         org={org}
         userId={session?.user.id ?? null}
       />
     )
   }
-  return <QuoteEditor org={org} customers={customers} quote={existing} />
+  return <QuoteEditor org={org} customers={customers} sellers={sellers} quote={existing} />
 }

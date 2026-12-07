@@ -323,6 +323,11 @@ export function QuoteDocument({
                 {line}
               </Text>
             ))}
+            {quote.seller_id && quote.seller_name_snapshot ? (
+              <Text style={[styles.muted, { marginTop: 4 }]}>
+                Vendedor responsável: {quote.seller_name_snapshot}
+              </Text>
+            ) : null}
           </View>
           <View style={[styles.paraBox, { backgroundColor: '#F6F7FB' }]}>
             <Text style={[styles.eyebrow, { marginBottom: 6 }]}>Para</Text>

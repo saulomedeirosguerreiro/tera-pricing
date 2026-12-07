@@ -57,6 +57,7 @@ export type CompanyDetailsUpdate = Partial<
     Organization,
     | 'name'
     | 'default_model_rate'
+    | 'default_commission_rate'
     | 'quantity_tiers'
     | 'doc_cnpj'
     | 'doc_phone'

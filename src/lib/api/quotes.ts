@@ -40,6 +40,10 @@ export type NewQuoteInput = {
   created_by: string | null
   /** Orçamento/pedido rápido: itens digitados (add_quick_quote_item) em vez do catálogo. */
   is_quick?: boolean
+  /** Vendedor responsável (opcional) e o % de comissão da venda (só com vendedor). */
+  seller_id?: string | null
+  seller_name_snapshot?: string | null
+  commission_rate?: number | null
 }
 
 export async function createQuote(organizationId: string, input: NewQuoteInput): Promise<Quote> {
@@ -55,6 +59,8 @@ export async function createQuote(organizationId: string, input: NewQuoteInput):
 export type QuoteHeaderPatch = QuoteFormInput & {
   customer_id: string | null
   client_name_snapshot: string
+  /** Só vai no patch quando o vendedor muda (o nome guardado é o histórico). */
+  seller_name_snapshot?: string | null
 }
 
 export async function updateQuote(id: string, patch: QuoteHeaderPatch): Promise<void> {

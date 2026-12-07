@@ -1,0 +1,27 @@
+import { z } from 'zod'
+import { isValidDocument, onlyDigits } from '../br'
+
+const optionalText = z.string().trim().nullable()
+
+/**
+ * Cadastro de vendedor. Campos opcionais chegam como `null` quando vazios (setValueAs no form,
+ * mesmo padrão de customers.ts). CPF/CNPJ e telefone são guardados só com os dígitos.
+ */
+export const sellerSchema = z.object({
+  name: z.string().trim().min(1, 'Informe o nome do vendedor.'),
+  phone: optionalText
+    .refine((v) => v == null || (onlyDigits(v).length >= 10 && onlyDigits(v).length <= 13), {
+      message: 'Telefone com DDD (10 ou 11 dígitos).',
+    })
+    .transform((v) => (v == null ? null : onlyDigits(v))),
+  email: optionalText.refine((v) => v == null || z.email().safeParse(v).success, {
+    message: 'E-mail inválido.',
+  }),
+  document: optionalText
+    .refine((v) => v == null || isValidDocument(v), { message: 'CPF ou CNPJ inválido.' })
+    .transform((v) => (v == null ? null : onlyDigits(v))),
+  pix_key: optionalText,
+  user_id: z.string().nullable(),
+})
+export type SellerFormValues = z.input<typeof sellerSchema>
+export type SellerInput = z.output<typeof sellerSchema>

@@ -3,6 +3,7 @@ import { Button } from '../../../components/Button'
 import { Icon } from '../../../components/icons'
 import { Card, CardHeader } from '../../../components/ui/Card'
 import { money, percent } from '../../../lib/format'
+import { commissionRateLabel } from '../../../lib/quotes/commission'
 import { DocumentDiscountRow } from './DocumentDiscountRow'
 
 export type CostSummary = { cost: number; profit: number; margin: number | null }
@@ -14,6 +15,8 @@ type SummaryAsideProps = {
   /** Desconto do documento (itens + modelagem), editado aqui e salvo com o formulário. */
   discount: ComponentProps<typeof DocumentDiscountRow>
   total: number
+  /** Vendedor e comissão desta venda — só no sistema, nunca no PDF/WhatsApp. */
+  seller: { name: string; rate: number | null; amount: number } | null
   productionTime: string
   plates: number
   costs: CostSummary | null
@@ -52,6 +55,7 @@ export function SummaryAside({
   modelingTotal,
   discount,
   total,
+  seller,
   productionTime,
   plates,
   costs,
@@ -80,6 +84,23 @@ export function SummaryAside({
             {money(total)}
           </span>
         </div>
+        {seller ? (
+          <div
+            aria-label="Vendedor e comissão"
+            className="mt-4 flex flex-col gap-1.5 rounded-[10px] border border-line-soft p-3 text-[13px]"
+          >
+            <div className="flex justify-between gap-3">
+              <span className="text-muted">Vendedor responsável</span>
+              <span className="truncate font-medium text-ink">{seller.name}</span>
+            </div>
+            <div className="flex justify-between gap-3">
+              <span className="text-muted">
+                Comissão{seller.rate != null ? ` (${commissionRateLabel(seller.rate)})` : ''}
+              </span>
+              <span className="font-semibold text-ink">{money(seller.amount)}</span>
+            </div>
+          </div>
+        ) : null}
         {quick ? (
           <p className="mt-4 flex items-start gap-2 rounded-[10px] bg-[#fff6ec] p-3 text-[13px] text-[#8a3d0c]">
             <Icon name="zap" size={15} strokeWidth={2.2} className="mt-0.5 shrink-0" />

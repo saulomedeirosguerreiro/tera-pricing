@@ -38,6 +38,11 @@ export type OperationProfileInput = z.infer<typeof operationProfileSchema>
 export const companySettingsSchema = z.object({
   name: z.string().trim().min(1, 'Informe o nome da empresa.'),
   default_model_rate: z.number().min(0, 'Não pode ser negativo.'),
+  /** % de comissão do vendedor que entra ao escolher um vendedor numa venda (5–10). */
+  default_commission_rate: z
+    .number({ error: 'Informe a comissão padrão.' })
+    .min(5, 'Mínimo 5%.')
+    .max(10, 'Máximo 10%.'),
   quantity_tiers: z.string().trim().min(1, 'Informe ao menos uma quantidade.'),
   doc_cnpj: z.string().trim(),
   doc_phone: z.string().trim(),

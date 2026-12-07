@@ -125,14 +125,14 @@ isOneToOne: false
                   ]
                 },"organizations": {
                   Row: {
-                    "brand_accent_color": string,"brand_primary_color": string,"created_at": string,"default_delivery_terms": string,"default_model_rate": number,"default_notes": string,"default_payment_terms": string,"doc_city": string,"doc_cnpj": string,"doc_email": string,"doc_phone": string,"id": string,"logo_path": string | null,"name": string,"quantity_tiers": string,"slug": string,"updated_at": string
+                    "brand_accent_color": string,"brand_primary_color": string,"created_at": string,"default_commission_rate": number,"default_delivery_terms": string,"default_model_rate": number,"default_notes": string,"default_payment_terms": string,"doc_city": string,"doc_cnpj": string,"doc_email": string,"doc_phone": string,"id": string,"logo_path": string | null,"name": string,"quantity_tiers": string,"slug": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "brand_accent_color"?: string,"brand_primary_color"?: string,"created_at"?: string,"default_delivery_terms"?: string,"default_model_rate"?: number,"default_notes"?: string,"default_payment_terms"?: string,"doc_city"?: string,"doc_cnpj"?: string,"doc_email"?: string,"doc_phone"?: string,"id"?: string,"logo_path"?: string | null,"name": string,"quantity_tiers"?: string,"slug": string,"updated_at"?: string
+                    "brand_accent_color"?: string,"brand_primary_color"?: string,"created_at"?: string,"default_commission_rate"?: number,"default_delivery_terms"?: string,"default_model_rate"?: number,"default_notes"?: string,"default_payment_terms"?: string,"doc_city"?: string,"doc_cnpj"?: string,"doc_email"?: string,"doc_phone"?: string,"id"?: string,"logo_path"?: string | null,"name": string,"quantity_tiers"?: string,"slug": string,"updated_at"?: string
                   }
                   Update: {
-                    "brand_accent_color"?: string,"brand_primary_color"?: string,"created_at"?: string,"default_delivery_terms"?: string,"default_model_rate"?: number,"default_notes"?: string,"default_payment_terms"?: string,"doc_city"?: string,"doc_cnpj"?: string,"doc_email"?: string,"doc_phone"?: string,"id"?: string,"logo_path"?: string | null,"name"?: string,"quantity_tiers"?: string,"slug"?: string,"updated_at"?: string
+                    "brand_accent_color"?: string,"brand_primary_color"?: string,"created_at"?: string,"default_commission_rate"?: number,"default_delivery_terms"?: string,"default_model_rate"?: number,"default_notes"?: string,"default_payment_terms"?: string,"doc_city"?: string,"doc_cnpj"?: string,"doc_email"?: string,"doc_phone"?: string,"id"?: string,"logo_path"?: string | null,"name"?: string,"quantity_tiers"?: string,"slug"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -217,14 +217,14 @@ isOneToOne: false
                   ]
                 },"quotes": {
                   Row: {
-                    "client_contact": string,"client_name_snapshot": string,"created_at": string,"created_by": string | null,"customer_id": string | null,"delivery_terms": string,"discount_kind": string | null,"discount_value": number | null,"doc_type": string,"id": string,"is_quick": boolean,"modeling_days": number,"modeling_desc": string,"modeling_fixed": number,"modeling_hours": number,"modeling_mode": string,"modeling_on": boolean,"modeling_rate": number | null,"notes": string,"organization_id": string,"payment_methods": (string)[],"payment_terms": string,"sequence_number": number | null,"sequence_year": number | null,"show_images": boolean,"status": string,"updated_at": string,"validity_days": number
+                    "client_contact": string,"client_name_snapshot": string,"commission_rate": number | null,"created_at": string,"created_by": string | null,"customer_id": string | null,"delivery_terms": string,"discount_kind": string | null,"discount_value": number | null,"doc_type": string,"id": string,"is_quick": boolean,"modeling_days": number,"modeling_desc": string,"modeling_fixed": number,"modeling_hours": number,"modeling_mode": string,"modeling_on": boolean,"modeling_rate": number | null,"notes": string,"organization_id": string,"payment_methods": (string)[],"payment_terms": string,"seller_id": string | null,"seller_name_snapshot": string | null,"sequence_number": number | null,"sequence_year": number | null,"show_images": boolean,"status": string,"updated_at": string,"validity_days": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "client_contact"?: string,"client_name_snapshot": string,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"delivery_terms"?: string,"discount_kind"?: string | null,"discount_value"?: number | null,"doc_type"?: string,"id"?: string,"is_quick"?: boolean,"modeling_days"?: number,"modeling_desc"?: string,"modeling_fixed"?: number,"modeling_hours"?: number,"modeling_mode"?: string,"modeling_on"?: boolean,"modeling_rate"?: number | null,"notes"?: string,"organization_id": string,"payment_methods"?: (string)[],"payment_terms"?: string,"sequence_number"?: number | null,"sequence_year"?: number | null,"show_images"?: boolean,"status"?: string,"updated_at"?: string,"validity_days"?: number
+                    "client_contact"?: string,"client_name_snapshot": string,"commission_rate"?: number | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"delivery_terms"?: string,"discount_kind"?: string | null,"discount_value"?: number | null,"doc_type"?: string,"id"?: string,"is_quick"?: boolean,"modeling_days"?: number,"modeling_desc"?: string,"modeling_fixed"?: number,"modeling_hours"?: number,"modeling_mode"?: string,"modeling_on"?: boolean,"modeling_rate"?: number | null,"notes"?: string,"organization_id": string,"payment_methods"?: (string)[],"payment_terms"?: string,"seller_id"?: string | null,"seller_name_snapshot"?: string | null,"sequence_number"?: number | null,"sequence_year"?: number | null,"show_images"?: boolean,"status"?: string,"updated_at"?: string,"validity_days"?: number
                   }
                   Update: {
-                    "client_contact"?: string,"client_name_snapshot"?: string,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"delivery_terms"?: string,"discount_kind"?: string | null,"discount_value"?: number | null,"doc_type"?: string,"id"?: string,"is_quick"?: boolean,"modeling_days"?: number,"modeling_desc"?: string,"modeling_fixed"?: number,"modeling_hours"?: number,"modeling_mode"?: string,"modeling_on"?: boolean,"modeling_rate"?: number | null,"notes"?: string,"organization_id"?: string,"payment_methods"?: (string)[],"payment_terms"?: string,"sequence_number"?: number | null,"sequence_year"?: number | null,"show_images"?: boolean,"status"?: string,"updated_at"?: string,"validity_days"?: number
+                    "client_contact"?: string,"client_name_snapshot"?: string,"commission_rate"?: number | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"delivery_terms"?: string,"discount_kind"?: string | null,"discount_value"?: number | null,"doc_type"?: string,"id"?: string,"is_quick"?: boolean,"modeling_days"?: number,"modeling_desc"?: string,"modeling_fixed"?: number,"modeling_hours"?: number,"modeling_mode"?: string,"modeling_on"?: boolean,"modeling_rate"?: number | null,"notes"?: string,"organization_id"?: string,"payment_methods"?: (string)[],"payment_terms"?: string,"seller_id"?: string | null,"seller_name_snapshot"?: string | null,"sequence_number"?: number | null,"sequence_year"?: number | null,"show_images"?: boolean,"status"?: string,"updated_at"?: string,"validity_days"?: number
                   }
                   Relationships: [
                     {
@@ -235,6 +235,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "quotes_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quotes_seller_id_fkey"
+      columns: ["seller_id"]
+isOneToOne: false
+      referencedRelation: "sellers"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sellers": {
+                  Row: {
+                    "created_at": string,"document": string | null,"email": string | null,"id": string,"name": string,"organization_id": string,"phone": string | null,"pix_key": string | null,"updated_at": string,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"document"?: string | null,"email"?: string | null,"id"?: string,"name": string,"organization_id": string,"phone"?: string | null,"pix_key"?: string | null,"updated_at"?: string,"user_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"document"?: string | null,"email"?: string | null,"id"?: string,"name"?: string,"organization_id"?: string,"phone"?: string | null,"pix_key"?: string | null,"updated_at"?: string,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sellers_organization_id_fkey"
       columns: ["organization_id"]
 isOneToOne: false
       referencedRelation: "organizations"

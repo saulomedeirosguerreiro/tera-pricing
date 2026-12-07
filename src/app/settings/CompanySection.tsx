@@ -36,6 +36,7 @@ export function CompanySection({
     defaultValues: {
       name: organization.name,
       default_model_rate: organization.default_model_rate,
+      default_commission_rate: organization.default_commission_rate,
       quantity_tiers: organization.quantity_tiers,
       doc_cnpj: organization.doc_cnpj,
       doc_phone: organization.doc_phone,
@@ -86,6 +87,18 @@ export function CompanySection({
             step="0.01"
             error={errors.default_model_rate?.message}
             {...register('default_model_rate', {
+              setValueAs: (value: string) => (value === '' ? NaN : Number(value)),
+            })}
+          />
+          <TextField
+            label="Comissão padrão do vendedor (%)"
+            type="number"
+            step="0.5"
+            min={5}
+            max={10}
+            hint="Entre 5% e 10%. Vale para as próximas vendas com vendedor."
+            error={errors.default_commission_rate?.message}
+            {...register('default_commission_rate', {
               setValueAs: (value: string) => (value === '' ? NaN : Number(value)),
             })}
           />

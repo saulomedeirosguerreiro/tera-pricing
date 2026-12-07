@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { COMMISSION_MAX, COMMISSION_MIN } from '../quotes/commission'
 
 /**
  * Covers every quotes column the UI edits directly (header/conditions/modeling — see
@@ -30,8 +31,22 @@ export const quoteFormSchema = z
     /** Desconto do documento (itens + modelagem). null/null = sem desconto. */
     discount_kind: z.enum(['percent', 'amount']).nullable(),
     discount_value: z.number().min(0, 'Não pode ser negativo.').nullable(),
+    /** Vendedor responsável: sempre opcional. A comissão (%) só existe com vendedor. */
+    seller_id: z.string().nullable(),
+    commission_rate: z
+      .number()
+      .min(COMMISSION_MIN, `Mínimo ${COMMISSION_MIN}%.`)
+      .max(COMMISSION_MAX, `Máximo ${COMMISSION_MAX}%.`)
+      .nullable(),
   })
   .superRefine((value, ctx) => {
+    if (value.seller_id != null && value.commission_rate == null) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['commission_rate'],
+        message: `Informe a comissão (${COMMISSION_MIN}% a ${COMMISSION_MAX}%).`,
+      })
+    }
     // Tipo escolhido sem valor = sem desconto (o editor salva null/null).
     if (value.discount_kind == null || value.discount_value == null) return
     if (value.discount_kind === 'percent' && value.discount_value > 100) {

@@ -7,11 +7,14 @@ import { PageBody, PageHeader } from '../../../components/ui/PageHeader'
 import { Segmented } from '../../../components/ui/Segmented'
 import { createCustomer, type Customer } from '../../../lib/api/customers'
 import type { Organization } from '../../../lib/api/organizations'
+import type { Seller } from '../../../lib/api/sellers'
 import { createQuote } from '../../../lib/api/quotes'
 import { friendlyError } from '../../../lib/errors'
+import { COMMISSION_MAX, COMMISSION_MIN } from '../../../lib/quotes/commission'
 import { newCustomerNameSchema } from '../../../lib/validation/quotes'
 import { NewQuoteChooser, type NewQuoteMode } from '../NewQuoteChooser'
 import { CustomerPicker } from './CustomerPicker'
+import { SellerField } from './SellerField'
 
 type DocType = 'quote' | 'order'
 
@@ -23,12 +26,13 @@ const DOC_TYPE_OPTIONS: { value: DocType; label: string }[] = [
 type NewQuoteFormProps = {
   orgId: string
   customers: Customer[]
+  sellers: Seller[]
   org: Organization
   userId: string | null
 }
 
 /** Fluxo de criação: tipo + cliente (existente ou novo). `?customer=<id>` pré-seleciona o cliente. */
-export function NewQuoteForm({ orgId, customers, org, userId }: NewQuoteFormProps) {
+export function NewQuoteForm({ orgId, customers, sellers, org, userId }: NewQuoteFormProps) {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const isQuick = params.get('mode') === 'quick'
@@ -45,6 +49,17 @@ export function NewQuoteForm({ orgId, customers, org, userId }: NewQuoteFormProp
   const [customerChoice, setCustomerChoice] = useState(presetCustomer?.id ?? 'new')
   const [newName, setNewName] = useState('')
   const [newContact, setNewContact] = useState('')
+  // Vendedor ligado ao usuário logado já vem escolhido (pode trocar ou limpar).
+  const ownSeller = userId ? sellers.find((s) => s.user_id === userId) : undefined
+  const [seller, setSeller] = useState<{ id: string | null; rate: number | null }>({
+    id: ownSeller?.id ?? null,
+    rate: ownSeller ? org.default_commission_rate : null,
+  })
+  const commissionError =
+    seller.id &&
+    (seller.rate == null || seller.rate < COMMISSION_MIN || seller.rate > COMMISSION_MAX)
+      ? `Informe a comissão (${COMMISSION_MIN}% a ${COMMISSION_MAX}%).`
+      : undefined
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -68,6 +83,7 @@ export function NewQuoteForm({ orgId, customers, org, userId }: NewQuoteFormProp
 
   async function handleCreate() {
     setError(null)
+    if (commissionError) return
     setSubmitting(true)
     try {
       const customer = await resolveCustomer()
@@ -81,6 +97,13 @@ export function NewQuoteForm({ orgId, customers, org, userId }: NewQuoteFormProp
         notes: org.default_notes,
         created_by: userId,
         ...(isQuick ? { is_quick: true } : {}),
+        ...(seller.id
+          ? {
+              seller_id: seller.id,
+              seller_name_snapshot: sellers.find((s) => s.id === seller.id)?.name ?? null,
+              commission_rate: seller.rate,
+            }
+          : {}),
       })
       void navigate(`/quotes/${created.id}`, { replace: true })
     } catch (err) {
@@ -152,6 +175,14 @@ export function NewQuoteForm({ orgId, customers, org, userId }: NewQuoteFormProp
           newContact={newContact}
           onNewContact={setNewContact}
           error={error}
+        />
+        <SellerField
+          sellers={sellers}
+          sellerId={seller.id}
+          commissionRate={seller.rate}
+          defaultRate={org.default_commission_rate}
+          onChange={(id, rate) => setSeller({ id, rate })}
+          commissionError={commissionError}
         />
         <div className="flex flex-wrap gap-3">
           <Button size="lg" disabled={submitting} onClick={() => void handleCreate()}>
