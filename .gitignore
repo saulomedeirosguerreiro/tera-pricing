@@ -27,3 +27,6 @@ coverage/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# Estado local do plugin SQUAD-AI
+.squad/
