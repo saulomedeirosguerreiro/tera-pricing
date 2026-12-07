@@ -1,10 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Button } from '../../components/Button'
-import { Icon } from '../../components/icons'
 import { TextField } from '../../components/TextField'
 import { Avatar } from '../../components/ui/Avatar'
+import { ImageDropzone } from '../../components/ui/ImageDropzone'
 import { publicAssetUrl } from '../../lib/api/organizations'
 import {
   createCustomer,
@@ -41,7 +41,6 @@ export function CustomerForm({
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const [uploading, setUploading] = useState(false)
-  const fileRef = useRef<HTMLInputElement>(null)
   const {
     register,
     handleSubmit,
@@ -68,8 +67,8 @@ export function CustomerForm({
     }
   }
 
-  async function handleImageChange(file: File | null) {
-    if (!file || !customer) return
+  async function handleImageChange(file: File) {
+    if (!customer) return
     setUploading(true)
     setError(null)
     try {
@@ -80,7 +79,6 @@ export function CustomerForm({
       setError(friendlyError(err, 'Não foi possível enviar a foto.'))
     } finally {
       setUploading(false)
-      if (fileRef.current) fileRef.current.value = ''
     }
   }
 
@@ -108,37 +106,18 @@ export function CustomerForm({
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Avatar
-          name={customer?.name ?? '?'}
-          src={customer?.image_path ? publicAssetUrl(customer.image_path) : null}
-          size={40}
-          shape="rounded"
-        />
-        {customer ? (
-          <>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              hidden
-              aria-label="Foto ou logo do cliente"
-              onChange={(e) => void handleImageChange(e.target.files?.[0] ?? null)}
-            />
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={uploading}
-              onClick={() => fileRef.current?.click()}
-            >
-              <Icon name="upload" size={15} />
-              {uploading ? 'Enviando…' : customer.image_path ? 'Trocar foto' : 'Enviar foto / logo'}
-            </Button>
-          </>
-        ) : (
-          <p className="text-xs text-muted">Salve o cliente para poder enviar uma foto.</p>
-        )}
-      </div>
+      <ImageDropzone
+        label="Foto ou logo do cliente"
+        hint="Aparece na lista e no detalhe do cliente"
+        previewUrl={customer?.image_path ? publicAssetUrl(customer.image_path) : null}
+        placeholder={
+          <Avatar name={customer?.name ?? '?'} size={48} shape="rounded" variant="soft" />
+        }
+        uploading={uploading}
+        disabled={!customer}
+        disabledHint="Salve o cliente para poder enviar uma foto."
+        onFile={(file) => void handleImageChange(file)}
+      />
 
       {error ? (
         <p role="alert" className="text-sm text-bad">

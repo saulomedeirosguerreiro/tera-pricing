@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { Button } from '../../components/Button'
-import { Icon } from '../../components/icons'
 import { Card } from '../../components/ui/Card'
+import { ImageDropzone } from '../../components/ui/ImageDropzone'
 import { initials } from '../../lib/text'
 import { publicAssetUrl, updateBranding, uploadLogo } from '../../lib/api/organizations'
 import { friendlyError } from '../../lib/errors'
@@ -29,10 +29,8 @@ export function BrandSection({
   const [accent, setAccent] = useState(accentColor)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const fileRef = useRef<HTMLInputElement>(null)
 
-  async function handleLogoChange(file: File | null) {
-    if (!file) return
+  async function handleLogoChange(file: File) {
     setSaving(true)
     setError(null)
     try {
@@ -43,7 +41,6 @@ export function BrandSection({
       setError(friendlyError(err, 'Não foi possível enviar a logo.'))
     } finally {
       setSaving(false)
-      if (fileRef.current) fileRef.current.value = ''
     }
   }
 
@@ -81,28 +78,18 @@ export function BrandSection({
         <div className="min-w-0 flex-1 basis-72">
           <h2 className="mb-1.5 text-[15px] font-semibold text-ink">Marca</h2>
           <p className="mb-3.5 text-[13px] text-muted">
-            O logo aparece no PDF do orçamento e no seletor de organização.
+            O logo aparece no PDF do orçamento e no seletor de organização. PNG, JPG, WebP ou SVG,
+            até 2 MB.
             {canManage ? '' : ' Apenas proprietário e admin podem editar a logo e as cores.'}
           </p>
           {canManage ? (
-            <>
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                hidden
-                aria-label="Arquivo do logo"
-                onChange={(e) => void handleLogoChange(e.target.files?.[0] ?? null)}
-              />
-              <Button
-                variant="secondary"
-                disabled={saving}
-                onClick={() => fileRef.current?.click()}
-              >
-                <Icon name="upload" size={16} />
-                Enviar novo logo
-              </Button>
-            </>
+            <ImageDropzone
+              label={logoPath ? 'Trocar logo' : 'Enviar logo'}
+              hint="Fundo transparente fica melhor no PDF"
+              uploading={saving}
+              maxSizeMb={2}
+              onFile={(file) => void handleLogoChange(file)}
+            />
           ) : null}
         </div>
       </div>

@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { Button } from '../../components/Button'
 import { Icon } from '../../components/icons'
 import { LoadingScreen } from '../../components/LoadingScreen'
+import { ImageDropzone } from '../../components/ui/ImageDropzone'
 import { createOrganization, updateBranding, uploadLogo } from '../../lib/api/organizations'
 import { friendlyError } from '../../lib/errors'
 import { useOrg } from '../../lib/org/OrgProvider'
@@ -14,7 +15,6 @@ import { AuthLayout } from '../auth/components/AuthLayout'
 import { FormError, FormHeading, StatusBadgeIcon } from '../auth/components/FormHeading'
 import { Stepper } from '../auth/components/Stepper'
 
-const MAX_LOGO_BYTES = 2 * 1024 * 1024
 const NEXT_STEPS = [
   {
     to: '/settings?tab=profiles',
@@ -25,12 +25,6 @@ const NEXT_STEPS = [
   { to: '/customers', title: 'Adicionar um cliente', hint: 'Para quem você vai orçar' },
 ] as const
 
-function logoProblem(file: File): string | null {
-  if (!file.type.startsWith('image/')) return 'O logo precisa ser uma imagem.'
-  if (file.size > MAX_LOGO_BYTES) return 'O logo deve ter no máximo 2 MB.'
-  return null
-}
-
 export default function OnboardingPage() {
   const navigate = useNavigate()
   const { memberships, loading, setActiveOrgId, refetch } = useOrg()
@@ -38,22 +32,25 @@ export default function OnboardingPage() {
   const [logo, setLogo] = useState<File | null>(null)
   const [logoWarning, setLogoWarning] = useState<string | null>(null)
   const [created, setCreated] = useState(false)
-  const fileInput = useRef<HTMLInputElement>(null)
+  const [logoPreview, setLogoPreview] = useState<string | null>(null)
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<OnboardingInput>({ resolver: zodResolver(onboardingSchema) })
 
+  useEffect(() => {
+    if (!logoPreview) return
+    return () => URL.revokeObjectURL(logoPreview)
+  }, [logoPreview])
+
   if (loading) return <LoadingScreen />
   // Someone who already belongs to an org has nothing to do here (except the "Pronto" step).
   if (memberships.length > 0 && !created) return <Navigate to="/" replace />
 
-  function pickLogo(file: File | undefined) {
-    if (!file) return
-    const problem = logoProblem(file)
-    setFormError(problem)
-    setLogo(problem ? null : file)
+  function pickLogo(file: File) {
+    setLogo(file)
+    setLogoPreview(URL.createObjectURL(file))
   }
 
   async function attachLogo(orgId: string, file: File) {
@@ -148,39 +145,16 @@ export default function OnboardingPage() {
             error={errors.name?.message}
             {...register('name')}
           />
-          <div className="flex min-h-[72px] items-center gap-3.5 rounded-xl border-[1.5px] border-dashed border-dash p-3.5">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-ice text-muted">
-              <Icon name="upload" />
-            </span>
-            <span className="min-w-0 flex-1 text-[13px] text-muted">
-              <strong className="block truncate text-[15px] text-ink lg:text-[13px]">
-                {logo ? logo.name : 'Logo da empresa'}
-              </strong>
-              {logo
-                ? 'Será enviado ao criar a empresa'
-                : 'Opcional · aparece nos orçamentos em PDF'}
-            </span>
-            <input
-              ref={fileInput}
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              tabIndex={-1}
-              aria-label="Arquivo do logo da empresa"
-              onChange={(e) => {
-                pickLogo(e.target.files?.[0])
-                e.target.value = ''
-              }}
-            />
-            <Button
-              variant="secondary"
-              size="sm"
-              className="min-h-11 lg:min-h-0"
-              onClick={() => fileInput.current?.click()}
-            >
-              {logo ? 'Trocar' : 'Enviar'}
-            </Button>
-          </div>
+          <ImageDropzone
+            label="Logo da empresa"
+            hint={
+              logo ? 'Será enviado ao criar a empresa' : 'Opcional · aparece nos orçamentos em PDF'
+            }
+            fileName={logo?.name}
+            previewUrl={logoPreview}
+            maxSizeMb={2}
+            onFile={pickLogo}
+          />
           <FormError message={formError} />
           <Button
             type="submit"

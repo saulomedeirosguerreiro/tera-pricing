@@ -1,14 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type DragEvent } from 'react'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate, useParams } from 'react-router'
 import { Button } from '../../components/Button'
 import { LoadingBlock } from '../../components/EmptyState'
-import { Icon } from '../../components/icons'
 import { usePageCrumb } from '../../components/layout/crumbContext'
 import { SelectField, TextField } from '../../components/TextField'
 import { Card, CardHeader } from '../../components/ui/Card'
+import { ImageDropzone } from '../../components/ui/ImageDropzone'
 import { PageBody, PageHeader } from '../../components/ui/PageHeader'
 import { Tabs } from '../../components/ui/Tabs'
 import { listOperationProfileOptions } from '../../lib/api/operationProfiles'
@@ -117,50 +117,18 @@ function ImageDrop({
 }: {
   existing?: ProductWithFilaments
   uploading: boolean
-  onFile: (file: File | null) => void
+  onFile: (file: File) => void
 }) {
-  const box =
-    'flex h-[120px] w-full flex-col items-center justify-center gap-1.5 overflow-hidden rounded-xl border-[1.5px] border-dashed border-dash bg-subtle text-xs text-muted lg:h-[136px] lg:w-[136px]'
-  if (!existing) {
-    return (
-      <div className={`${box} px-3 text-center`}>
-        <Icon name="image" size={22} />
-        Salve o produto para enviar uma imagem
-      </div>
-    )
-  }
-  function onDrop(event: DragEvent<HTMLLabelElement>) {
-    event.preventDefault()
-    onFile(event.dataTransfer.files[0] ?? null)
-  }
   return (
-    <label
-      onDragOver={(e) => e.preventDefault()}
-      onDrop={onDrop}
-      className={`${box} relative cursor-pointer text-[15px] transition-colors hover:border-mint-dark has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-mint-dark lg:text-xs`}
-    >
-      {existing.image_path ? (
-        <img
-          src={publicAssetUrl(existing.image_path)}
-          alt=""
-          className="absolute inset-0 h-full w-full object-cover"
-        />
-      ) : null}
-      <span
-        className={`relative z-10 flex flex-col items-center gap-1.5 ${existing.image_path ? 'rounded-lg bg-white/90 px-2 py-1 text-ink' : ''}`}
-      >
-        <Icon name="image" size={22} />
-        {uploading ? 'Enviando…' : existing.image_path ? 'Trocar imagem' : 'Enviar imagem'}
-      </span>
-      <input
-        type="file"
-        accept="image/*"
-        disabled={uploading}
-        className="sr-only"
-        aria-label="Foto do produto"
-        onChange={(e) => onFile(e.target.files?.[0] ?? null)}
-      />
-    </label>
+    <ImageDropzone
+      variant="tile"
+      label="Foto do produto"
+      previewUrl={existing?.image_path ? publicAssetUrl(existing.image_path) : null}
+      uploading={uploading}
+      disabled={!existing}
+      disabledHint="Salve o produto para enviar a foto"
+      onFile={onFile}
+    />
   )
 }
 
@@ -209,8 +177,8 @@ function ProductForm({
     }
   }
 
-  async function handleImageChange(file: File | null) {
-    if (!file || !existing) return
+  async function handleImageChange(file: File) {
+    if (!existing) return
     setUploading(true)
     setError(null)
     try {
