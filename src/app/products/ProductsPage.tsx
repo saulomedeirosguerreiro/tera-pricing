@@ -1,87 +1,255 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from 'react-router'
+import { useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { Link } from 'react-router'
 import { Button } from '../../components/Button'
-import { EmptyState, ErrorState } from '../../components/EmptyState'
-import { deleteProduct, duplicateProduct, listProducts } from '../../lib/api/products'
+import { EmptyState, ErrorState, LoadingBlock } from '../../components/EmptyState'
+import { Icon } from '../../components/icons'
+import { PageBody, PageHeader } from '../../components/ui/PageHeader'
+import { deleteProduct, duplicateProduct } from '../../lib/api/products'
+import { friendlyError } from '../../lib/errors'
+import {
+  buildB2bCsv,
+  filterCounts,
+  filterRows,
+  paginate,
+  type ProductFilter,
+} from '../../lib/products/list'
 import { useOrg } from '../../lib/org/OrgProvider'
+import { normalizeSearch } from '../../lib/text'
+import { ProductsTable } from './ProductsTable'
+import { useProductRows, type ProductRow } from './productsData'
+
+const FILTER_LABELS: Record<ProductFilter, string> = {
+  all: 'Todos',
+  lowMargin: 'Margem baixa',
+  multicolor: 'Multicolor',
+  noImage: 'Sem imagem',
+}
+
+const FOCUS =
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark'
+
+function downloadCsv(filename: string, content: string) {
+  const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  link.click()
+  URL.revokeObjectURL(url)
+}
 
 export default function ProductsPage() {
   const { activeMembership } = useOrg()
-  const org = activeMembership?.organization
-  const navigate = useNavigate()
+  if (!activeMembership) return null
+  return <ProductsList org={activeMembership.organization} role={activeMembership.role} />
+}
+
+function ProductsList({
+  org,
+  role,
+}: {
+  org: NonNullable<ReturnType<typeof useOrg>['activeMembership']>['organization']
+  role: NonNullable<ReturnType<typeof useOrg>['activeMembership']>['role']
+}) {
   const queryClient = useQueryClient()
+  const { rows, tierList, seesCosts, isLoading, isError, pricingLoading, refetch } = useProductRows(
+    org,
+    role,
+  )
+  const [filter, setFilter] = useState<ProductFilter>('all')
+  const [query, setQuery] = useState('')
+  const [page, setPage] = useState(1)
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
 
-  const {
-    data: products,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery({
-    queryKey: ['products', org?.id],
-    queryFn: () => listProducts(org!.id),
-    enabled: !!org,
-  })
-
-  if (!org) return null
-  const orgId = org.id
-
-  async function invalidate() {
-    await queryClient.invalidateQueries({ queryKey: ['products', orgId] })
+  async function runAction(row: ProductRow, action: () => Promise<unknown>, failure: string) {
+    setBusyId(row.id)
+    setActionError(null)
+    try {
+      await action()
+      await queryClient.invalidateQueries({ queryKey: ['products', org.id] })
+    } catch (err) {
+      setActionError(friendlyError(err, failure))
+    } finally {
+      setBusyId(null)
+    }
   }
 
-  async function handleDuplicate(id: string) {
-    await duplicateProduct(id)
-    await invalidate()
+  function handleDuplicate(row: ProductRow) {
+    void runAction(row, () => duplicateProduct(row.id), 'Não foi possível duplicar o produto.')
   }
 
-  async function handleDelete(id: string, name: string) {
-    if (!window.confirm(`Excluir "${name}"?`)) return
-    await deleteProduct(id)
-    await invalidate()
+  function handleDelete(row: ProductRow) {
+    if (!window.confirm(`Excluir "${row.name}"?`)) return
+    void runAction(row, () => deleteProduct(row.id), 'Não foi possível excluir o produto.')
   }
+
+  function handleExport() {
+    if (!rows) return
+    const csv = buildB2bCsv(
+      tierList,
+      rows.map((row) => ({ name: row.name, prices: row.tierPrices })),
+    )
+    downloadCsv('tabela-b2b.csv', csv)
+  }
+
+  const allRows = rows ?? []
+  const counts = filterCounts(allRows)
+  const filtered = filterRows(allRows, filter, normalizeSearch(query.trim()), normalizeSearch)
+  const current = paginate(filtered, page)
+  const filters = (Object.keys(FILTER_LABELS) as ProductFilter[]).filter(
+    (key) => key !== 'lowMargin' || seesCosts,
+  )
+  const exportDisabled = !rows?.length || tierList.length === 0 || pricingLoading
 
   return (
-    <div className="mx-auto max-w-4xl p-6">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="font-display text-2xl font-bold text-ink">Produtos</h1>
-        <Button onClick={() => void navigate('/products/new')}>+ Novo produto</Button>
-      </div>
+    <PageBody>
+      <PageHeader
+        title="Produtos"
+        subtitle={
+          rows
+            ? `${rows.length} ${rows.length === 1 ? 'produto cadastrado' : 'produtos cadastrados'} · preços calculados pelo modelo de operação de cada um`
+            : undefined
+        }
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              className="hidden lg:inline-flex"
+              disabled={exportDisabled}
+              onClick={handleExport}
+            >
+              <Icon name="download" size={16} />
+              Exportar tabela B2B
+            </Button>
+            <Link
+              to="/products/new"
+              className={`inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-ink px-3 text-sm font-semibold text-white transition-colors hover:bg-ink-2 lg:h-10 lg:rounded-[10px] lg:px-4 ${FOCUS}`}
+            >
+              <Icon name="plus" size={18} strokeWidth={2.2} />
+              <span className="sr-only lg:not-sr-only">Novo produto</span>
+            </Link>
+          </>
+        }
+      />
+
+      {actionError ? (
+        <p
+          role="alert"
+          className="mb-4 rounded-xl border border-[#f3c7c7] bg-[#fdf3f3] p-3 text-sm text-danger"
+        >
+          {actionError}
+        </p>
+      ) : null}
 
       {isLoading ? (
-        <p className="text-sm text-muted">Carregando…</p>
+        <LoadingBlock />
       ) : isError ? (
-        <ErrorState onRetry={() => void refetch()} />
-      ) : products && products.length === 0 ? (
+        <ErrorState onRetry={refetch} />
+      ) : allRows.length === 0 ? (
         <EmptyState
           title="Nenhum produto ainda."
-          action={<Button onClick={() => void navigate('/products/new')}>+ Novo produto</Button>}
+          description="Cadastre o primeiro produto para ver preço sugerido e margem."
+          action={
+            <Link
+              to="/products/new"
+              className={`inline-flex h-10 items-center gap-2 rounded-[10px] bg-ink px-4 text-sm font-semibold text-white hover:bg-ink-2 ${FOCUS}`}
+            >
+              <Icon name="plus" size={16} strokeWidth={2.2} />
+              Novo produto
+            </Link>
+          }
         />
       ) : (
-        <ul className="space-y-2">
-          {products?.map((product) => (
-            <li
-              key={product.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card p-4"
+        <div className="lg:overflow-hidden lg:rounded-[14px] lg:border lg:border-line-soft lg:bg-white">
+          <div className="sticky top-0 z-10 flex flex-col gap-2 bg-ice py-2 lg:static lg:flex-row lg:flex-wrap lg:items-center lg:gap-2.5 lg:border-b lg:border-line-soft lg:bg-white lg:px-4 lg:py-3.5">
+            <label className="flex h-12 items-center gap-2 rounded-xl border border-line bg-white px-4 text-muted focus-within:border-mint-dark focus-within:ring-[3px] focus-within:ring-mint/30 lg:h-[38px] lg:max-w-[340px] lg:flex-1 lg:basis-64 lg:rounded-[9px] lg:border-line-soft lg:px-3">
+              <Icon name="search" size={16} />
+              <input
+                type="search"
+                name="q"
+                aria-label="Buscar produtos pelo nome"
+                placeholder="Buscar produto…"
+                autoComplete="off"
+                spellCheck={false}
+                enterKeyHint="search"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value)
+                  setPage(1)
+                }}
+                className="min-w-0 flex-1 border-0 bg-transparent text-base text-ink outline-none sm:text-[13px]"
+              />
+            </label>
+            <div
+              role="group"
+              aria-label="Filtros"
+              className="no-scrollbar -mr-4 flex gap-2 overflow-x-auto pr-4 lg:mr-0 lg:overflow-visible lg:pr-0"
             >
-              <button
-                type="button"
-                className="rounded text-left font-medium text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
-                onClick={() => void navigate(`/products/${product.id}`)}
+              {filters.map((key) => {
+                const active = key === filter
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setFilter(key)
+                      setPage(1)
+                    }}
+                    className={`h-11 shrink-0 rounded-full border px-4 text-[15px] transition-colors lg:h-[38px] lg:rounded-[9px] lg:px-3 lg:text-[13px] ${FOCUS} ${active ? 'border-ink bg-ink font-semibold text-white' : 'border-line bg-white font-medium text-ink-2 hover:border-dash lg:border-line-soft'}`}
+                  >
+                    {FILTER_LABELS[key]} <span className="opacity-70">{counts[key]}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          {filtered.length === 0 ? (
+            <div className="py-6 lg:p-6">
+              <EmptyState
+                title="Nenhum produto encontrado."
+                description="Ajuste a busca ou troque o filtro."
+              />
+            </div>
+          ) : (
+            <div className="pt-2 lg:pt-0">
+              <ProductsTable
+                rows={current.items}
+                seesCosts={seesCosts}
+                busyId={busyId}
+                onDuplicate={handleDuplicate}
+                onDelete={handleDelete}
+              />
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 py-3 text-[13px] text-muted lg:border-t lg:border-line-soft lg:px-4">
+            <span aria-live="polite">
+              Mostrando {current.from}–{current.to} de {current.total}
+            </span>
+            <div className="flex gap-1.5">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={current.page <= 1}
+                onClick={() => setPage(current.page - 1)}
               >
-                {product.name}
-              </button>
-              <div className="flex gap-2">
-                <Button variant="ghost" onClick={() => void handleDuplicate(product.id)}>
-                  Duplicar
-                </Button>
-                <Button variant="ghost" onClick={() => void handleDelete(product.id, product.name)}>
-                  Excluir
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
+                Anterior
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={current.page >= current.pageCount}
+                onClick={() => setPage(current.page + 1)}
+              >
+                Próxima
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
-    </div>
+    </PageBody>
   )
 }

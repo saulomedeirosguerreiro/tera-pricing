@@ -1,91 +1,53 @@
 import { useQuery } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
-import { getOperationProfile, type OperationProfile } from '../../lib/api/operationProfiles'
+import { useMemo, useState, type ReactNode } from 'react'
+import { LoadingBlock } from '../../components/EmptyState'
+import { Icon } from '../../components/icons'
+import { Card, CardHeader } from '../../components/ui/Card'
+import { getOperationProfile } from '../../lib/api/operationProfiles'
 import type { Organization, Role } from '../../lib/api/organizations'
-import { calculateQuoteTiers, type QuoteTierRow } from '../../lib/api/pricing'
+import { calculateQuoteTiers } from '../../lib/api/pricing'
 import type { ProductWithFilaments } from '../../lib/api/products'
-import {
-  defaultSelectedQuantity,
-  quote,
-  tiers,
-  type CalcProduct,
-  type CalcProfile,
-  type CalcQuoteResult,
-} from '../../lib/calc'
+import { defaultSelectedQuantity, quote, tiers } from '../../lib/calc'
 import { daysLabel, money, percent } from '../../lib/format'
+import {
+  buildPartSegments,
+  toCalcProduct,
+  toCalcProfile,
+  type PartSegment,
+} from '../../lib/products/calc'
 
-/** `slice_time_minutes`/`prep_time_minutes` are DB GENERATED columns typed nullable by the
- * generator (no explicit NOT NULL on a generated column) even though parse_duration_minutes()
- * never actually returns null for the NOT NULL raw text columns that feed it — `?? 0` is just a
- * type-level safety net, not an expected runtime case. */
-function toCalcProduct(product: ProductWithFilaments): CalcProduct {
-  return {
-    units_in_slice: product.units_in_slice,
-    max_per_plate: product.max_per_plate,
-    slice_time_minutes: product.slice_time_minutes ?? 0,
-    prep_time_minutes: product.prep_time_minutes ?? 0,
-    color_changes: product.color_changes,
-    post_processing_min: product.post_processing_min,
-    packaging_cost: product.packaging_cost,
-    filaments: product.filaments.map((f) => ({
-      model_grams: f.model_grams,
-      support_grams: f.support_grams,
-      purge_grams: f.purge_grams,
-      tower_grams: f.tower_grams,
-      price_per_kg: f.price_per_kg,
-    })),
-  }
+type TierView = {
+  qty: number
+  price: number | null
+  total: number | null
+  days: string
+  /** Fração de desconto sobre o preço da menor faixa (0.12 = −12%). */
+  discount: number
 }
 
-/** The generated OperationProfile type widens the CHECK-constrained `price_mode`/`tax_on_top`
- * columns to plain `string` (Postgres CHECK constraints aren't reflected as literal types), so
- * this narrows them back to the union CalcProfile expects. */
-function toCalcProfile(profile: OperationProfile): CalcProfile {
-  return {
-    filament_price_kg: profile.filament_price_kg,
-    kwh_price: profile.kwh_price,
-    printer_watts: profile.printer_watts,
-    printer_price: profile.printer_price,
-    printer_life_hours: profile.printer_life_hours,
-    maintenance_hour: profile.maintenance_hour,
-    swap_seconds: profile.swap_seconds,
-    machines: profile.machines,
-    hours_per_day: profile.hours_per_day,
-    labor_rate_hour: profile.labor_rate_hour,
-    plate_setup_min: profile.plate_setup_min,
-    order_setup_min: profile.order_setup_min,
-    fail_rate_pct: profile.fail_rate_pct,
-    price_mode: profile.price_mode === 'margin' ? 'margin' : 'cascade',
-    guard_pct: profile.guard_pct,
-    profit_pct: profile.profit_pct,
-    tax_on_top: profile.tax_on_top === 'yes' ? 'yes' : 'no',
-    margin_pct: profile.margin_pct,
-    tax_pct: profile.tax_pct,
-    fees_pct: profile.fees_pct,
-    commission_pct: profile.commission_pct,
-    round_step: profile.round_step,
-    reseller_markup: profile.reseller_markup,
-  }
+type SimulatorView = {
+  price: number | null
+  total: number | null
+  plates: number
+  perPlate: number
+  days: string
+  messages: string[]
+  rows: TierView[]
+  /** Só owner/admin. */
+  costs: { unitCost: number; profitU: number; breakEven: number; segments: PartSegment[] } | null
+  /** Só operador. */
+  retail: number | null
+  waste: ReactNode
 }
 
-const PART_LABELS: Record<keyof CalcQuoteResult['parts'], string> = {
-  material: 'Filamento na peça',
-  waste: 'Purga e torre (trocas de cor)',
-  energy: 'Energia',
-  machine: 'Desgaste da máquina',
-  labor: 'Mão de obra',
-  packaging: 'Embalagem',
-  failure: 'Reserva para falhas',
-  taxes: 'Impostos e taxas',
-  guard: 'Garantia',
-  profit: 'Lucro',
+function discountFrom(base: number | null | undefined, price: number | null): number {
+  return base && price != null ? Math.max(0, 1 - price / base) : 0
 }
 
-/** Suggested-price simulator for a product's detail page. `owner`/`admin` read
- * operation_profiles directly (RLS allows it) and run src/lib/calc client-side, so they also see
- * the full cost breakdown; `operator` cannot read that table at all, so they go through
- * calculate_quote_tiers() instead and only ever see price/total/retail/timing — never cost or
- * margin. See docs/04-motor-de-calculo.md. */
+/** Simulador de preço da página do produto. owner/admin leem operation_profiles (RLS permite) e
+ * rodam src/lib/calc no cliente, vendo a decomposição de custo; `operator` não lê essa tabela e usa
+ * calculate_quote_tiers(), recebendo só preço/total/revenda/prazo — nunca custo ou margem.
+ * Ver docs/04-motor-de-calculo.md. */
 export function ProductSimulator({
   product,
   role,
@@ -99,7 +61,11 @@ export function ProductSimulator({
   const [selected, setSelected] = useState(() => defaultSelectedQuantity(tierList))
 
   if (tierList.length === 0) {
-    return <p className="text-sm text-muted">Configure as faixas de quantidade em Configurações.</p>
+    return (
+      <Card className="p-5 text-sm text-muted">
+        Configure as faixas de quantidade em Configurações.
+      </Card>
+    )
   }
 
   return role === 'operator' ? (
@@ -112,7 +78,6 @@ export function ProductSimulator({
   ) : (
     <OwnerSimulator
       product={product}
-      operationProfileId={product.operation_profile_id}
       tierList={tierList}
       selected={selected}
       onSelect={setSelected}
@@ -120,180 +85,57 @@ export function ProductSimulator({
   )
 }
 
-function QuantityPicker({
-  tierList,
-  selected,
-  onSelect,
-}: {
-  tierList: number[]
-  selected: number
-  onSelect: (q: number) => void
-}) {
-  return (
-    <label className="flex items-center gap-2 text-xs font-medium text-muted">
-      Pedido de
-      <select
-        className="rounded-lg border border-line bg-white px-2 py-1 text-sm text-ink"
-        value={selected}
-        onChange={(e) => onSelect(Number(e.target.value))}
-      >
-        {tierList.map((q) => (
-          <option key={q} value={q}>
-            {q} un
-          </option>
-        ))}
-      </select>
-    </label>
-  )
-}
+type SimulatorProps = { tierList: number[]; selected: number; onSelect: (q: number) => void }
 
 function OwnerSimulator({
   product,
-  operationProfileId,
   tierList,
   selected,
   onSelect,
-}: {
-  product: ProductWithFilaments
-  operationProfileId: string
-  tierList: number[]
-  selected: number
-  onSelect: (q: number) => void
-}) {
+}: SimulatorProps & { product: ProductWithFilaments }) {
   const { data: profile } = useQuery({
-    queryKey: ['operation-profile', operationProfileId],
-    queryFn: () => getOperationProfile(operationProfileId),
+    queryKey: ['operation-profile', product.operation_profile_id],
+    queryFn: () => getOperationProfile(product.operation_profile_id),
   })
-
-  if (!profile) return <p className="text-sm text-muted">Carregando simulador…</p>
+  if (!profile) return <LoadingBlock label="Carregando simulador…" />
 
   const calcProduct = toCalcProduct(product)
   const calcProfile = toCalcProfile(profile)
   const q1 = quote(calcProduct, calcProfile, 1)
   const current = quote(calcProduct, calcProfile, selected)
-  const rows = tierList.map((qty) => ({ qty, result: quote(calcProduct, calcProfile, qty) }))
-
-  const partsTotal =
-    (Object.keys(PART_LABELS) as (keyof typeof PART_LABELS)[]).reduce(
-      (acc, key) => acc + Math.max(0, current.parts[key]),
-      0,
-    ) || 1
-
-  return (
-    <div className="space-y-5">
-      {[...current.errors, ...current.warnings].map((msg) => (
-        <p key={msg} className="rounded-lg border border-warn/40 bg-warn/10 p-3 text-xs text-ink">
-          {msg}
-        </p>
-      ))}
-
-      <section className="rounded-2xl bg-ink p-5 text-white">
-        <div className="flex items-center justify-between">
-          <p className="text-xs uppercase tracking-wide text-white/60">Preço unitário sugerido</p>
-          <QuantityPicker tierList={tierList} selected={selected} onSelect={onSelect} />
-        </div>
-        <p className="mt-1 font-display text-3xl font-bold">{money(current.price)}</p>
-        <p className="text-xs text-white/60">
-          Total do pedido {money(current.total)} · {current.plates}{' '}
-          {current.plates > 1 ? 'mesas' : 'mesa'} de até {current.per} un
-        </p>
-        <div className="mt-4 grid grid-cols-3 gap-3 border-t border-white/10 pt-4 text-sm">
-          <div>
-            <p className="text-xs text-white/60">Custo por unidade</p>
-            <p className="font-semibold">{money(current.unitCost)}</p>
-          </div>
-          <div>
-            <p className="text-xs text-white/60">Lucro por unidade</p>
-            <p className="font-semibold text-mint">{money(current.profitU)}</p>
-          </div>
-          <div>
-            <p className="text-xs text-white/60">Preço mínimo</p>
-            <p className="font-semibold">{money(current.breakEven)}</p>
-          </div>
-        </div>
-      </section>
-
-      <section className="rounded-2xl border border-line bg-card p-5">
-        <h3 className="mb-3 text-sm font-semibold text-ink">Tabela B2B por quantidade</h3>
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left text-xs text-muted">
-              <th className="pb-2">Pedido</th>
-              <th className="pb-2 text-right">Preço un.</th>
-              <th className="pb-2 text-right">Total</th>
-              <th className="pb-2 text-right">Mesas</th>
-              <th className="pb-2 text-right">Prazo</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(({ qty, result }) => {
-              const discount = q1.price > 0 ? 1 - result.price / q1.price : 0
-              return (
-                <tr
-                  key={qty}
-                  className={`border-t border-line/60 ${qty === selected ? 'bg-ice' : ''}`}
-                >
-                  <td className="py-1.5">{qty} un</td>
-                  <td className="py-1.5 text-right">
-                    {money(result.price)}
-                    {discount > 0.005 ? (
-                      <span className="ml-1 text-xs font-semibold text-mint-dark">
-                        −{Math.round(discount * 100)}%
-                      </span>
-                    ) : null}
-                  </td>
-                  <td className="py-1.5 text-right">{money(result.total)}</td>
-                  <td className="py-1.5 text-right">
-                    {result.plates} × {result.per}
-                  </td>
-                  <td className="py-1.5 text-right">{daysLabel(result.days, result.hours)}</td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </section>
-
-      <section className="rounded-2xl border border-line bg-card p-5">
-        <h3 className="mb-3 text-sm font-semibold text-ink">
-          Como o preço é montado (por unidade)
-        </h3>
-        <table className="w-full text-sm">
-          <tbody>
-            {(Object.keys(PART_LABELS) as (keyof typeof PART_LABELS)[])
-              .filter((key) => Math.abs(current.parts[key]) >= 0.005)
-              .map((key) => (
-                <tr key={key} className="border-t border-line/60">
-                  <td className="py-1.5">{PART_LABELS[key]}</td>
-                  <td className="py-1.5 text-right text-xs text-muted">
-                    {percent(current.parts[key] / partsTotal)}
-                  </td>
-                  <td className="py-1.5 text-right font-medium">{money(current.parts[key])}</td>
-                </tr>
-              ))}
-            <tr className="border-t border-line font-semibold">
-              <td className="py-1.5">Preço por unidade</td>
-              <td className="py-1.5 text-right text-xs text-muted">100%</td>
-              <td className="py-1.5 text-right">{money(current.price)}</td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
-
-      <section className="rounded-2xl border border-line bg-card p-5">
-        <h3 className="mb-2 text-sm font-semibold text-ink">Desperdício de filamento</h3>
-        <p className="text-xs text-muted">
-          <span className="font-display text-xl font-bold text-warn">{percent(q1.wastePct)}</span>{' '}
-          vira purga e torre imprimindo 1 unidade por mesa. Com {current.per} por mesa no pedido de{' '}
-          {selected} un, cai para{' '}
-          <span className="font-display text-xl font-bold text-mint-dark">
-            {percent(current.wastePct)}
-          </span>
-          .
-        </p>
-      </section>
-    </div>
-  )
+  const view: SimulatorView = {
+    price: current.price,
+    total: current.total,
+    plates: current.plates,
+    perPlate: current.per,
+    days: daysLabel(current.days, current.hours),
+    messages: [...current.errors, ...current.warnings],
+    rows: tierList.map((qty) => {
+      const result = quote(calcProduct, calcProfile, qty)
+      return {
+        qty,
+        price: result.price,
+        total: result.total,
+        days: daysLabel(result.days, result.hours),
+        discount: discountFrom(q1.price, result.price),
+      }
+    }),
+    costs: {
+      unitCost: current.unitCost,
+      profitU: current.profitU,
+      breakEven: current.breakEven,
+      segments: buildPartSegments(current.parts),
+    },
+    retail: null,
+    waste: (
+      <>
+        <strong>{percent(q1.wastePct)}</strong> do filamento vira purga e torre imprimindo 1 unidade
+        por mesa. Com {current.per} por mesa no pedido de {selected} un, cai para{' '}
+        <strong>{percent(current.wastePct)}</strong>.
+      </>
+    ),
+  }
+  return <SimulatorPanel view={view} tierList={tierList} selected={selected} onSelect={onSelect} />
 }
 
 function OperatorSimulator({
@@ -301,110 +143,245 @@ function OperatorSimulator({
   tierList,
   selected,
   onSelect,
-}: {
-  productId: string
-  tierList: number[]
-  selected: number
-  onSelect: (q: number) => void
-}) {
+}: SimulatorProps & { productId: string }) {
   const { data: rows } = useQuery({
     queryKey: ['quote-tiers', productId, tierList],
     queryFn: () => calculateQuoteTiers(productId, tierList),
   })
+  if (!rows) return <LoadingBlock label="Carregando simulador…" />
 
-  if (!rows) return <p className="text-sm text-muted">Carregando simulador…</p>
+  const current = rows.find((row) => row.quantity === selected) ?? rows[0]
+  const base = rows.find((row) => row.quantity === tierList[0])
+  const view: SimulatorView = {
+    price: current?.price ?? null,
+    total: current?.total ?? null,
+    plates: current?.plates ?? 0,
+    perPlate: current?.per_plate ?? 0,
+    days: current ? daysLabel(current.days, current.hours) : '—',
+    messages: current ? [...current.errors, ...current.warnings] : [],
+    rows: tierList.map((qty) => {
+      const row = rows.find((r) => r.quantity === qty)
+      return {
+        qty,
+        price: row?.price ?? null,
+        total: row?.total ?? null,
+        days: row ? daysLabel(row.days, row.hours) : '—',
+        discount: discountFrom(base?.price, row?.price ?? null),
+      }
+    }),
+    costs: null,
+    retail: current?.retail ?? null,
+    waste: (
+      <>
+        Com {current?.per_plate} por mesa no pedido de {selected} un,{' '}
+        <strong>{percent(current?.waste_pct)}</strong> do filamento vira purga e torre.
+      </>
+    ),
+  }
+  return <SimulatorPanel view={view} tierList={tierList} selected={selected} onSelect={onSelect} />
+}
 
-  const current = rows.find((r) => r.quantity === selected) ?? rows[0]
-  const base = rows.find((r) => r.quantity === tierList[0])
-
+function QuantitySegments({ tierList, selected, onSelect }: SimulatorProps) {
   return (
-    <div className="space-y-5">
-      {current
-        ? [...current.errors, ...current.warnings].map((msg) => (
-            <p
-              key={msg}
-              className="rounded-lg border border-warn/40 bg-warn/10 p-3 text-xs text-ink"
-            >
-              {msg}
-            </p>
-          ))
-        : null}
+    <div
+      role="radiogroup"
+      aria-label="Quantidade do pedido"
+      className="no-scrollbar -mx-4 my-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:gap-1 lg:rounded-[10px] lg:bg-white/[0.06] lg:p-1"
+    >
+      {tierList.map((qty) => {
+        const active = qty === selected
+        return (
+          <button
+            key={qty}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={() => onSelect(qty)}
+            className={`h-11 min-w-[72px] shrink-0 rounded-xl px-4 text-[15px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-mint lg:h-9 lg:min-w-0 lg:flex-1 lg:rounded-[7px] lg:px-2 lg:text-[13px] ${active ? 'bg-mint font-bold text-ink' : 'bg-white/[0.12] font-medium text-on-dark hover:text-white lg:bg-transparent'}`}
+          >
+            {qty} un
+          </button>
+        )
+      })}
+    </div>
+  )
+}
 
-      <section className="rounded-2xl bg-ink p-5 text-white">
-        <div className="flex items-center justify-between">
-          <p className="text-xs uppercase tracking-wide text-white/60">Preço unitário sugerido</p>
-          <QuantityPicker tierList={tierList} selected={selected} onSelect={onSelect} />
+function SimulatorPanel({
+  view,
+  tierList,
+  selected,
+  onSelect,
+}: SimulatorProps & { view: SimulatorView }) {
+  const { costs } = view
+  const mesas = `${view.plates} ${view.plates > 1 ? 'mesas' : 'mesa'} de ${view.perPlate}`
+  return (
+    <div aria-label="Simulador de preço" role="region" className="flex flex-col gap-4">
+      <section className="rounded-2xl bg-ink p-4 text-white lg:p-[22px]">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-[11px] font-semibold tracking-[.08em] text-on-dark-2 uppercase lg:text-xs">
+            Preço unitário sugerido
+          </h2>
+          <span className="hidden text-xs text-on-dark-2 lg:inline">Pedido de {selected} un</span>
         </div>
-        <p className="mt-1 font-display text-3xl font-bold">{money(current?.price)}</p>
-        <p className="text-xs text-white/60">
-          Total do pedido {money(current?.total)} · {current?.plates}{' '}
-          {current && current.plates > 1 ? 'mesas' : 'mesa'} de até {current?.per_plate} un
+        <p
+          className="mt-1.5 mb-0.5 font-display text-4xl leading-[1.1] font-bold tracking-tight lg:text-[40px]"
+          aria-live="polite"
+        >
+          {money(view.price)}
         </p>
-        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-4 text-sm">
-          <div>
-            <p className="text-xs text-white/60">Revenda sugerida</p>
-            <p className="font-semibold">{money(current?.retail)}</p>
-          </div>
-          <div>
-            <p className="text-xs text-white/60">Prazo de produção</p>
-            <p className="font-semibold">
-              {current ? daysLabel(current.days, current.hours) : '—'}
-            </p>
-          </div>
-        </div>
+        <p className="text-[13px] text-on-dark-2">
+          Total {money(view.total)} · {mesas} · prazo {view.days}
+        </p>
+        <QuantitySegments tierList={tierList} selected={selected} onSelect={onSelect} />
+        <dl
+          className={`grid gap-3 border-t border-white/10 pt-4 ${costs ? 'grid-cols-3' : 'grid-cols-1'}`}
+        >
+          {costs ? (
+            <>
+              <Metric label="Custo / un" value={money(costs.unitCost)} />
+              <Metric label="Lucro / un" value={money(costs.profitU)} tone="text-mint" />
+              <Metric label="Preço mínimo" value={money(costs.breakEven)} />
+            </>
+          ) : (
+            <Metric label="Revenda sugerida" value={money(view.retail)} />
+          )}
+        </dl>
       </section>
 
-      <section className="rounded-2xl border border-line bg-card p-5">
-        <h3 className="mb-3 text-sm font-semibold text-ink">Tabela B2B por quantidade</h3>
-        <table className="w-full text-sm">
+      {costs ? <PartsCard segments={costs.segments} /> : null}
+
+      <Card className="p-5">
+        <CardHeader as="h3" title="Tabela B2B por quantidade" />
+        <table className="w-full border-collapse text-[13px]">
           <thead>
-            <tr className="text-left text-xs text-muted">
-              <th className="pb-2">Pedido</th>
-              <th className="pb-2 text-right">Preço un.</th>
-              <th className="pb-2 text-right">Total</th>
-              <th className="pb-2 text-right">Mesas</th>
-              <th className="pb-2 text-right">Prazo</th>
+            <tr className="text-right text-xs text-muted">
+              <th scope="col" className="pb-1.5 pl-1.5 text-left font-semibold">
+                Pedido
+              </th>
+              <th scope="col" className="pb-1.5 font-semibold">
+                Preço un.
+              </th>
+              <th scope="col" className="pb-1.5 font-semibold">
+                Total
+              </th>
+              <th scope="col" className="pr-1.5 pb-1.5 font-semibold">
+                Prazo
+              </th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((row: QuoteTierRow) => {
-              const discount = base?.price && row.price != null ? 1 - row.price / base.price : 0
+            {view.rows.map((row) => {
+              const active = row.qty === selected
               return (
                 <tr
-                  key={row.quantity}
-                  className={`border-t border-line/60 ${row.quantity === selected ? 'bg-ice' : ''}`}
+                  key={row.qty}
+                  aria-current={active ? 'true' : undefined}
+                  className={`border-t border-divider text-right ${active ? 'bg-mint-tint' : ''}`}
                 >
-                  <td className="py-1.5">{row.quantity} un</td>
-                  <td className="py-1.5 text-right">
+                  <td className={`py-2 pl-1.5 text-left ${active ? 'font-bold' : 'font-medium'}`}>
+                    {row.qty} un
+                  </td>
+                  <td className="py-2">
                     {money(row.price)}
-                    {discount > 0.005 ? (
-                      <span className="ml-1 text-xs font-semibold text-mint-dark">
-                        −{Math.round(discount * 100)}%
+                    {row.discount > 0.005 ? (
+                      <span className="ml-1 text-[11px] font-semibold text-link">
+                        <span aria-hidden="true">−</span>
+                        <span className="sr-only">desconto de </span>
+                        {Math.round(row.discount * 100)}%
                       </span>
                     ) : null}
                   </td>
-                  <td className="py-1.5 text-right">{money(row.total)}</td>
-                  <td className="py-1.5 text-right">
-                    {row.plates} × {row.per_plate}
-                  </td>
-                  <td className="py-1.5 text-right">{daysLabel(row.days, row.hours)}</td>
+                  <td className="py-2">{money(row.total)}</td>
+                  <td className="py-2 pr-1.5 text-muted">{row.days}</td>
                 </tr>
               )
             })}
           </tbody>
         </table>
-      </section>
+      </Card>
 
-      <section className="rounded-2xl border border-line bg-card p-5">
-        <h3 className="mb-2 text-sm font-semibold text-ink">Desperdício de filamento</h3>
-        <p className="text-xs text-muted">
-          Com {current?.per_plate} por mesa no pedido de {selected} un,{' '}
-          <span className="font-display text-xl font-bold text-mint-dark">
-            {percent(current?.waste_pct)}
-          </span>{' '}
-          do filamento vira purga e torre.
-        </p>
-      </section>
+      <WasteNotice messages={view.messages}>{view.waste}</WasteNotice>
     </div>
+  )
+}
+
+function Metric({ label, value, tone = '' }: { label: string; value: string; tone?: string }) {
+  return (
+    <div>
+      <dt className="text-[13px] text-on-dark-2 lg:text-xs">{label}</dt>
+      <dd
+        className={`mt-1 font-display text-[17px] font-bold lg:font-sans lg:text-base lg:font-semibold ${tone}`}
+      >
+        {value}
+      </dd>
+    </div>
+  )
+}
+
+function PartsCard({ segments }: { segments: PartSegment[] }) {
+  return (
+    <Card className="p-5">
+      <CardHeader
+        as="h3"
+        title="Como o preço é montado"
+        subtitle="Por unidade, na quantidade selecionada"
+      />
+      <div
+        aria-hidden="true"
+        className="mb-3.5 flex h-2 gap-0.5 overflow-hidden rounded-full lg:h-3"
+      >
+        {segments.map((segment) => (
+          <span
+            key={segment.label}
+            style={{ width: `${segment.fraction * 100}%`, background: segment.color }}
+          />
+        ))}
+      </div>
+      <ul>
+        {segments.map((segment) => (
+          <li
+            key={segment.label}
+            className="flex min-h-10 items-center gap-2.5 text-[15px] lg:min-h-0 lg:py-1.5 lg:text-[13px]"
+          >
+            <span
+              aria-hidden="true"
+              className="h-3 w-3 shrink-0 rounded"
+              style={{ background: segment.color }}
+            />
+            <span className="flex-1">{segment.label}</span>
+            <span className="w-12 text-right text-[13px] text-muted">
+              {percent(segment.fraction)}
+            </span>
+            <span className="w-[76px] text-right font-semibold">{money(segment.value)}</span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
+function WasteNotice({ messages, children }: { messages: string[]; children: ReactNode }) {
+  const warn = messages.length > 0
+  return (
+    <section
+      aria-label="Desperdício de filamento"
+      className={`flex items-start gap-3 rounded-[14px] border px-4 py-4 lg:px-[18px] ${warn ? 'border-[#f6d9b8] bg-[#fff8f0] text-[#5a2a09]' : 'border-line-soft bg-white text-muted'}`}
+    >
+      <Icon
+        name="alert"
+        size={20}
+        className={`mt-px shrink-0 ${warn ? 'text-warn-dark' : 'text-muted'}`}
+      />
+      <div className="space-y-1.5 text-[13px] leading-normal">
+        {messages.map((message) => (
+          <p key={message}>{message}</p>
+        ))}
+        <p>
+          <span className="font-semibold">Desperdício de filamento: </span>
+          {children}
+        </p>
+      </div>
+    </section>
   )
 }

@@ -1,13 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
-import { useFieldArray, useForm } from 'react-hook-form'
+import { useState, type DragEvent } from 'react'
+import { useForm } from 'react-hook-form'
 import { useNavigate, useParams } from 'react-router'
 import { Button } from '../../components/Button'
-import { TextField } from '../../components/TextField'
-import { publicAssetUrl } from '../../lib/api/organizations'
+import { LoadingBlock } from '../../components/EmptyState'
+import { Icon } from '../../components/icons'
+import { usePageCrumb } from '../../components/layout/crumbContext'
+import { SelectField, TextField } from '../../components/TextField'
+import { Card, CardHeader } from '../../components/ui/Card'
+import { PageBody, PageHeader } from '../../components/ui/PageHeader'
+import { Tabs } from '../../components/ui/Tabs'
 import { listOperationProfileOptions } from '../../lib/api/operationProfiles'
-import { friendlyError } from '../../lib/errors'
+import { publicAssetUrl, type Organization, type Role } from '../../lib/api/organizations'
 import {
   createProduct,
   getProduct,
@@ -16,22 +21,16 @@ import {
   uploadProductImage,
   type ProductWithFilaments,
 } from '../../lib/api/products'
+import { friendlyError } from '../../lib/errors'
 import { useOrg } from '../../lib/org/OrgProvider'
 import { productSchema, type ProductInput } from '../../lib/validation/products'
+import { FilamentsCard } from './FilamentsCard'
+import { asNullableNumber, asNumber, emptyFilament, MOBILE_INPUT } from './formShared'
 import { ProductSimulator } from './ProductSimulator'
 
-/** See the comment on productSchema: numeric conversion happens here, not inside Zod. */
-const asNumber = (value: string) => (value === '' ? NaN : Number(value))
-const asNullableNumber = (value: string) => (value === '' ? null : Number(value))
+const FORM_ID = 'product-panel-data'
 
-const emptyFilament: ProductInput['filaments'][number] = {
-  color_hex: '#9AA3B5',
-  model_grams: 0,
-  support_grams: 0,
-  purge_grams: 0,
-  tower_grams: 0,
-  price_per_kg: null,
-}
+type Tab = 'data' | 'sim'
 
 export default function ProductFormPage() {
   const { id } = useParams<{ id: string }>()
@@ -49,28 +48,25 @@ export default function ProductFormPage() {
     queryFn: () => getProduct(id!),
     enabled: isEdit,
   })
+  usePageCrumb(existing?.name ?? (isEdit ? null : 'Novo produto'))
 
-  if (!org || !profileOptions) return null
-  if (isEdit && loadingExisting) return <p className="p-6 text-sm text-muted">Carregando…</p>
+  if (!org || !activeMembership || !profileOptions || (isEdit && loadingExisting)) {
+    return (
+      <PageBody>
+        <LoadingBlock />
+      </PageBody>
+    )
+  }
   if (isEdit && !existing) return null
 
   return (
-    <div className="grid gap-6 p-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:p-0 lg:pt-6">
-      <ProductForm
-        key={existing?.id ?? 'new'}
-        orgId={org.id}
-        profileOptions={profileOptions}
-        existing={existing}
-      />
-      {existing ? (
-        <aside className="lg:sticky lg:top-6">
-          <p className="mb-3 px-1 text-xs font-semibold uppercase tracking-wide text-muted">
-            Simulador
-          </p>
-          <ProductSimulator product={existing} role={activeMembership.role} organization={org} />
-        </aside>
-      ) : null}
-    </div>
+    <ProductForm
+      key={existing?.id ?? 'new'}
+      org={org}
+      role={activeMembership.role}
+      profileOptions={profileOptions}
+      existing={existing}
+    />
   )
 }
 
@@ -114,19 +110,77 @@ function toFormValues(
   }
 }
 
+function ImageDrop({
+  existing,
+  uploading,
+  onFile,
+}: {
+  existing?: ProductWithFilaments
+  uploading: boolean
+  onFile: (file: File | null) => void
+}) {
+  const box =
+    'flex h-[120px] w-full flex-col items-center justify-center gap-1.5 overflow-hidden rounded-xl border-[1.5px] border-dashed border-dash bg-subtle text-xs text-muted lg:h-[136px] lg:w-[136px]'
+  if (!existing) {
+    return (
+      <div className={`${box} px-3 text-center`}>
+        <Icon name="image" size={22} />
+        Salve o produto para enviar uma imagem
+      </div>
+    )
+  }
+  function onDrop(event: DragEvent<HTMLLabelElement>) {
+    event.preventDefault()
+    onFile(event.dataTransfer.files[0] ?? null)
+  }
+  return (
+    <label
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={onDrop}
+      className={`${box} relative cursor-pointer text-[15px] transition-colors hover:border-mint-dark has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-mint-dark lg:text-xs`}
+    >
+      {existing.image_path ? (
+        <img
+          src={publicAssetUrl(existing.image_path)}
+          alt=""
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+      ) : null}
+      <span
+        className={`relative z-10 flex flex-col items-center gap-1.5 ${existing.image_path ? 'rounded-lg bg-white/90 px-2 py-1 text-ink' : ''}`}
+      >
+        <Icon name="image" size={22} />
+        {uploading ? 'Enviando…' : existing.image_path ? 'Trocar imagem' : 'Enviar imagem'}
+      </span>
+      <input
+        type="file"
+        accept="image/*"
+        disabled={uploading}
+        className="sr-only"
+        aria-label="Foto do produto"
+        onChange={(e) => onFile(e.target.files?.[0] ?? null)}
+      />
+    </label>
+  )
+}
+
 function ProductForm({
-  orgId,
+  org,
+  role,
   profileOptions,
   existing,
 }: {
-  orgId: string
+  org: Organization
+  role: Role
   profileOptions: { id: string; name: string }[]
   existing?: ProductWithFilaments
 }) {
+  const orgId = org.id
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [error, setError] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
+  const [tab, setTab] = useState<Tab>(existing ? 'sim' : 'data')
   const {
     register,
     control,
@@ -136,7 +190,6 @@ function ProductForm({
     resolver: zodResolver(productSchema),
     defaultValues: toFormValues(existing, profileOptions[0]?.id ?? ''),
   })
-  const { fields, append, remove } = useFieldArray({ control, name: 'filaments' })
 
   async function onSubmit(values: ProductInput) {
     setError(null)
@@ -164,6 +217,7 @@ function ProductForm({
       const path = await uploadProductImage(orgId, existing.id, file)
       await updateProductImagePath(existing.id, path)
       await queryClient.invalidateQueries({ queryKey: ['product', existing.id] })
+      await queryClient.invalidateQueries({ queryKey: ['products', orgId] })
     } catch (err) {
       setError(friendlyError(err, 'Não foi possível enviar a foto.'))
     } finally {
@@ -171,254 +225,189 @@ function ProductForm({
     }
   }
 
+  const cancel = () => void navigate('/products')
+  const saveLabel = isSubmitting ? 'Salvando…' : 'Salvar produto'
+
   return (
-    <div className="mx-auto max-w-3xl p-6">
-      <h1 className="mb-6 font-display text-2xl font-bold text-ink">
-        {existing ? 'Editar produto' : 'Novo produto'}
-      </h1>
-      <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate className="space-y-5">
-        <section className="rounded-2xl border border-line bg-card p-5">
-          <div className="flex items-center gap-4">
-            {existing ? (
-              existing.image_path ? (
-                <img
-                  src={publicAssetUrl(existing.image_path)}
-                  alt=""
-                  className="h-16 w-16 rounded-lg border border-line object-contain"
-                />
-              ) : (
-                <div className="flex h-16 w-16 items-center justify-center rounded-lg border border-dashed border-line text-xs text-muted">
-                  sem foto
-                </div>
-              )
-            ) : null}
-            <div className="flex-1">
+    <PageBody width="max-w-[1320px]">
+      <PageHeader
+        title={existing?.name ?? 'Novo produto'}
+        actions={
+          <div className="hidden items-center gap-2 lg:flex">
+            <Button variant="secondary" onClick={cancel}>
+              Cancelar
+            </Button>
+            <Button type="submit" form={FORM_ID} disabled={isSubmitting}>
+              {saveLabel}
+            </Button>
+          </div>
+        }
+      />
+
+      <div className="mb-4 lg:hidden">
+        <Tabs
+          label="Seções do produto"
+          idPrefix="product"
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { value: 'data', label: 'Dados do produto' },
+            { value: 'sim', label: 'Simulador' },
+          ]}
+        />
+      </div>
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <form
+          id={FORM_ID}
+          role="tabpanel"
+          aria-labelledby="product-tab-data"
+          onSubmit={(e) => void handleSubmit(onSubmit, () => setTab('data'))(e)}
+          noValidate
+          className={`flex-col gap-4 lg:flex ${tab === 'data' ? 'flex' : 'hidden'}`}
+        >
+          <Card className="flex flex-col gap-5 p-4 lg:flex-row lg:p-[22px]">
+            <ImageDrop
+              existing={existing}
+              uploading={uploading}
+              onFile={(f) => void handleImageChange(f)}
+            />
+            <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
               <TextField
                 label="Nome do produto"
+                wrapperClassName="lg:col-span-2"
+                className={MOBILE_INPUT}
+                autoComplete="off"
                 error={errors.name?.message}
                 {...register('name')}
               />
-            </div>
-          </div>
-          {existing ? (
-            <label className="mt-3 flex flex-col gap-1 text-sm font-medium text-muted">
-              Foto do produto
-              <input
-                type="file"
-                accept="image/*"
-                disabled={uploading}
-                onChange={(e) => void handleImageChange(e.target.files?.[0] ?? null)}
-              />
-            </label>
-          ) : (
-            <p className="mt-3 text-xs text-muted">Salve o produto para poder enviar uma foto.</p>
-          )}
-          <label className="mt-4 flex max-w-sm flex-col gap-1 text-sm font-medium text-muted">
-            Modelo de operação
-            <select
-              className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink"
-              {...register('operation_profile_id')}
-            >
-              {profileOptions.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.name}
-                </option>
-              ))}
-            </select>
-            <span className="text-xs text-muted">
-              Custos, lucro e impostos usados neste produto.
-            </span>
-            {errors.operation_profile_id ? (
-              <span className="text-xs text-bad">{errors.operation_profile_id.message}</span>
-            ) : null}
-          </label>
-        </section>
-
-        <section className="rounded-2xl border border-line bg-card p-5">
-          <h2 className="mb-1 text-sm font-semibold text-ink">
-            Filamento por cor (gramas do fatiador)
-          </h2>
-          <p className="mb-3 text-xs text-muted">
-            Copie a linha de gramas de cada filamento em &quot;Resultado do fatiamento&quot;. Purga
-            e Torre são desperdício de troca de cor e não dividem entre as peças da mesma mesa.
-          </p>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-xs text-muted">
-                  <th scope="col" className="pb-2"></th>
-                  <th scope="col" className="pb-2">
-                    Peça (g)
-                  </th>
-                  <th scope="col" className="pb-2">
-                    Suporte (g)
-                  </th>
-                  <th scope="col" className="pb-2">
-                    Purga (g)
-                  </th>
-                  <th scope="col" className="pb-2">
-                    Torre (g)
-                  </th>
-                  <th scope="col" className="pb-2">
-                    R$/kg
-                  </th>
-                  <th scope="col" className="pb-2"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {fields.map((field, index) => (
-                  <tr key={field.id} className="border-t border-line/60">
-                    <td className="py-1 pr-2">
-                      <input
-                        type="color"
-                        aria-label={`Cor do filamento ${index + 1}`}
-                        {...register(`filaments.${index}.color_hex`)}
-                      />
-                    </td>
-                    <td className="py-1 pr-2">
-                      <input
-                        className="w-20 rounded-lg border border-line px-2 py-1 text-right"
-                        type="number"
-                        step="0.01"
-                        {...register(`filaments.${index}.model_grams`, { setValueAs: asNumber })}
-                      />
-                    </td>
-                    <td className="py-1 pr-2">
-                      <input
-                        className="w-20 rounded-lg border border-line px-2 py-1 text-right"
-                        type="number"
-                        step="0.01"
-                        {...register(`filaments.${index}.support_grams`, { setValueAs: asNumber })}
-                      />
-                    </td>
-                    <td className="py-1 pr-2">
-                      <input
-                        className="w-20 rounded-lg border border-line bg-warn/10 px-2 py-1 text-right"
-                        type="number"
-                        step="0.01"
-                        {...register(`filaments.${index}.purge_grams`, { setValueAs: asNumber })}
-                      />
-                    </td>
-                    <td className="py-1 pr-2">
-                      <input
-                        className="w-20 rounded-lg border border-line bg-warn/10 px-2 py-1 text-right"
-                        type="number"
-                        step="0.01"
-                        {...register(`filaments.${index}.tower_grams`, { setValueAs: asNumber })}
-                      />
-                    </td>
-                    <td className="py-1 pr-2">
-                      <input
-                        className="w-24 rounded-lg border border-line px-2 py-1 text-right"
-                        type="number"
-                        step="0.01"
-                        placeholder="padrão"
-                        {...register(`filaments.${index}.price_per_kg`, {
-                          setValueAs: asNullableNumber,
-                        })}
-                      />
-                    </td>
-                    <td className="py-1">
-                      <button
-                        type="button"
-                        className="text-muted hover:text-bad"
-                        onClick={() => remove(index)}
-                        aria-label="Remover filamento"
-                      >
-                        ✕
-                      </button>
-                    </td>
-                  </tr>
+              <SelectField
+                label="Modelo de operação"
+                className={MOBILE_INPUT}
+                hint="Custos, lucro e impostos usados neste produto."
+                error={errors.operation_profile_id?.message}
+                {...register('operation_profile_id')}
+              >
+                {profileOptions.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.name}
+                  </option>
                 ))}
-              </tbody>
-            </table>
-          </div>
-          {errors.filaments?.message ? (
-            <p className="mt-2 text-xs text-bad">{errors.filaments.message}</p>
+              </SelectField>
+              <TextField
+                label="Embalagem (R$)"
+                type="number"
+                step="0.01"
+                inputMode="decimal"
+                className={MOBILE_INPUT}
+                error={errors.packaging_cost?.message}
+                {...register('packaging_cost', { setValueAs: asNumber })}
+              />
+            </div>
+          </Card>
+
+          <Card className="p-4 lg:p-[22px]">
+            <CardHeader
+              title="Fatiamento"
+              subtitle="Copie os valores do fatiador (Bambu Studio / Orca) para uma mesa."
+            />
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">
+              <TextField
+                label="Unidades neste fatiamento"
+                type="number"
+                step="1"
+                inputMode="numeric"
+                className={MOBILE_INPUT}
+                error={errors.units_in_slice?.message}
+                {...register('units_in_slice', { setValueAs: asNumber })}
+              />
+              <TextField
+                label="Máximo por mesa"
+                type="number"
+                step="1"
+                inputMode="numeric"
+                className={MOBILE_INPUT}
+                hint="Vazio = unidades no fatiamento"
+                error={errors.max_per_plate?.message}
+                {...register('max_per_plate', { setValueAs: asNullableNumber })}
+              />
+              <TextField
+                label="Tempo total"
+                placeholder="ex.: 4h53m"
+                autoComplete="off"
+                className={MOBILE_INPUT}
+                error={errors.slice_time_raw?.message}
+                {...register('slice_time_raw')}
+              />
+              <TextField
+                label="Tempo de preparação"
+                placeholder="ex.: 7m16s"
+                autoComplete="off"
+                className={MOBILE_INPUT}
+                hint="Aceita somas: 6m16s + 15m37s"
+                error={errors.prep_time_raw?.message}
+                {...register('prep_time_raw')}
+              />
+              <TextField
+                label="Trocas de filamento"
+                type="number"
+                step="1"
+                inputMode="numeric"
+                className={MOBILE_INPUT}
+                error={errors.color_changes?.message}
+                {...register('color_changes', { setValueAs: asNumber })}
+              />
+              <TextField
+                label="Pós-processamento (min)"
+                type="number"
+                step="0.1"
+                inputMode="decimal"
+                className={MOBILE_INPUT}
+                error={errors.post_processing_min?.message}
+                {...register('post_processing_min', { setValueAs: asNumber })}
+              />
+            </div>
+          </Card>
+
+          <FilamentsCard control={control} register={register} errors={errors} />
+
+          {error ? (
+            <p role="alert" className="text-sm text-bad">
+              {error}
+            </p>
           ) : null}
-          <p className="mt-1 text-xs text-muted">
-            R$/kg vazio usa o preço padrão do modelo de operação.
-          </p>
-          <Button
-            type="button"
-            variant="ghost"
-            className="mt-2"
-            onClick={() => append(emptyFilament)}
-          >
-            + Filamento
-          </Button>
-        </section>
+        </form>
 
-        <section className="rounded-2xl border border-line bg-card p-5">
-          <h2 className="mb-3 text-sm font-semibold text-ink">Tempo e trocas</h2>
-          <div className="grid grid-cols-2 gap-3">
-            <TextField
-              label="Tempo total"
-              placeholder="ex.: 4h53m"
-              error={errors.slice_time_raw?.message}
-              {...register('slice_time_raw')}
-            />
-            <TextField
-              label="Tempo de preparação"
-              placeholder="ex.: 7m16s ou 6m16s + 15m37s"
-              error={errors.prep_time_raw?.message}
-              {...register('prep_time_raw')}
-            />
-            <TextField
-              label="Trocas de filamento"
-              type="number"
-              step="1"
-              error={errors.color_changes?.message}
-              {...register('color_changes', { setValueAs: asNumber })}
-            />
-            <TextField
-              label="Unidades neste fatiamento"
-              type="number"
-              step="1"
-              error={errors.units_in_slice?.message}
-              {...register('units_in_slice', { setValueAs: asNumber })}
-            />
-          </div>
-        </section>
+        <aside
+          id="product-panel-sim"
+          aria-label="Simulador de preço"
+          className={`lg:block ${tab === 'sim' ? 'block' : 'hidden'}`}
+        >
+          {existing ? (
+            <ProductSimulator product={existing} role={role} organization={org} />
+          ) : (
+            <Card className="p-5 text-sm text-muted">
+              Salve o produto para ver o simulador de preço.
+            </Card>
+          )}
+        </aside>
+      </div>
 
-        <section className="rounded-2xl border border-line bg-card p-5">
-          <h2 className="mb-3 text-sm font-semibold text-ink">Produção em lote e acabamento</h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <TextField
-              label="Máximo por mesa"
-              type="number"
-              step="1"
-              placeholder="vazio = unidades no fatiamento"
-              error={errors.max_per_plate?.message}
-              {...register('max_per_plate', { setValueAs: asNullableNumber })}
-            />
-            <TextField
-              label="Pós-processamento (min)"
-              type="number"
-              step="0.1"
-              error={errors.post_processing_min?.message}
-              {...register('post_processing_min', { setValueAs: asNumber })}
-            />
-            <TextField
-              label="Embalagem (R$)"
-              type="number"
-              step="0.01"
-              error={errors.packaging_cost?.message}
-              {...register('packaging_cost', { setValueAs: asNumber })}
-            />
-          </div>
-        </section>
-
-        {error ? <p className="text-sm text-bad">{error}</p> : null}
-        <div className="flex gap-3">
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Salvando…' : 'Salvar produto'}
-          </Button>
-          <Button type="button" variant="ghost" onClick={() => void navigate('/products')}>
-            Cancelar
-          </Button>
-        </div>
-      </form>
-    </div>
+      <div className="h-20 lg:hidden" />
+      <div className="fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-20 flex gap-2 border-t border-line-soft bg-white px-4 py-3 lg:hidden">
+        <Button variant="secondary" size="lg" className="flex-1" onClick={cancel}>
+          Cancelar
+        </Button>
+        <Button
+          type="submit"
+          form={FORM_ID}
+          size="lg"
+          className="flex-[1.4]"
+          disabled={isSubmitting}
+        >
+          {saveLabel}
+        </Button>
+      </div>
+    </PageBody>
   )
 }
