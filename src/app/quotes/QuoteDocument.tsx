@@ -3,14 +3,12 @@ import {
   Document,
   Image,
   Page,
-  PDFViewer,
   Path,
   Rect,
   StyleSheet,
   Svg,
   Text,
   View,
-  pdf,
 } from '@react-pdf/renderer'
 import { publicAssetUrl, type Organization } from '../../lib/api/organizations'
 import type { Product } from '../../lib/api/products'
@@ -513,43 +511,9 @@ export function QuoteDocument({
   )
 }
 
-type QuoteDocumentData = {
+export type QuoteDocumentData = {
   org: Organization
   quote: Quote
   items: QuoteItemLine[]
   products: Product[]
-}
-
-/** Live, on-screen preview — the actual PDF rendered in an iframe (react-pdf's own viewer), so
- * what the user sees here is pixel-for-pixel what "Baixar PDF" produces. Never a second,
- * hand-maintained HTML rendition of the same document (same lesson as the pricing engine). */
-export function QuoteDocumentPreview(props: QuoteDocumentData) {
-  return (
-    <PDFViewer width="100%" height="100%" showToolbar={false} style={{ border: 'none' }}>
-      <QuoteDocument {...props} />
-    </PDFViewer>
-  )
-}
-
-function filenameSlug(value: string): string {
-  return (
-    value
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
-      .replace(/[^\w]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'cliente'
-  )
-}
-
-/** Generates the PDF client-side and triggers a browser download — no print dialog, no server. */
-export async function downloadQuotePdf(data: QuoteDocumentData): Promise<void> {
-  const blob = await pdf(<QuoteDocument {...data} />).toBlob()
-  const url = URL.createObjectURL(blob)
-  const docLabel = data.quote.doc_type === 'order' ? 'Pedido' : 'Orcamento'
-  const filename = `${docLabel}-${quoteNumber(data.quote)}-${filenameSlug(data.quote.client_name_snapshot)}.pdf`
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

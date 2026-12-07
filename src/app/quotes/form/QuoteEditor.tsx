@@ -10,7 +10,6 @@ import { canSeeCosts } from '../../../components/layout/nav'
 import { QuickBadge, StatusBadge } from '../../../components/ui/Badge'
 import { PageBody } from '../../../components/ui/PageHeader'
 import { Segmented } from '../../../components/ui/Segmented'
-import { Sheet } from '../../../components/ui/Sheet'
 import { tiers } from '../../../lib/calc/tiers'
 import { createCustomer, type Customer } from '../../../lib/api/customers'
 import type { Organization } from '../../../lib/api/organizations'
@@ -38,13 +37,16 @@ import {
   quoteFormSchema,
   type QuoteFormInput,
 } from '../../../lib/validation/quotes'
-import { downloadQuotePdf, QuoteDocumentPreview } from '../QuoteDocument'
+import type { QuoteDocumentData } from '../QuoteDocument'
+import { downloadQuotePdf, quotePdfFilename, savePdf } from '../quotePdf'
+import { QuotePreviewSheet } from '../preview/QuotePreviewSheet'
 import { ConditionsCard } from './ConditionsCard'
 import { ItemsCard } from './ItemsCard'
 import { ModelingCard } from './ModelingCard'
 import { StatusStepper } from './StatusStepper'
 import { SummaryAside, type CostSummary } from './SummaryAside'
 import { useItemTiming } from './useItemTiming'
+import { previewQuote, quoteHeaderPatch } from './quotePatch'
 
 const DOC_TYPE_OPTIONS = [
   { value: 'quote', label: 'Orçamento' },
@@ -108,14 +110,17 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
   const [converting, setConverting] = useState(false)
   const [sending, setSending] = useState(false)
   const [downloading, setDownloading] = useState(false)
-  const [previewOpen, setPreviewOpen] = useState(false)
+  const [preview, setPreview] = useState<{
+    data: QuoteDocumentData
+    values: QuoteFormInput
+  } | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
   const form = useForm<QuoteFormInput>({
     resolver: zodResolver(quoteFormSchema),
     defaultValues: toFormValues(quote),
   })
-  const { handleSubmit, watch, setValue, formState } = form
+  const { handleSubmit, watch, setValue, formState, trigger, getValues, reset } = form
   const docType = watch('doc_type')
   const modeling = {
     on: watch('modeling_on'),
@@ -228,7 +233,8 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
     }
   }
 
-  async function onSubmit(values: QuoteFormInput) {
+  /** Salva o cabeçalho; devolve se deu certo (a pré-visualização baixa o PDF só depois). */
+  async function onSubmit(values: QuoteFormInput): Promise<boolean> {
     setError(null)
     setSaved(false)
     setCustomerError(null)
@@ -239,7 +245,7 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
         const parsed = newCustomerNameSchema.safeParse(newCustomerName)
         if (!parsed.success) {
           setCustomerError(parsed.error.issues[0].message)
-          return
+          return false
         }
         const created = await createCustomer(org.id, {
           name: parsed.data,
@@ -253,34 +259,70 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
         const found = customers.find((c) => c.id === customerChoice)
         if (!found) {
           setCustomerError('Selecione um cliente.')
-          return
+          return false
         }
         customerId = found.id
         clientName = found.name
       }
-      const hasDiscount = values.discount_kind != null && values.discount_value != null
-      // O nome do vendedor é histórico: só é regravado quando o vendedor muda.
-      const sellerChanged = values.seller_id !== quote.seller_id
-      await updateQuote(quote.id, {
-        ...values,
-        commission_rate: values.seller_id ? values.commission_rate : null,
-        ...(sellerChanged
-          ? {
-              seller_name_snapshot: values.seller_id
-                ? (sellers.find((s) => s.id === values.seller_id)?.name ?? null)
-                : null,
-            }
-          : {}),
-        discount_kind: hasDiscount ? values.discount_kind : null,
-        discount_value: hasDiscount ? values.discount_value : null,
-        customer_id: customerId,
-        client_name_snapshot: clientName,
-      })
+      await updateQuote(
+        quote.id,
+        quoteHeaderPatch(quote, values, sellers, {
+          customer_id: customerId,
+          client_name_snapshot: clientName,
+        }),
+      )
+      // Os valores salvos viram a nova base: o formulário deixa de estar "alterado".
+      reset(values)
       await refreshQuote()
       setSaved(true)
+      return true
     } catch (err) {
       setError(friendlyError(err, 'Não foi possível salvar.'))
+      return false
     }
+  }
+
+  /** Cliente que o documento mostraria agora (escolhido na tela, mesmo sem salvar). */
+  function currentCustomer() {
+    if (customerChoice === 'new') {
+      const name = newCustomerName.trim()
+      return { customer_id: null, client_name_snapshot: name || quote.client_name_snapshot }
+    }
+    const found = customers.find((c) => c.id === customerChoice)
+    return {
+      customer_id: found?.id ?? quote.customer_id,
+      client_name_snapshot: found?.name ?? quote.client_name_snapshot,
+    }
+  }
+
+  const customerChanged = customerChoice !== (quote.customer_id ?? 'new')
+  // doc_type compara com o salvo: "Converter em pedido" grava direto no banco, sem o Salvar.
+  const unsaved =
+    Object.keys(formState.dirtyFields).some((field) => field !== 'doc_type') ||
+    docType !== quote.doc_type ||
+    customerChanged
+
+  /** Abre a pré-visualização com o que está na tela. Campo inválido: mostra o erro, não abre. */
+  async function openPreview() {
+    setError(null)
+    if (!(await trigger())) return
+    const values = quoteFormSchema.parse(getValues())
+    setPreview({
+      values,
+      data: {
+        ...pdfData,
+        quote: previewQuote(quote, values, sellers, currentCustomer()),
+      },
+    })
+  }
+
+  async function downloadFromPreview(blob: Blob) {
+    if (!preview) return
+    if (unsaved && !(await onSubmit(preview.values))) {
+      setPreview(null)
+      return
+    }
+    savePdf(blob, quotePdfFilename(preview.data.quote))
   }
 
   async function handleDelete() {
@@ -373,8 +415,9 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
           tone="light"
         />
         <div className="hidden items-center gap-2 lg:flex">
-          <Button variant="secondary" onClick={() => setPreviewOpen(true)}>
-            Pré-visualizar PDF
+          <Button variant="secondary" onClick={() => void openPreview()}>
+            <Icon name="eye" size={16} />
+            Pré-visualizar
           </Button>
           <Button variant="secondary" disabled={downloading} onClick={() => void handleDownload()}>
             <Icon name="download" size={16} />
@@ -388,7 +431,7 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
           variant="secondary"
           size="sm"
           className="!h-11 lg:hidden"
-          onClick={() => setPreviewOpen(true)}
+          onClick={() => void openPreview()}
         >
           Pré-visualizar
         </Button>
@@ -534,19 +577,15 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
         </div>
       </div>
 
-      <Sheet
-        open={previewOpen}
-        onClose={() => setPreviewOpen(false)}
-        title={`Pré-visualização — ${title}`}
-        placement="center"
-        wide
-      >
-        {previewOpen ? (
-          <div className="h-[70vh] overflow-hidden rounded-xl border border-line-soft">
-            <QuoteDocumentPreview {...pdfData} />
-          </div>
-        ) : null}
-      </Sheet>
+      {preview ? (
+        <QuotePreviewSheet
+          title={`Pré-visualização — ${title}`}
+          data={preview.data}
+          unsaved={unsaved}
+          onDownload={downloadFromPreview}
+          onClose={() => setPreview(null)}
+        />
+      ) : null}
     </PageBody>
   )
 }
