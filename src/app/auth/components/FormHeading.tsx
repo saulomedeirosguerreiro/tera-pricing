@@ -13,11 +13,13 @@ export function FormHeading({ title, description, eyebrow, center }: FormHeading
   return (
     <div className={center ? 'text-center' : undefined}>
       {eyebrow ? (
-        <span className="mb-3.5 inline-flex rounded-full bg-mint-soft px-2.5 py-1 text-xs font-semibold text-link-hover">
+        <span className="mb-3.5 inline-flex rounded-full short:mb-2.5 bg-mint-soft px-2.5 py-1 text-xs font-semibold text-link-hover">
           {eyebrow}
         </span>
       ) : null}
-      <h1 className="font-display text-[28px] font-bold tracking-tight lg:text-[28px]">{title}</h1>
+      <h1 className="font-display text-[28px] font-bold tracking-tight short:lg:text-[24px]">
+        {title}
+      </h1>
       {description ? (
         <p className="mt-1.5 text-[15px] leading-normal text-muted lg:text-sm">{description}</p>
       ) : null}

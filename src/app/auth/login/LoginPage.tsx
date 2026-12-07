@@ -54,7 +54,7 @@ export default function LoginPage() {
       <form
         onSubmit={(e) => void handleSubmit(onSubmit)(e)}
         noValidate
-        className="flex flex-1 flex-col gap-4 lg:flex-none lg:gap-[18px]"
+        className="flex flex-1 flex-col gap-4 lg:flex-none lg:gap-[18px] short:lg:gap-3.5"
       >
         <FormHeading
           eyebrow="Bem-vindo de volta"

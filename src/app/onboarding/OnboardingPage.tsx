@@ -88,7 +88,7 @@ export default function OnboardingPage() {
       above={<Stepper current={created ? 3 : 2} />}
     >
       {created ? (
-        <div className="flex flex-1 flex-col gap-4 lg:gap-[18px]">
+        <div className="flex flex-1 flex-col gap-4 lg:gap-[18px] short:lg:gap-3.5">
           <StatusBadgeIcon solid>
             <Icon name="check" size={26} strokeWidth={2.4} />
           </StatusBadgeIcon>

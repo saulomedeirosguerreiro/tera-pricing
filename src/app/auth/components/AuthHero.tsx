@@ -8,7 +8,7 @@ type AuthHeroProps = { title: string; subtitle: string }
 /** Painel de marca do desktop: ilustração, logo, texto da tela e chips de valor. */
 export function AuthHero({ title, subtitle }: AuthHeroProps) {
   return (
-    <section className="relative flex h-full min-h-[868px] flex-col justify-between overflow-hidden rounded-[28px] bg-ink p-9 text-white">
+    <section className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-[28px] bg-ink p-9 text-white xl:p-10 short:p-7 tiny:rounded-[22px] tiny:p-5">
       <img
         src={hero}
         alt=""
@@ -21,22 +21,24 @@ export function AuthHero({ title, subtitle }: AuthHeroProps) {
       />
       <div className="relative flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <TeraLogo size={44} />
+          <TeraLogo size={40} />
           <span aria-hidden="true" className="font-display text-[28px] font-bold tracking-tight">
             tera
           </span>
         </div>
-        <span className="rounded-full border border-white/20 bg-ink/55 px-3 py-[7px] text-xs font-semibold text-[#e6ebf5] backdrop-blur-[10px]">
+        <span className="hidden rounded-full border border-white/20 bg-ink/55 xl:inline-flex px-3 py-[7px] text-xs font-semibold text-[#e6ebf5] backdrop-blur-[10px]">
           Precificação para impressão 3D
         </span>
       </div>
-      <div className="relative flex flex-col gap-4">
-        <div className="max-w-[520px] rounded-[22px] border border-white/15 bg-ink/60 p-7 shadow-[0_24px_48px_rgba(0,0,0,0.3)] backdrop-blur-[16px]">
-          <p className="mb-3 font-display text-4xl leading-[1.1] font-bold tracking-[-0.03em]">
+      <div className="relative flex flex-col gap-4 short:gap-2.5">
+        <div className="max-w-[520px] rounded-[22px] border border-white/15 bg-ink/60 p-7 shadow-[0_24px_48px_rgba(0,0,0,0.3)] backdrop-blur-[16px] short:p-5 tiny:rounded-2xl tiny:p-4">
+          <p className="mb-3 font-display text-[28px] leading-[1.1] font-bold tracking-[-0.03em] xl:text-4xl short:mb-2 short:text-[26px] tiny:text-[22px]">
             {title}
           </p>
-          <p className="text-base leading-relaxed text-[#d3daea]">{subtitle}</p>
-          <ul className="mt-[18px] flex flex-wrap gap-2">
+          <p className="text-[15px] leading-relaxed text-[#d3daea] xl:text-base tiny:hidden">
+            {subtitle}
+          </p>
+          <ul className="mt-[18px] flex flex-wrap gap-2 short:mt-3">
             {CHIPS.map((chip) => (
               <li
                 key={chip}

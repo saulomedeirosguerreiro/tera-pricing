@@ -62,7 +62,7 @@ export default function ResetPasswordPage() {
       footer="Precisa de ajuda? Fale com o administrador da sua empresa."
     >
       {sentTo ? (
-        <div className="flex flex-1 flex-col items-center gap-[18px] text-center">
+        <div className="flex flex-1 flex-col items-center gap-[18px] text-center short:lg:gap-3.5">
           <StatusBadgeIcon>
             <Icon name="mail" size={28} />
           </StatusBadgeIcon>
@@ -102,7 +102,7 @@ export default function ResetPasswordPage() {
         <form
           onSubmit={(e) => void handleSubmit(onSubmit)(e)}
           noValidate
-          className="flex flex-1 flex-col gap-4 lg:flex-none lg:gap-[18px]"
+          className="flex flex-1 flex-col gap-4 lg:flex-none lg:gap-[18px] short:lg:gap-3.5"
         >
           <span className="hidden size-[52px] items-center justify-center rounded-[14px] bg-mint-soft text-link lg:flex">
             <Icon name="key" size={24} />

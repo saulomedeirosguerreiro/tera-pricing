@@ -30,7 +30,7 @@ export const AuthField = forwardRef<HTMLInputElement, AuthFieldProps>(function A
       className={wrapperClassName}
     >
       <div
-        className={`flex h-12 items-center gap-2.5 rounded-xl border bg-white px-3.5 text-muted transition focus-within:border-mint-dark focus-within:ring-[3px] focus-within:ring-mint/35 ${
+        className={`flex h-12 items-center short:lg:h-11 gap-2.5 rounded-xl border bg-white px-3.5 text-muted transition focus-within:border-mint-dark focus-within:ring-[3px] focus-within:ring-mint/35 ${
           error ? 'border-bad' : 'border-line'
         }`}
       >

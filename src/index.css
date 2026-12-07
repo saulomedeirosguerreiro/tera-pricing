@@ -4,6 +4,10 @@
  * Tokens do redesign (artefato "Tera Pricing — Redesign UI"), em Tailwind v4 CSS-first.
  * Geram classes como bg-ink, text-mint, border-line-soft, shadow-auth etc.
  */
+/* Telas baixas (notebooks 13" com zoom): compactam o layout de acesso. */
+@custom-variant short (@media (max-height: 820px));
+@custom-variant tiny (@media (max-height: 680px));
+
 @theme {
   --color-ink: #0a1633;
   --color-ink-2: #22305a;

@@ -48,7 +48,7 @@ export default function UpdatePasswordPage() {
       footer="Precisa de ajuda? Fale com o administrador da sua empresa."
     >
       {done ? (
-        <div className="flex flex-1 flex-col items-center gap-[18px] text-center">
+        <div className="flex flex-1 flex-col items-center gap-[18px] text-center short:lg:gap-3.5">
           <StatusBadgeIcon solid>
             <Icon name="check" size={30} strokeWidth={2.4} />
           </StatusBadgeIcon>
@@ -69,7 +69,7 @@ export default function UpdatePasswordPage() {
         <form
           onSubmit={(e) => void handleSubmit(onSubmit)(e)}
           noValidate
-          className="flex flex-1 flex-col gap-4 lg:flex-none lg:gap-[18px]"
+          className="flex flex-1 flex-col gap-4 lg:flex-none lg:gap-[18px] short:lg:gap-3.5"
         >
           <FormHeading title="Defina a nova senha" description="Use pelo menos 6 caracteres." />
           <PasswordField

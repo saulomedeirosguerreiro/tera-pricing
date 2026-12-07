@@ -81,7 +81,7 @@ export default function SignupPage() {
       }
     >
       {confirmEmail ? (
-        <div className="flex flex-1 flex-col items-center gap-[18px] text-center">
+        <div className="flex flex-1 flex-col items-center gap-[18px] text-center short:lg:gap-3.5">
           <StatusBadgeIcon>
             <Icon name="mail" size={28} />
           </StatusBadgeIcon>
