@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { isValidDocument, onlyDigits } from '../br'
+import { COMMISSION_MAX, COMMISSION_MIN } from '../quotes/commission'
 
 const optionalText = z.string().trim().nullable()
 
@@ -22,6 +23,11 @@ export const sellerSchema = z.object({
     .transform((v) => (v == null ? null : onlyDigits(v))),
   pix_key: optionalText,
   user_id: z.string().nullable(),
+  /** % que entra ao escolher este vendedor num pedido (dá para mudar por pedido). */
+  default_commission_rate: z
+    .number({ error: `Informe de ${COMMISSION_MIN}% a ${COMMISSION_MAX}%.` })
+    .min(COMMISSION_MIN, `Mínimo ${COMMISSION_MIN}%.`)
+    .max(COMMISSION_MAX, `Máximo ${COMMISSION_MAX}%.`),
 })
 export type SellerFormValues = z.input<typeof sellerSchema>
 export type SellerInput = z.output<typeof sellerSchema>

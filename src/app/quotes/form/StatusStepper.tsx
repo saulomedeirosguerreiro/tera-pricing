@@ -11,6 +11,8 @@ import {
 
 type StatusStepperProps = {
   status: string
+  /** Só pedido pode ser cancelado. */
+  isOrder: boolean
   busy: boolean
   onChange: (next: QuoteStatus) => void
 }
@@ -18,6 +20,7 @@ type StatusStepperProps = {
 const OUTCOME_TEXT: Record<string, string> = {
   rejected: 'O cliente recusou este documento.',
   expired: 'A validade deste documento terminou sem resposta.',
+  cancelled: 'Este pedido foi cancelado.',
 }
 
 function stepClass(state: 'done' | 'current' | 'todo') {
@@ -27,7 +30,7 @@ function stepClass(state: 'done' | 'current' | 'todo') {
 }
 
 /** Rascunho → Enviado → Aceito, clicável; rejeitado/expirado são desfechos fora do fluxo. */
-export function StatusStepper({ status, busy, onChange }: StatusStepperProps) {
+export function StatusStepper({ status, isOrder, busy, onChange }: StatusStepperProps) {
   const current = isQuoteStatus(status) ? status : 'draft'
   const isOutcome = !QUOTE_STATUS_FLOW.includes(current)
   const currentIndex = QUOTE_STATUS_FLOW.indexOf(current)
@@ -87,9 +90,25 @@ export function StatusStepper({ status, busy, onChange }: StatusStepperProps) {
           >
             <StatusBadge status={current} />
             <span className="min-w-0 flex-1 text-[13px] text-label">{OUTCOME_TEXT[current]}</span>
-            <Button size="sm" variant="secondary" disabled={busy} onClick={() => onChange('sent')}>
-              Voltar para Enviado
-            </Button>
+            {current === 'cancelled' ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={busy}
+                onClick={() => onChange('accepted')}
+              >
+                Reabrir pedido
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={busy}
+                onClick={() => onChange('sent')}
+              >
+                Voltar para Enviado
+              </Button>
+            )}
           </div>
         ) : (
           <>
@@ -104,6 +123,23 @@ export function StatusStepper({ status, busy, onChange }: StatusStepperProps) {
             >
               Marcar como expirado
             </Button>
+            {isOrder ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={busy}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      'Cancelar este pedido? A comissão do vendedor, se ainda não foi paga, também é cancelada.',
+                    )
+                  )
+                    onChange('cancelled')
+                }}
+              >
+                Cancelar pedido
+              </Button>
+            ) : null}
           </>
         )}
       </div>

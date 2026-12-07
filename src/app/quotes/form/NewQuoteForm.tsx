@@ -53,7 +53,7 @@ export function NewQuoteForm({ orgId, customers, sellers, org, userId }: NewQuot
   const ownSeller = userId ? sellers.find((s) => s.user_id === userId) : undefined
   const [seller, setSeller] = useState<{ id: string | null; rate: number | null }>({
     id: ownSeller?.id ?? null,
-    rate: ownSeller ? org.default_commission_rate : null,
+    rate: ownSeller ? ownSeller.default_commission_rate : null,
   })
   const commissionError =
     seller.id &&

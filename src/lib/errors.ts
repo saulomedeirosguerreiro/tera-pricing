@@ -15,6 +15,7 @@ const KNOWN_PATTERNS: [RegExp, string][] = [
   [/not a member of this organization/i, 'Você não tem acesso a essa empresa.'],
   [/product not found/i, 'Esse produto não foi encontrado.'],
   [/quote not found/i, 'Esse orçamento não foi encontrado.'],
+  [/only owners and admins/i, 'Só proprietário ou admin pode registrar pagamento de comissão.'],
   [/row-level security/i, 'Você não tem permissão para fazer essa ação.'],
   [/failed to fetch|network/i, 'Falha de conexão. Verifique sua internet e tente de novo.'],
 ]

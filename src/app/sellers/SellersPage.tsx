@@ -104,6 +104,7 @@ export default function SellersPage() {
     seller: selected ?? undefined,
     members: membersQuery.data ?? [],
     takenUserIds,
+    defaultCommissionRate: org.default_commission_rate,
     quotes: selected ? (grouped.get(selected.id) ?? NO_QUOTES) : NO_QUOTES,
     totalOf: (quote: Quote) => totalOfQuote(quote, itemTotals, defaultRate),
     onCreated: async (created: Seller) => {

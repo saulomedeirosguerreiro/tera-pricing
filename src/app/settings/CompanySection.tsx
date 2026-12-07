@@ -91,12 +91,12 @@ export function CompanySection({
             })}
           />
           <TextField
-            label="Comissão padrão do vendedor (%)"
+            label="Comissão sugerida para novos vendedores (%)"
             type="number"
             step="0.5"
             min={5}
             max={10}
-            hint="Entre 5% e 10%. Vale para as próximas vendas com vendedor."
+            hint="Entre 5% e 10%. Cada vendedor tem a sua; esta vem preenchida ao cadastrar um novo."
             error={errors.default_commission_rate?.message}
             {...register('default_commission_rate', {
               setValueAs: (value: string) => (value === '' ? NaN : Number(value)),

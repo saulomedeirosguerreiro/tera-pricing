@@ -7,6 +7,8 @@ import { SelectField, TextField } from '../../components/TextField'
 import type { OrgMember } from '../../lib/api/members'
 import { createSeller, updateSeller, type Seller } from '../../lib/api/sellers'
 import { formatDocument, formatPhone } from '../../lib/br'
+import { COMMISSION_MAX, COMMISSION_MIN } from '../../lib/quotes/commission'
+import { asNumber } from '../quotes/form/shared'
 import { friendlyError } from '../../lib/errors'
 import { sellerSchema, type SellerFormValues, type SellerInput } from '../../lib/validation/sellers'
 
@@ -17,6 +19,8 @@ type SellerFormProps = {
   members: OrgMember[]
   /** user_ids já ligados a outro vendedor (não podem repetir). */
   takenUserIds: Set<string>
+  /** % sugerido para vendedor novo (padrão da empresa). */
+  defaultCommissionRate: number
   onCreated: (seller: Seller) => void | Promise<void>
   onChanged: () => void | Promise<void>
   onSaved?: () => void
@@ -31,6 +35,7 @@ export function SellerForm({
   seller,
   members,
   takenUserIds,
+  defaultCommissionRate,
   onCreated,
   onChanged,
   onSaved,
@@ -52,6 +57,7 @@ export function SellerForm({
       document: seller?.document ? formatDocument(seller.document) : null,
       pix_key: seller?.pix_key ?? null,
       user_id: seller?.user_id ?? null,
+      default_commission_rate: seller?.default_commission_rate ?? defaultCommissionRate,
     },
   })
 
@@ -124,6 +130,22 @@ export function SellerForm({
           className="text-base sm:text-sm"
           error={errors.pix_key?.message}
           {...register('pix_key', optional)}
+        />
+        <TextField
+          label="Comissão padrão (%)"
+          type="number"
+          inputMode="decimal"
+          step="0.5"
+          min={COMMISSION_MIN}
+          max={COMMISSION_MAX}
+          hint={
+            errors.default_commission_rate
+              ? undefined
+              : `De ${COMMISSION_MIN}% a ${COMMISSION_MAX}%. Vem preenchida nos pedidos deste vendedor.`
+          }
+          className="text-base sm:text-sm"
+          error={errors.default_commission_rate?.message}
+          {...register('default_commission_rate', { setValueAs: asNumber })}
         />
         <SelectField
           label="Membro da equipe (opcional)"

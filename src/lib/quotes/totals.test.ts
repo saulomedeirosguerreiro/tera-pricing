@@ -32,3 +32,15 @@ describe('quoteTotal', () => {
     expect(modelingTotal(noModeling, 80)).toBe(0)
   })
 })
+
+describe('mesmo total do banco', () => {
+  // Espelha supabase/tests/database/commission_control_test.sql (_quote_total).
+  it('modelagem por hora no valor padrão, menos 10%', () => {
+    const modeling = { on: true, mode: 'hours' as const, hours: 2, rate: null, fixed: 0 }
+    expect(quoteTotal([250], modeling, 80, { kind: 'percent', value: 10 })).toBe(369)
+  })
+  it('desconto em R$ limitado ao subtotal', () => {
+    const modeling = { on: true, mode: 'fixed' as const, hours: 0, rate: null, fixed: 90 }
+    expect(quoteTotal([250], modeling, 80, { kind: 'amount', value: 500 })).toBe(0)
+  })
+})

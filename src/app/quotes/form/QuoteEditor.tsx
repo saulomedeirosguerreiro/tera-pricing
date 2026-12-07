@@ -28,7 +28,9 @@ import { friendlyError } from '../../../lib/errors'
 import { daysLabel, money } from '../../../lib/format'
 import { useOrg } from '../../../lib/org/OrgProvider'
 import { docTypeLabel, type QuoteStatus } from '../../../lib/quotes/status'
+import { markCommissionsPaid, undoCommissionPayment } from '../../../lib/api/commissions'
 import { commissionAmount } from '../../../lib/quotes/commission'
+import { commissionStatusOf, paidCommissionAlert } from '../../../lib/quotes/commissionReport'
 import { discountLabel, documentDiscountAmount, toDiscount } from '../../../lib/quotes/discount'
 import { modelingTotal as calcModelingTotal } from '../../../lib/quotes/totals'
 import { buildWhatsappMessage, whatsappUrl } from '../../../lib/quotes/whatsapp'
@@ -40,6 +42,7 @@ import {
 import type { QuoteDocumentData } from '../QuoteDocument'
 import { downloadQuotePdf, quotePdfFilename, savePdf } from '../quotePdf'
 import { QuotePreviewSheet } from '../preview/QuotePreviewSheet'
+import { CommissionPanel } from './CommissionPanel'
 import { ConditionsCard } from './ConditionsCard'
 import { ItemsCard } from './ItemsCard'
 import { ModelingCard } from './ModelingCard'
@@ -107,6 +110,7 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
   const [newCustomerContact, setNewCustomerContact] = useState('')
   const [customerError, setCustomerError] = useState<string | null>(null)
   const [statusBusy, setStatusBusy] = useState(false)
+  const [paymentBusy, setPaymentBusy] = useState(false)
   const [converting, setConverting] = useState(false)
   const [sending, setSending] = useState(false)
   const [downloading, setDownloading] = useState(false)
@@ -175,14 +179,7 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
     ? (sellers.find((s) => s.id === sellerId)?.name ??
       (sellerId === quote.seller_id ? quote.seller_name_snapshot : null))
     : null
-  const sellerSummary =
-    sellerId && sellerName
-      ? {
-          name: sellerName,
-          rate: commissionRate,
-          amount: commissionAmount(total, commissionRate),
-        }
-      : null
+  const liveCommission = commissionAmount(total, commissionRate)
   const productionDays = timing.days + (modeling.on ? finite(modeling.days) : 0)
   const productionTime =
     itemList.length === 0 && !modeling.on ? '—' : daysLabel(productionDays, timing.hours)
@@ -204,6 +201,37 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
     await queryClient.invalidateQueries({ queryKey: ['quote-items', quote.id] })
     await queryClient.invalidateQueries({ queryKey: ['quote-item-costs', quote.id] })
     await queryClient.invalidateQueries({ queryKey: ['quote-item-totals', org.id] })
+  }
+
+  async function payCommission(paidOn: string) {
+    if (unsaved) {
+      setError('Salve as alterações antes de registrar o pagamento da comissão.')
+      return
+    }
+    setPaymentBusy(true)
+    setError(null)
+    try {
+      await markCommissionsPaid([quote.id], paidOn)
+      await refreshQuote()
+    } catch (err) {
+      setError(friendlyError(err, 'Não foi possível registrar o pagamento.'))
+    } finally {
+      setPaymentBusy(false)
+    }
+  }
+
+  async function undoPayment() {
+    if (!window.confirm('Desfazer o pagamento? A comissão volta a ficar a pagar.')) return
+    setPaymentBusy(true)
+    setError(null)
+    try {
+      await undoCommissionPayment(quote.id)
+      await refreshQuote()
+    } catch (err) {
+      setError(friendlyError(err, 'Não foi possível desfazer o pagamento.'))
+    } finally {
+      setPaymentBusy(false)
+    }
   }
 
   async function changeStatus(next: QuoteStatus) {
@@ -440,6 +468,7 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
       <div className="flex flex-col gap-4 sm:gap-5">
         <StatusStepper
           status={quote.status}
+          isOrder={quote.doc_type === 'order'}
           busy={statusBusy}
           onChange={(s) => void changeStatus(s)}
         />
@@ -524,7 +553,24 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
               },
             }}
             total={total}
-            seller={sellerSummary}
+            commission={
+              sellerId && sellerName ? (
+                <CommissionPanel
+                  sellerName={sellerName}
+                  rate={commissionRate}
+                  liveAmount={liveCommission}
+                  status={commissionStatusOf(quote)}
+                  storedAmount={quote.commission_amount}
+                  paidAt={quote.commission_paid_at}
+                  alert={paidCommissionAlert(quote, liveCommission)}
+                  isOrder={quote.doc_type === 'order'}
+                  canPay={showCosts}
+                  busy={paymentBusy}
+                  onPay={(paidOn) => void payCommission(paidOn)}
+                  onUndo={() => void undoPayment()}
+                />
+              ) : null
+            }
             productionTime={productionTime}
             plates={timing.plates}
             costs={costs}

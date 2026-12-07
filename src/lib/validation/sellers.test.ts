@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { sellerSchema } from './sellers'
 
-const base = { name: 'Ana', phone: null, email: null, document: null, pix_key: null, user_id: null }
+const base = {
+  name: 'Ana',
+  phone: null,
+  email: null,
+  document: null,
+  pix_key: null,
+  user_id: null,
+  default_commission_rate: 7,
+}
 
 describe('sellerSchema', () => {
   it('só o nome é obrigatório', () => {
@@ -26,5 +34,13 @@ describe('sellerSchema', () => {
     expect(sellerSchema.safeParse({ ...base, document: '11.222.333/0001-81' }).success).toBe(true)
     expect(sellerSchema.safeParse({ ...base, email: 'ana@' }).success).toBe(false)
     expect(sellerSchema.safeParse({ ...base, phone: '1234' }).success).toBe(false)
+  })
+
+  it('comissão padrão de 5% a 10%', () => {
+    expect(sellerSchema.safeParse({ ...base, default_commission_rate: 5 }).success).toBe(true)
+    expect(sellerSchema.safeParse({ ...base, default_commission_rate: 10 }).success).toBe(true)
+    expect(sellerSchema.safeParse({ ...base, default_commission_rate: 4.5 }).success).toBe(false)
+    expect(sellerSchema.safeParse({ ...base, default_commission_rate: 11 }).success).toBe(false)
+    expect(sellerSchema.safeParse({ ...base, default_commission_rate: NaN }).success).toBe(false)
   })
 })

@@ -48,11 +48,11 @@ export function budgetedTotal(docs: DocLike[], totals: Record<string, number>): 
   return docs.reduce((sum, doc) => sum + (totals[doc.id] ?? 0), 0)
 }
 
-const CONVERSION_DENOMINATOR = ['sent', 'accepted', 'rejected', 'expired']
+const CONVERSION_DENOMINATOR = ['sent', 'accepted', 'rejected', 'expired', 'cancelled']
 
 export type Conversion = { rate: number | null; accepted: number; decided: number }
 
-/** aceitos ÷ (enviados + aceitos + rejeitados + expirados); rascunhos ficam de fora. */
+/** aceitos ÷ (enviados + aceitos + rejeitados + expirados + cancelados); rascunhos ficam de fora. */
 export function conversion(docs: DocLike[]): Conversion {
   const decided = docs.filter((doc) => CONVERSION_DENOMINATOR.includes(doc.status)).length
   const accepted = docs.filter((doc) => doc.status === 'accepted').length

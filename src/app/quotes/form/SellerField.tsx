@@ -6,9 +6,9 @@ type SellerFieldProps = {
   sellers: Seller[]
   sellerId: string | null
   commissionRate: number | null
-  /** % que entra ao escolher um vendedor (organizations.default_commission_rate). */
+  /** % quando o vendedor não tem o seu (organizations.default_commission_rate). */
   defaultRate: number
-  /** Troca de vendedor: o % vai junto (padrão ao escolher, null ao remover). */
+  /** Troca de vendedor: o % vai junto (o padrão do vendedor ao escolher, null ao remover). */
   onChange: (sellerId: string | null, commissionRate: number | null) => void
   commissionError?: string
   className?: string
@@ -36,7 +36,9 @@ export function SellerField({
         onChange={(e) => {
           const next = e.target.value || null
           if (next === sellerId) return
-          onChange(next, next ? (commissionRate ?? defaultRate) : null)
+          // Cada vendedor tem o seu % padrão; trocar de vendedor traz o % dele.
+          const chosen = sellers.find((s) => s.id === next)
+          onChange(next, next ? (chosen?.default_commission_rate ?? defaultRate) : null)
         }}
         className={`max-sm:text-base ${sellerId ? '' : 'text-muted'}`}
         wrapperClassName={sellerId ? '' : 'sm:col-span-2'}

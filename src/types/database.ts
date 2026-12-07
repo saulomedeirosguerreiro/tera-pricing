@@ -217,14 +217,14 @@ isOneToOne: false
                   ]
                 },"quotes": {
                   Row: {
-                    "client_contact": string,"client_name_snapshot": string,"commission_rate": number | null,"created_at": string,"created_by": string | null,"customer_id": string | null,"delivery_days": number | null,"delivery_terms": string,"discount_kind": string | null,"discount_value": number | null,"doc_type": string,"has_artwork": boolean,"id": string,"is_quick": boolean,"modeling_days": number,"modeling_desc": string,"modeling_fixed": number,"modeling_hours": number,"modeling_mode": string,"modeling_on": boolean,"modeling_rate": number | null,"notes": string,"organization_id": string,"payment_methods": (string)[],"payment_terms": string,"seller_id": string | null,"seller_name_snapshot": string | null,"sequence_number": number | null,"sequence_year": number | null,"show_images": boolean,"status": string,"updated_at": string,"validity_days": number
+                    "client_contact": string,"client_name_snapshot": string,"commission_amount": number | null,"commission_base": number | null,"commission_paid_at": string | null,"commission_paid_by": string | null,"commission_rate": number | null,"commission_status": string | null,"created_at": string,"created_by": string | null,"customer_id": string | null,"delivery_days": number | null,"delivery_terms": string,"discount_kind": string | null,"discount_value": number | null,"doc_type": string,"has_artwork": boolean,"id": string,"is_quick": boolean,"modeling_days": number,"modeling_desc": string,"modeling_fixed": number,"modeling_hours": number,"modeling_mode": string,"modeling_on": boolean,"modeling_rate": number | null,"notes": string,"organization_id": string,"payment_methods": (string)[],"payment_terms": string,"seller_id": string | null,"seller_name_snapshot": string | null,"sequence_number": number | null,"sequence_year": number | null,"show_images": boolean,"sold_at": string | null,"status": string,"updated_at": string,"validity_days": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "client_contact"?: string,"client_name_snapshot": string,"commission_rate"?: number | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"delivery_days"?: number | null,"delivery_terms"?: string,"discount_kind"?: string | null,"discount_value"?: number | null,"doc_type"?: string,"has_artwork"?: boolean,"id"?: string,"is_quick"?: boolean,"modeling_days"?: number,"modeling_desc"?: string,"modeling_fixed"?: number,"modeling_hours"?: number,"modeling_mode"?: string,"modeling_on"?: boolean,"modeling_rate"?: number | null,"notes"?: string,"organization_id": string,"payment_methods"?: (string)[],"payment_terms"?: string,"seller_id"?: string | null,"seller_name_snapshot"?: string | null,"sequence_number"?: number | null,"sequence_year"?: number | null,"show_images"?: boolean,"status"?: string,"updated_at"?: string,"validity_days"?: number
+                    "client_contact"?: string,"client_name_snapshot": string,"commission_amount"?: number | null,"commission_base"?: number | null,"commission_paid_at"?: string | null,"commission_paid_by"?: string | null,"commission_rate"?: number | null,"commission_status"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"delivery_days"?: number | null,"delivery_terms"?: string,"discount_kind"?: string | null,"discount_value"?: number | null,"doc_type"?: string,"has_artwork"?: boolean,"id"?: string,"is_quick"?: boolean,"modeling_days"?: number,"modeling_desc"?: string,"modeling_fixed"?: number,"modeling_hours"?: number,"modeling_mode"?: string,"modeling_on"?: boolean,"modeling_rate"?: number | null,"notes"?: string,"organization_id": string,"payment_methods"?: (string)[],"payment_terms"?: string,"seller_id"?: string | null,"seller_name_snapshot"?: string | null,"sequence_number"?: number | null,"sequence_year"?: number | null,"show_images"?: boolean,"sold_at"?: string | null,"status"?: string,"updated_at"?: string,"validity_days"?: number
                   }
                   Update: {
-                    "client_contact"?: string,"client_name_snapshot"?: string,"commission_rate"?: number | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"delivery_days"?: number | null,"delivery_terms"?: string,"discount_kind"?: string | null,"discount_value"?: number | null,"doc_type"?: string,"has_artwork"?: boolean,"id"?: string,"is_quick"?: boolean,"modeling_days"?: number,"modeling_desc"?: string,"modeling_fixed"?: number,"modeling_hours"?: number,"modeling_mode"?: string,"modeling_on"?: boolean,"modeling_rate"?: number | null,"notes"?: string,"organization_id"?: string,"payment_methods"?: (string)[],"payment_terms"?: string,"seller_id"?: string | null,"seller_name_snapshot"?: string | null,"sequence_number"?: number | null,"sequence_year"?: number | null,"show_images"?: boolean,"status"?: string,"updated_at"?: string,"validity_days"?: number
+                    "client_contact"?: string,"client_name_snapshot"?: string,"commission_amount"?: number | null,"commission_base"?: number | null,"commission_paid_at"?: string | null,"commission_paid_by"?: string | null,"commission_rate"?: number | null,"commission_status"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"delivery_days"?: number | null,"delivery_terms"?: string,"discount_kind"?: string | null,"discount_value"?: number | null,"doc_type"?: string,"has_artwork"?: boolean,"id"?: string,"is_quick"?: boolean,"modeling_days"?: number,"modeling_desc"?: string,"modeling_fixed"?: number,"modeling_hours"?: number,"modeling_mode"?: string,"modeling_on"?: boolean,"modeling_rate"?: number | null,"notes"?: string,"organization_id"?: string,"payment_methods"?: (string)[],"payment_terms"?: string,"seller_id"?: string | null,"seller_name_snapshot"?: string | null,"sequence_number"?: number | null,"sequence_year"?: number | null,"show_images"?: boolean,"sold_at"?: string | null,"status"?: string,"updated_at"?: string,"validity_days"?: number
                   }
                   Relationships: [
                     {
@@ -249,14 +249,14 @@ isOneToOne: false
                   ]
                 },"sellers": {
                   Row: {
-                    "created_at": string,"document": string | null,"email": string | null,"id": string,"name": string,"organization_id": string,"phone": string | null,"pix_key": string | null,"updated_at": string,"user_id": string | null
+                    "created_at": string,"default_commission_rate": number,"document": string | null,"email": string | null,"id": string,"name": string,"organization_id": string,"phone": string | null,"pix_key": string | null,"updated_at": string,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"document"?: string | null,"email"?: string | null,"id"?: string,"name": string,"organization_id": string,"phone"?: string | null,"pix_key"?: string | null,"updated_at"?: string,"user_id"?: string | null
+                    "created_at"?: string,"default_commission_rate"?: number,"document"?: string | null,"email"?: string | null,"id"?: string,"name": string,"organization_id": string,"phone"?: string | null,"pix_key"?: string | null,"updated_at"?: string,"user_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"document"?: string | null,"email"?: string | null,"id"?: string,"name"?: string,"organization_id"?: string,"phone"?: string | null,"pix_key"?: string | null,"updated_at"?: string,"user_id"?: string | null
+                    "created_at"?: string,"default_commission_rate"?: number,"document"?: string | null,"email"?: string | null,"id"?: string,"name"?: string,"organization_id"?: string,"phone"?: string | null,"pix_key"?: string | null,"updated_at"?: string,"user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -324,6 +324,12 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"_is_org_manager":
+{ Args: { "p_org_id": string }; Returns: boolean
+                           },
+"_quote_total":
+{ Args: { "p_discount_kind": string,"p_discount_value": number,"p_modeling_fixed": number,"p_modeling_hours": number,"p_modeling_mode": string,"p_modeling_on": boolean,"p_modeling_rate": number,"p_org_id": string,"p_quote_id": string }; Returns: number
+                           },
 "accept_invitation":
 { Args: { "p_token": string }; Returns: {
               "granted_role": string,"org_id": string
@@ -354,6 +360,9 @@ isOneToOne: false
               "created_at": string,"email": string,"member_user_id": string,"membership_id": string,"role": string
             }[]
                            },
+"mark_commissions_paid":
+{ Args: { "p_paid_on": string,"p_quote_ids": (string)[] }; Returns: number
+                           },
 "next_quote_number":
 { Args: { "p_org_id": string,"p_year": number }; Returns: number
                            },
@@ -365,6 +374,9 @@ isOneToOne: false
                            },
 "set_quote_item_total":
 { Args: { "p_custom_total": number,"p_item_id": string }; Returns: undefined
+                           },
+"undo_commission_payment":
+{ Args: { "p_quote_id": string }; Returns: undefined
                            }
           }
           Enums: {

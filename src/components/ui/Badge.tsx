@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { quoteStatusLabel } from '../../lib/quotes/status'
 import { Icon } from '../icons'
 
-export type BadgeTone = 'green' | 'blue' | 'gray' | 'orange' | 'red' | 'mint'
+export type BadgeTone = 'green' | 'blue' | 'gray' | 'orange' | 'red' | 'mint' | 'slate'
 
 const TONES: Record<BadgeTone, string> = {
   green: 'bg-[#dcf7ee] text-[#075c45]',
@@ -11,6 +11,7 @@ const TONES: Record<BadgeTone, string> = {
   orange: 'bg-[#fdeedd] text-[#8a3d0c]',
   red: 'bg-[#fde4e4] text-danger',
   mint: 'bg-mint-soft text-link-hover',
+  slate: 'bg-[#dfe3ec] text-ink',
 }
 
 export function Badge({
@@ -37,6 +38,7 @@ const STATUS_TONE: Record<string, BadgeTone> = {
   accepted: 'green',
   rejected: 'red',
   expired: 'orange',
+  cancelled: 'slate',
 }
 
 export function StatusBadge({ status }: { status: string }) {

@@ -12,6 +12,7 @@ import ProductsPage from './app/products/ProductsPage'
 import ProductFormPage from './app/products/ProductFormPage'
 import CustomersPage from './app/customers/CustomersPage'
 import SellersPage from './app/sellers/SellersPage'
+import CommissionsPage from './app/commissions/CommissionsPage'
 import QuotesPage from './app/quotes/QuotesPage'
 import LeadTimeCalculatorPage from './app/calculator/LeadTimeCalculatorPage'
 import SettingsPage from './app/settings/SettingsPage'
@@ -60,6 +61,7 @@ export const router = createBrowserRouter([
       { path: '/products/:id', element: <ProductFormPage /> },
       { path: '/customers', element: <CustomersPage /> },
       { path: '/sellers', element: <SellersPage /> },
+      { path: '/commissions', element: <CommissionsPage /> },
       { path: '/quotes', element: <QuotesPage /> },
       {
         path: '/quotes/new',

@@ -28,6 +28,7 @@ describe('SellerForm', () => {
     const onCreated = vi.fn()
     render(
       <SellerForm
+        defaultCommissionRate={7}
         orgId="org1"
         members={members}
         takenUserIds={new Set()}
@@ -50,12 +51,14 @@ describe('SellerForm', () => {
       document: '52998224725',
       pix_key: 'ana@pix.com',
       user_id: 'u1',
+      default_commission_rate: 7,
     })
   })
 
   it('CPF inválido mostra erro e não salva; campos vazios viram null', async () => {
     render(
       <SellerForm
+        defaultCommissionRate={7}
         orgId="org1"
         members={members}
         takenUserIds={new Set()}
@@ -79,6 +82,7 @@ describe('SellerForm', () => {
         document: null,
         pix_key: null,
         user_id: null,
+        default_commission_rate: 7,
       }),
     )
   })

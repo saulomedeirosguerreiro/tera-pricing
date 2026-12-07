@@ -19,8 +19,8 @@ const org = {
 } as Organization
 const customers = [{ id: 'c1', name: 'Casa Alecrim' }] as Customer[]
 const sellers = [
-  { id: 's1', name: 'Ana Souza', user_id: 'u1' },
-  { id: 's2', name: 'Bruno Lima', user_id: null },
+  { id: 's1', name: 'Ana Souza', user_id: 'u1', default_commission_rate: 8 },
+  { id: 's2', name: 'Bruno Lima', user_id: null, default_commission_rate: 6 },
 ] as Seller[]
 
 function renderAt(url: string, userId = 'u9') {
@@ -102,10 +102,10 @@ describe('NewQuoteForm — vendedor responsável', () => {
     expect(api.createQuote.mock.calls[0]?.[1]).not.toHaveProperty('seller_id')
   })
 
-  it('vendedor ligado ao usuário já vem escolhido, com a comissão padrão de 7%', async () => {
+  it('vendedor ligado ao usuário já vem escolhido, com a comissão padrão dele (8%)', async () => {
     renderAt('/quotes/new?mode=standard&customer=c1', 'u1')
     expect(screen.getByLabelText('Vendedor responsável')).toHaveValue('s1')
-    expect(screen.getByLabelText('Comissão (%)')).toHaveValue(7)
+    expect(screen.getByLabelText('Comissão (%)')).toHaveValue(8)
     await userEvent.click(screen.getByRole('button', { name: /criar orçamento/i }))
     await waitFor(() => expect(api.createQuote).toHaveBeenCalledTimes(1))
     expect(api.createQuote).toHaveBeenCalledWith(
@@ -113,7 +113,7 @@ describe('NewQuoteForm — vendedor responsável', () => {
       expect.objectContaining({
         seller_id: 's1',
         seller_name_snapshot: 'Ana Souza',
-        commission_rate: 7,
+        commission_rate: 8,
       }),
     )
   })
@@ -122,7 +122,7 @@ describe('NewQuoteForm — vendedor responsável', () => {
     renderAt('/quotes/new?mode=standard&customer=c1')
     await userEvent.selectOptions(screen.getByLabelText('Vendedor responsável'), 's2')
     const rate = screen.getByLabelText('Comissão (%)')
-    expect(rate).toHaveValue(7)
+    expect(rate).toHaveValue(6) // o % padrão do Bruno, não o da empresa
     await userEvent.clear(rate)
     await userEvent.type(rate, '11')
     expect(screen.getByText(/Informe a comissão \(5% a 10%\)/)).toBeInTheDocument()

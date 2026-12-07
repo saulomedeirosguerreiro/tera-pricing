@@ -12,13 +12,14 @@ import { displayNameFromEmail } from '../../components/layout/nav'
 import { emailOf, phoneDigits, whatsappUrl } from '../customers/contact'
 import { CustomerHistory } from '../customers/CustomerHistory'
 import { SellerForm } from './SellerForm'
-import { sellerSummary, sellerTotals } from './sellerStats'
+import { sellerSummary } from './sellerStats'
 
 export type SellerPanelProps = {
   orgId: string
   seller?: Seller
   members: OrgMember[]
   takenUserIds: Set<string>
+  defaultCommissionRate: number
   quotes: Quote[]
   totalOf: (quote: Quote) => number
   onCreated: (seller: Seller) => void | Promise<void>
@@ -98,8 +99,7 @@ function SellerFacts({ seller, members }: { seller: Seller; members: OrgMember[]
 }
 
 function useSummary(props: SellerPanelProps) {
-  const { sold, commission } = sellerTotals(props.quotes, props.totalOf)
-  return sellerSummary(props.quotes.length, sold, commission)
+  return sellerSummary(props.quotes)
 }
 
 /** Painel do desktop: cabeçalho com resumo, formulário e documentos do vendedor. */
@@ -131,6 +131,7 @@ export function SellerDetail(props: SellerPanelProps) {
           seller={seller}
           members={props.members}
           takenUserIds={props.takenUserIds}
+          defaultCommissionRate={props.defaultCommissionRate}
           onCreated={props.onCreated}
           onChanged={props.onChanged}
           onDelete={seller ? () => props.onDelete(seller) : undefined}
@@ -179,6 +180,7 @@ export function SellerSheet(props: SellerPanelProps) {
           seller={seller}
           members={props.members}
           takenUserIds={props.takenUserIds}
+          defaultCommissionRate={props.defaultCommissionRate}
           onCreated={props.onCreated}
           onChanged={props.onChanged}
           onSaved={() => setEditing(false)}
