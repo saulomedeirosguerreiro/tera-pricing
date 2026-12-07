@@ -5,7 +5,7 @@ import { Button } from '../../components/Button'
 import { EmptyState, ErrorState, LoadingBlock } from '../../components/EmptyState'
 import { Icon } from '../../components/icons'
 import { Avatar } from '../../components/ui/Avatar'
-import { StatusBadge } from '../../components/ui/Badge'
+import { QuickBadge, StatusBadge } from '../../components/ui/Badge'
 import { Card } from '../../components/ui/Card'
 import { PageBody, PageHeader } from '../../components/ui/PageHeader'
 import { Segmented } from '../../components/ui/Segmented'
@@ -97,10 +97,20 @@ export default function QuotesPage() {
   }
 
   const newButton = (
-    <Button onClick={() => void navigate('/quotes/new')}>
-      <Icon name="plus" size={16} strokeWidth={2.2} />
-      Novo orçamento
-    </Button>
+    <>
+      <Button
+        variant="secondary"
+        onClick={() => void navigate('/quotes/new?mode=quick')}
+        title="Orçamento rápido: itens digitados, sem catálogo"
+      >
+        <Icon name="zap" size={16} strokeWidth={2.2} className="text-warn" />
+        Rápido
+      </Button>
+      <Button onClick={() => void navigate('/quotes/new')}>
+        <Icon name="plus" size={16} strokeWidth={2.2} />
+        Novo orçamento
+      </Button>
+    </>
   )
   const total = quotes?.length ?? 0
 
@@ -267,6 +277,7 @@ function QuotesTable({
                 >
                   {quoteNumber(quote)}
                 </Link>
+                {quote.is_quick ? <QuickBadge className="ml-2" /> : null}
               </td>
               <td className="px-3 py-3">
                 <span className="flex items-center gap-3">
@@ -299,8 +310,11 @@ function QuoteCard({ quote, total }: { quote: Quote; total: number }) {
       >
         <Avatar name={quote.client_name_snapshot} size={44} variant="soft" />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-semibold text-ink">
-            {quote.client_name_snapshot}
+          <span className="flex items-center gap-1.5">
+            <span className="truncate text-[15px] font-semibold text-ink">
+              {quote.client_name_snapshot}
+            </span>
+            {quote.is_quick ? <QuickBadge className="shrink-0" /> : null}
           </span>
           <span className="block truncate text-[13px] text-muted">
             {docTypeLabel(quote.doc_type)} {quoteNumber(quote)} · {formatDate(quote.created_at)}

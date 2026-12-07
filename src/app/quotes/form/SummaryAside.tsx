@@ -20,6 +20,8 @@ type SummaryAsideProps = {
   canConvert: boolean
   onWhatsapp: () => void
   onConvert: () => void
+  /** Orçamento rápido: valores digitados, sem prazo/mesas calculados. */
+  quick?: boolean
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -55,6 +57,7 @@ export function SummaryAside({
   canConvert,
   onWhatsapp,
   onConvert,
+  quick = false,
 }: SummaryAsideProps) {
   return (
     <aside aria-label="Resumo" className="flex flex-col gap-4">
@@ -72,10 +75,17 @@ export function SummaryAside({
             {money(total)}
           </span>
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-2.5">
-          <Tile label="Prazo de produção" value={productionTime} />
-          <Tile label="Mesas" value={String(plates)} />
-        </div>
+        {quick ? (
+          <p className="mt-4 flex items-start gap-2 rounded-[10px] bg-[#fff6ec] p-3 text-[13px] text-[#8a3d0c]">
+            <Icon name="zap" size={15} strokeWidth={2.2} className="mt-0.5 shrink-0" />
+            Orçamento rápido: valores digitados, sem cálculo de custo e prazo.
+          </p>
+        ) : (
+          <div className="mt-4 grid grid-cols-2 gap-2.5">
+            <Tile label="Prazo de produção" value={productionTime} />
+            <Tile label="Mesas" value={String(plates)} />
+          </div>
+        )}
       </Card>
 
       {costs ? (

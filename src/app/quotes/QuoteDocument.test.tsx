@@ -61,6 +61,7 @@ const quote: Quote = {
   modeling_days: 0,
   modeling_desc: '',
   payment_methods: ['pix', 'boleto', 'bank_transfer', 'Permuta'],
+  is_quick: false,
   created_by: null,
   created_at: '2026-06-01T00:00:00Z',
   updated_at: '2026-06-01T00:00:00Z',
@@ -77,6 +78,7 @@ const items: QuoteItemLine[] = [
     total_snapshot: 566.7,
     is_custom_total: false,
     suggested_total_snapshot: 566.7,
+    image_path: null,
     created_at: '2026-06-01T00:00:00Z',
   },
 ]

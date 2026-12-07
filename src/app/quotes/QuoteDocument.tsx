@@ -339,19 +339,23 @@ export function QuoteDocument({
         ) : (
           items.map((item) => {
             const product = products.find((p) => p.id === item.product_id)
+            // Item rápido tem imagem própria; item do catálogo usa a do produto.
+            const imagePath = item.image_path ?? product?.image_path
             return (
               <View key={item.id} style={styles.tableRow}>
                 <View style={[styles.colItem, { flexDirection: 'row', alignItems: 'center' }]}>
                   {showImages ? (
-                    product?.image_path ? (
-                      <Image src={publicAssetUrl(product.image_path)} style={styles.thumb} />
+                    imagePath ? (
+                      <Image src={publicAssetUrl(imagePath)} style={styles.thumb} />
                     ) : (
                       <View style={styles.thumb} />
                     )
                   ) : null}
                   <View>
                     <Text style={styles.label}>{item.product_name_snapshot}</Text>
-                    <Text style={styles.muted}>Impressão 3D multicolor</Text>
+                    {item.product_id ? (
+                      <Text style={styles.muted}>Impressão 3D multicolor</Text>
+                    ) : null}
                   </View>
                 </View>
                 <Text style={styles.colQty}>{item.quantity} un</Text>

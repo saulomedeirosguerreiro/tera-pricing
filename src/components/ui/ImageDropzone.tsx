@@ -23,7 +23,8 @@ type ImageDropzoneProps = {
   disabled?: boolean
   disabledHint?: string
   maxSizeMb?: number
-  variant?: 'row' | 'tile'
+  /** row: faixa com botão; tile: quadrado 136 px; thumb: miniatura 44–56 px para linhas de tabela. */
+  variant?: 'row' | 'tile' | 'thumb'
   className?: string
 }
 
@@ -73,6 +74,32 @@ export function ImageDropzone({
       {error}
     </p>
   ) : null
+
+  if (variant === 'thumb') {
+    return (
+      <div className={className}>
+        <div
+          {...getRootProps({
+            'aria-label': `${label}: ${hasImage ? 'trocar a imagem' : 'arraste uma imagem ou selecione um arquivo'}`,
+            title: hasImage ? 'Trocar imagem' : 'Adicionar imagem (opcional)',
+          })}
+          className={`relative flex size-14 cursor-pointer items-center justify-center overflow-hidden rounded-xl border-[1.5px] border-dashed text-muted transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark aria-disabled:cursor-not-allowed lg:size-11 ${stateClass}`}
+        >
+          <input {...getInputProps()} />
+          {previewUrl ? (
+            <img src={previewUrl} alt="" className="absolute inset-0 size-full object-cover" />
+          ) : (
+            <Icon name={isDragActive ? 'download' : uploading ? 'upload' : 'image'} size={20} />
+          )}
+        </div>
+        {error ? (
+          <p role="alert" className="mt-1 max-w-40 text-[11px] font-medium text-danger">
+            {error}
+          </p>
+        ) : null}
+      </div>
+    )
+  }
 
   if (variant === 'tile') {
     return (

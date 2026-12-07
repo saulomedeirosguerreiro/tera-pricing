@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { Button } from '../../../components/Button'
+import { Icon } from '../../../components/icons'
 import { Card } from '../../../components/ui/Card'
 import { PageBody, PageHeader } from '../../../components/ui/PageHeader'
 import { Segmented } from '../../../components/ui/Segmented'
@@ -9,6 +10,7 @@ import type { Organization } from '../../../lib/api/organizations'
 import { createQuote } from '../../../lib/api/quotes'
 import { friendlyError } from '../../../lib/errors'
 import { newCustomerNameSchema } from '../../../lib/validation/quotes'
+import { NewQuoteChooser, type NewQuoteMode } from '../NewQuoteChooser'
 import { CustomerPicker } from './CustomerPicker'
 
 type DocType = 'quote' | 'order'
@@ -28,7 +30,16 @@ type NewQuoteFormProps = {
 /** Fluxo de criação: tipo + cliente (existente ou novo). `?customer=<id>` pré-seleciona o cliente. */
 export function NewQuoteForm({ orgId, customers, org, userId }: NewQuoteFormProps) {
   const navigate = useNavigate()
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
+  const isQuick = params.get('mode') === 'quick'
+  // Sem ?mode=, pergunta antes: orçamento padrão (catálogo) ou rápido (itens digitados).
+  const chooserOpen = !params.get('mode')
+
+  function chooseMode(mode: NewQuoteMode) {
+    const next = new URLSearchParams(params)
+    next.set('mode', mode)
+    setParams(next, { replace: true })
+  }
   const presetCustomer = customers.find((c) => c.id === params.get('customer'))
   const [docType, setDocType] = useState<DocType>('quote')
   const [customerChoice, setCustomerChoice] = useState(presetCustomer?.id ?? 'new')
@@ -69,6 +80,7 @@ export function NewQuoteForm({ orgId, customers, org, userId }: NewQuoteFormProp
         delivery_terms: org.default_delivery_terms,
         notes: org.default_notes,
         created_by: userId,
+        ...(isQuick ? { is_quick: true } : {}),
       })
       void navigate(`/quotes/${created.id}`, { replace: true })
     } catch (err) {
@@ -80,7 +92,44 @@ export function NewQuoteForm({ orgId, customers, org, userId }: NewQuoteFormProp
 
   return (
     <PageBody width="max-w-[640px]">
-      <PageHeader title="Novo orçamento" subtitle="Escolha o tipo e o cliente para começar." />
+      <PageHeader
+        title={
+          isQuick ? (
+            <span className="inline-flex items-center gap-2">
+              <Icon name="zap" size={26} strokeWidth={2.2} className="text-warn" />
+              {docType === 'order' ? 'Pedido rápido' : 'Orçamento rápido'}
+            </span>
+          ) : docType === 'order' ? (
+            'Novo pedido'
+          ) : (
+            'Novo orçamento'
+          )
+        }
+        subtitle={
+          isQuick
+            ? 'Escolha o tipo e o cliente; na próxima tela você digita os itens com nome, preço e quantidade.'
+            : 'Escolha o tipo e o cliente para começar.'
+        }
+        actions={
+          <button
+            type="button"
+            onClick={() => {
+              const next = new URLSearchParams(params)
+              next.set('mode', isQuick ? 'standard' : 'quick')
+              setParams(next, { replace: true })
+            }}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-link hover:text-link-hover focus-visible:outline-2 focus-visible:outline-mint-dark lg:min-h-9"
+          >
+            {isQuick ? (
+              'Usar itens do catálogo'
+            ) : (
+              <>
+                <Icon name="zap" size={15} strokeWidth={2.2} /> Fazer um rápido
+              </>
+            )}
+          </button>
+        }
+      />
       <Card className="flex flex-col gap-5 p-5 sm:p-6">
         <div className="flex flex-col gap-1.5">
           <span className="text-[13px] font-medium text-label">Tipo de documento</span>
@@ -106,13 +155,23 @@ export function NewQuoteForm({ orgId, customers, org, userId }: NewQuoteFormProp
         />
         <div className="flex flex-wrap gap-3">
           <Button size="lg" disabled={submitting} onClick={() => void handleCreate()}>
-            {submitting ? 'Criando…' : 'Criar orçamento'}
+            {isQuick ? <Icon name="zap" size={17} strokeWidth={2.2} /> : null}
+            {submitting ? 'Criando…' : docType === 'order' ? 'Criar pedido' : 'Criar orçamento'}
           </Button>
           <Button size="lg" variant="secondary" onClick={() => void navigate('/quotes')}>
             Cancelar
           </Button>
         </div>
       </Card>
+      <NewQuoteChooser
+        open={chooserOpen}
+        onChoose={chooseMode}
+        // O <dialog> também dispara "close" quando fecha depois de uma escolha: só assume o
+        // padrão se o usuário fechou sem escolher (Esc, X ou fundo).
+        onClose={() => {
+          if (chooserOpen) chooseMode('standard')
+        }}
+      />
     </PageBody>
   )
 }

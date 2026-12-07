@@ -38,3 +38,14 @@ export const addItemSchema = z.object({
   quantity: z.number().positive('Deve ser maior que zero.'),
 })
 export type AddItemInput = z.infer<typeof addItemSchema>
+
+/** Linha do orçamento rápido (QuickItemsEditor): valores já convertidos de texto para número. */
+export const quickItemSchema = z.object({
+  name: z.string().trim().min(1, 'Informe o nome do item.'),
+  unitPrice: z.number({ error: 'Informe o preço.' }).min(0, 'Não pode ser negativo.'),
+  quantity: z
+    .number({ error: 'Informe a quantidade.' })
+    .int('Use um número inteiro.')
+    .positive('Deve ser maior que zero.'),
+})
+export type QuickItemInput = z.infer<typeof quickItemSchema>

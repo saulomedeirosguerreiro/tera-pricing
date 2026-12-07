@@ -7,7 +7,7 @@ import { Button } from '../../../components/Button'
 import { Icon } from '../../../components/icons'
 import { usePageCrumb } from '../../../components/layout/crumbContext'
 import { canSeeCosts } from '../../../components/layout/nav'
-import { StatusBadge } from '../../../components/ui/Badge'
+import { QuickBadge, StatusBadge } from '../../../components/ui/Badge'
 import { PageBody } from '../../../components/ui/PageHeader'
 import { Segmented } from '../../../components/ui/Segmented'
 import { Sheet } from '../../../components/ui/Sheet'
@@ -147,11 +147,12 @@ export function QuoteEditor({ org, customers, quote }: QuoteEditorProps) {
     itemList.length === 0 && !modeling.on ? '—' : daysLabel(productionDays, timing.hours)
 
   const costs: CostSummary | null = useMemo(() => {
-    if (!showCosts || !costRows) return null
+    // Orçamento rápido: itens digitados não têm custo — sem custo, margem seria falsa (100%).
+    if (!showCosts || !costRows || quote.is_quick) return null
     const cost = costRows.reduce((sum, row) => sum + (row.unit_cost ?? 0) * row.quantity, 0)
     const profit = total - cost
     return { cost, profit, margin: total > 0 ? profit / total : null }
-  }, [showCosts, costRows, total])
+  }, [showCosts, costRows, total, quote.is_quick])
 
   async function refreshQuote() {
     await queryClient.invalidateQueries({ queryKey: ['quote', quote.id] })
@@ -305,6 +306,7 @@ export function QuoteEditor({ org, customers, quote }: QuoteEditorProps) {
           {title}
         </h1>
         <StatusBadge status={quote.status} />
+        {quote.is_quick ? <QuickBadge /> : null}
         <div className="hidden flex-1 lg:block" />
         <Segmented
           label="Tipo de documento"
@@ -370,6 +372,7 @@ export function QuoteEditor({ org, customers, quote }: QuoteEditorProps) {
             <ItemsCard
               orgId={org.id}
               docType={docType}
+              isQuick={quote.is_quick}
               quoteId={quote.id}
               items={itemList}
               products={products ?? []}
@@ -417,6 +420,7 @@ export function QuoteEditor({ org, customers, quote }: QuoteEditorProps) {
             sending={sending}
             converting={converting}
             canConvert={quote.doc_type !== 'order'}
+            quick={quote.is_quick}
             onWhatsapp={() => void handleWhatsapp()}
             onConvert={() => void convertToOrder()}
           />
@@ -426,7 +430,9 @@ export function QuoteEditor({ org, customers, quote }: QuoteEditorProps) {
       <div className="h-40 lg:hidden" aria-hidden="true" />
       <div className="fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-20 border-t border-line-soft bg-white px-4 pt-3 pb-3 lg:hidden">
         <div className="mb-2 flex items-baseline justify-between">
-          <span className="text-[13px] text-muted">Total · {productionTime}</span>
+          <span className="text-[13px] text-muted">
+            {quote.is_quick ? 'Total' : `Total · ${productionTime}`}
+          </span>
           <span className="font-display text-[26px] leading-tight font-bold text-ink">
             {money(total)}
           </span>

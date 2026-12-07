@@ -74,10 +74,20 @@ export function TopBar({ onSearch }: { onSearch: () => void }) {
         </kbd>
       </button>
       {pathname === '/quotes/new' ? null : (
-        <Button onClick={() => void navigate('/quotes/new')}>
-          <Icon name="plus" size={16} strokeWidth={2.2} />
-          Novo orçamento
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="secondary"
+            onClick={() => void navigate('/quotes/new?mode=quick')}
+            title="Orçamento rápido: itens digitados, sem catálogo"
+          >
+            <Icon name="zap" size={16} strokeWidth={2.2} className="text-warn" />
+            Rápido
+          </Button>
+          <Button onClick={() => void navigate('/quotes/new')}>
+            <Icon name="plus" size={16} strokeWidth={2.2} />
+            Novo orçamento
+          </Button>
+        </div>
       )}
     </header>
   )

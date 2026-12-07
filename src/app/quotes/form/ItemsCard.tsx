@@ -4,10 +4,12 @@ import { Icon } from '../../../components/icons'
 import { Badge } from '../../../components/ui/Badge'
 import { Card, CardHeader } from '../../../components/ui/Card'
 import { inputClass } from '../../../components/TextField'
+import { publicAssetUrl } from '../../../lib/api/organizations'
 import type { Product } from '../../../lib/api/products'
 import type { QuoteItemLine } from '../../../lib/api/quotes'
 import { daysLabel, money } from '../../../lib/format'
 import { AddItemSheet } from './AddItemSheet'
+import { QuickItemsEditor } from './QuickItemsEditor'
 import type { ItemTiming } from './useItemTiming'
 import { useItemTotalEditor } from './useItemTotalEditor'
 
@@ -15,6 +17,8 @@ type ItemsCardProps = {
   orgId: string
   quoteId: string
   docType: 'quote' | 'order'
+  /** Orçamento rápido: itens digitados na tela (QuickItemsEditor) em vez do catálogo. */
+  isQuick?: boolean
   items: QuoteItemLine[]
   products: Product[]
   tierList: number[]
@@ -39,6 +43,7 @@ export function ItemsCard({
   orgId,
   quoteId,
   docType,
+  isQuick = false,
   items,
   products,
   tierList,
@@ -50,8 +55,10 @@ export function ItemsCard({
   const [highlight, setHighlight] = useState<Set<string>>(new Set())
   const pendingPrevIds = useRef<Set<string> | null>(null)
 
-  // Atalho "N": abre a gaveta de adicionar item (fora de campos de texto).
+  // Atalho "N": abre a gaveta de adicionar item (fora de campos de texto). No orçamento rápido
+  // o QuickItemsEditor cuida do atalho (nova linha).
   useEffect(() => {
+    if (isQuick) return
     function onKey(e: KeyboardEvent) {
       if (e.key.toLowerCase() !== 'n' || e.ctrlKey || e.metaKey || e.altKey) return
       if (isTypingTarget(e.target)) return
@@ -60,7 +67,7 @@ export function ItemsCard({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [isQuick])
 
   // Destaca por um instante as linhas que acabaram de entrar.
   useEffect(() => {
@@ -73,6 +80,12 @@ export function ItemsCard({
     const timer = setTimeout(() => setHighlight(new Set()), 1600)
     return () => clearTimeout(timer)
   }, [items])
+
+  async function handleQuickSaved() {
+    pendingPrevIds.current = new Set(items.map((i) => i.id))
+    await onChanged()
+    setAnnounce('Itens adicionados.')
+  }
 
   async function handleAdded(productName: string) {
     pendingPrevIds.current = new Set(items.map((i) => i.id))
@@ -102,13 +115,13 @@ export function ItemsCard({
               ? `${items.length} ${items.length === 1 ? 'item' : 'itens'}`
               : undefined
           }
-          action={items.length > 0 ? addButton : undefined}
+          action={items.length > 0 && !isQuick ? addButton : undefined}
         />
       </div>
       <p className="sr-only" role="status">
         {announce}
       </p>
-      {items.length === 0 ? (
+      {items.length === 0 && isQuick ? null : items.length === 0 ? (
         <div className="mx-4 mb-4 flex flex-col items-center gap-3 rounded-xl border-[1.5px] border-dashed border-dash px-4 py-8 text-center sm:mx-[22px]">
           <span className="flex size-12 items-center justify-center rounded-full bg-mint-soft text-link">
             <Icon name="box" size={22} />
@@ -128,7 +141,7 @@ export function ItemsCard({
               <thead>
                 <tr className="bg-subtle text-xs text-muted">
                   <th scope="col" className={`${TH} pl-[22px] text-left`}>
-                    Produto
+                    {isQuick ? 'Item' : 'Produto'}
                   </th>
                   <th scope="col" className={`${TH} text-right`}>
                     Qtd.
@@ -136,9 +149,11 @@ export function ItemsCard({
                   <th scope="col" className={`${TH} text-right`}>
                     Preço un.
                   </th>
-                  <th scope="col" className={`${TH} text-right`}>
-                    Prazo
-                  </th>
+                  {isQuick ? null : (
+                    <th scope="col" className={`${TH} text-right`}>
+                      Prazo
+                    </th>
+                  )}
                   <th scope="col" className={`${TH} text-right`}>
                     Total
                   </th>
@@ -154,6 +169,7 @@ export function ItemsCard({
                     item={item}
                     tierList={tierList}
                     timing={timingByItem[item.id]}
+                    showTiming={!isQuick}
                     onChanged={onChanged}
                     highlighted={highlight.has(item.id)}
                   />
@@ -175,23 +191,34 @@ export function ItemsCard({
             ))}
           </ul>
 
-          <div className="border-t border-divider px-4 py-3 sm:px-[22px]">
-            <button
-              type="button"
-              onClick={() => setSheetOpen(true)}
-              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed border-dash text-[13px] font-semibold text-muted transition-colors hover:border-mint-dark hover:bg-mint-tint hover:text-ink focus-visible:outline-2 focus-visible:outline-mint-dark"
-            >
-              <Icon name="plus" size={16} strokeWidth={2.2} />
-              Adicionar item
-              <kbd className="ml-1 hidden rounded border border-line-soft bg-white px-1.5 font-sans text-[11px] text-muted lg:inline">
-                N
-              </kbd>
-            </button>
-          </div>
+          {isQuick ? null : (
+            <div className="border-t border-divider px-4 py-3 sm:px-[22px]">
+              <button
+                type="button"
+                onClick={() => setSheetOpen(true)}
+                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed border-dash text-[13px] font-semibold text-muted transition-colors hover:border-mint-dark hover:bg-mint-tint hover:text-ink focus-visible:outline-2 focus-visible:outline-mint-dark"
+              >
+                <Icon name="plus" size={16} strokeWidth={2.2} />
+                Adicionar item
+                <kbd className="ml-1 hidden rounded border border-line-soft bg-white px-1.5 font-sans text-[11px] text-muted lg:inline">
+                  N
+                </kbd>
+              </button>
+            </div>
+          )}
         </>
       )}
 
-      {sheetOpen ? (
+      {isQuick ? (
+        <QuickItemsEditor
+          orgId={orgId}
+          quoteId={quoteId}
+          initialRows={items.length === 0 ? 3 : 1}
+          onChanged={handleQuickSaved}
+        />
+      ) : null}
+
+      {sheetOpen && !isQuick ? (
         <AddItemSheet
           open
           onClose={() => setSheetOpen(false)}
@@ -208,8 +235,19 @@ export function ItemsCard({
   )
 }
 
+function ItemThumb({ item, size }: { item: QuoteItemLine; size: string }) {
+  return item.image_path ? (
+    <img
+      src={publicAssetUrl(item.image_path)}
+      alt=""
+      className={`${size} shrink-0 rounded-lg border border-line-soft bg-ice object-cover`}
+    />
+  ) : null
+}
+
 function tierNote(item: QuoteItemLine, tierList: number[]) {
-  return tierList.includes(item.quantity) && item.quantity > 1
+  // Faixa B2B só faz sentido para itens do catálogo (itens rápidos não têm faixas).
+  return item.product_id && tierList.includes(item.quantity) && item.quantity > 1
     ? `Faixa B2B ${item.quantity} un`
     : null
 }
@@ -221,7 +259,7 @@ function timingText(timing: ItemTiming | undefined) {
 function SuggestedNote({ item }: { item: QuoteItemLine }) {
   return item.is_custom_total ? (
     <span className="block text-xs text-muted">
-      sugerido {money(item.suggested_total_snapshot)}
+      {item.product_id ? 'sugerido' : 'original'} {money(item.suggested_total_snapshot)}
     </span>
   ) : null
 }
@@ -232,9 +270,18 @@ type RowProps = {
   timing: ItemTiming | undefined
   onChanged: () => Promise<void>
   highlighted?: boolean
+  /** Coluna Prazo (só no orçamento padrão; itens rápidos não têm prazo calculado). */
+  showTiming?: boolean
 }
 
-function ItemTableRow({ item, tierList, timing, onChanged, highlighted }: RowProps) {
+function ItemTableRow({
+  item,
+  tierList,
+  timing,
+  onChanged,
+  highlighted,
+  showTiming = true,
+}: RowProps) {
   const editor = useItemTotalEditor(item, onChanged)
   const note = tierNote(item, tierList)
   return (
@@ -242,13 +289,20 @@ function ItemTableRow({ item, tierList, timing, onChanged, highlighted }: RowPro
       className={`border-t border-divider align-top transition-colors duration-700 ${highlighted ? HIGHLIGHT : ''}`}
     >
       <td className="py-3 pr-3 pl-[22px]">
-        <span className="block font-semibold text-ink">{item.product_name_snapshot}</span>
-        {note ? <span className="block text-xs text-muted">{note}</span> : null}
-        {editor.error ? <span className="block text-xs text-bad">{editor.error}</span> : null}
+        <span className="flex items-start gap-2.5">
+          <ItemThumb item={item} size="size-9" />
+          <span className="min-w-0">
+            <span className="block font-semibold text-ink">{item.product_name_snapshot}</span>
+            {note ? <span className="block text-xs text-muted">{note}</span> : null}
+            {editor.error ? <span className="block text-xs text-bad">{editor.error}</span> : null}
+          </span>
+        </span>
       </td>
       <td className="px-3 py-3 text-right whitespace-nowrap">{item.quantity} un</td>
       <td className="px-3 py-3 text-right whitespace-nowrap">{money(item.unit_price_snapshot)}</td>
-      <td className="px-3 py-3 text-right whitespace-nowrap text-muted">{timingText(timing)}</td>
+      {showTiming ? (
+        <td className="px-3 py-3 text-right whitespace-nowrap text-muted">{timingText(timing)}</td>
+      ) : null}
       <td className="px-3 py-3 text-right">
         <div className="flex items-center justify-end gap-1">
           {item.is_custom_total ? (
@@ -284,7 +338,8 @@ function ItemCardRow({ item, tierList, timing, onChanged, highlighted }: RowProp
       className={`-mx-4 px-4 py-3 transition-colors duration-700 ${highlighted ? HIGHLIGHT : ''}`}
     >
       <div className="flex items-start justify-between gap-2">
-        <span className="min-w-0">
+        <ItemThumb item={item} size="size-11" />
+        <span className="min-w-0 flex-1">
           <span className="block text-[15px] font-semibold text-ink">
             {item.product_name_snapshot}
           </span>

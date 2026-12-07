@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { quoteStatusLabel } from '../../lib/quotes/status'
+import { Icon } from '../icons'
 
 export type BadgeTone = 'green' | 'blue' | 'gray' | 'orange' | 'red' | 'mint'
 
@@ -47,4 +48,14 @@ export function MarginBadge({ margin }: { margin: number | null | undefined }) {
   if (margin == null || !Number.isFinite(margin)) return <Badge tone="gray">—</Badge>
   const tone: BadgeTone = margin < 0.25 ? 'orange' : margin < 0.35 ? 'blue' : 'green'
   return <Badge tone={tone}>{Math.round(margin * 100)}%</Badge>
+}
+
+/** Selo do orçamento/pedido rápido (itens digitados, sem catálogo). */
+export function QuickBadge({ className = '' }: { className?: string }) {
+  return (
+    <Badge tone="orange" className={`gap-0.5 ${className}`}>
+      <Icon name="zap" size={11} strokeWidth={2.4} aria-hidden="true" />
+      Rápido
+    </Badge>
+  )
 }

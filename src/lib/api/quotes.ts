@@ -38,6 +38,8 @@ export type NewQuoteInput = {
   delivery_terms: string
   notes: string
   created_by: string | null
+  /** Orçamento/pedido rápido: itens digitados (add_quick_quote_item) em vez do catálogo. */
+  is_quick?: boolean
 }
 
 export async function createQuote(organizationId: string, input: NewQuoteInput): Promise<Quote> {
@@ -115,6 +117,34 @@ export async function addQuoteItem(
   })
   if (error) throw error
   return data
+}
+
+/** Item de orçamento rápido: nome, preço por unidade e quantidade digitados; total = preço × qtd
+ * (calculado no banco). Só vale para quotes.is_quick — ver migration 20261206000020. */
+export async function addQuickQuoteItem(
+  quoteId: string,
+  item: { name: string; unitPrice: number; quantity: number; imagePath?: string | null },
+): Promise<string> {
+  const { data, error } = await supabase.rpc('add_quick_quote_item', {
+    p_quote_id: quoteId,
+    p_name: item.name,
+    p_unit_price: item.unitPrice,
+    p_quantity: item.quantity,
+    ...(item.imagePath ? { p_image_path: item.imagePath } : {}),
+  })
+  if (error) throw error
+  return data
+}
+
+/** Uploads to org-assets/<organizationId>/quote-items/<uuid>.<ext> — any member may write there. */
+export async function uploadQuoteItemImage(organizationId: string, file: File): Promise<string> {
+  const ext = file.name.split('.').pop() ?? 'jpg'
+  const path = `${organizationId}/quote-items/${crypto.randomUUID()}.${ext}`
+  const { error } = await supabase.storage
+    .from('org-assets')
+    .upload(path, file, { upsert: false, contentType: file.type })
+  if (error) throw error
+  return path
 }
 
 /** `customTotal: null` reverts to the suggested total (the original sketch's "↺" button). The
