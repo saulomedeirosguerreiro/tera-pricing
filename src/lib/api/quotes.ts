@@ -1,6 +1,7 @@
 import { supabase } from '../supabase/client'
 import type { Tables } from '../../types/database'
 import type { QuoteFormInput } from '../validation/quotes'
+import type { QuoteStatus } from '../quotes/status'
 
 export type Quote = Tables<'quotes'>
 /** quote_items without cost_breakdown_snapshot — the view every role reads from (docs/05-orcamentos.md). */
@@ -55,6 +56,16 @@ export type QuoteHeaderPatch = QuoteFormInput & {
 }
 
 export async function updateQuote(id: string, patch: QuoteHeaderPatch): Promise<void> {
+  const { error } = await supabase.from('quotes').update(patch).eq('id', id)
+  if (error) throw error
+}
+
+/** Muda só a situação e/ou o tipo (stepper, "Converter em pedido", envio pelo WhatsApp). RLS
+ * quotes_update já permite a qualquer membro da organização. */
+export async function updateQuoteStatus(
+  id: string,
+  patch: { status?: QuoteStatus; doc_type?: 'quote' | 'order' },
+): Promise<void> {
   const { error } = await supabase.from('quotes').update(patch).eq('id', id)
   if (error) throw error
 }
@@ -120,4 +131,51 @@ export async function setQuoteItemTotal(itemId: string, customTotal: number | nu
 export async function deleteQuoteItem(itemId: string): Promise<void> {
   const { error } = await supabase.from('quote_items').delete().eq('id', itemId)
   if (error) throw error
+}
+
+/** Custo por item (owner/admin). Lê quote_items direto — a RLS quote_items_select só devolve
+ * linhas para owner/admin, então para operador a lista volta vazia, nunca com erro de custo. */
+export type QuoteItemCost = {
+  id: string
+  quote_id: string
+  product_id: string | null
+  product_name: string
+  quantity: number
+  total: number
+  unit_cost: number | null
+}
+
+export async function listQuoteItemCosts(quoteIds: string[]): Promise<QuoteItemCost[]> {
+  if (quoteIds.length === 0) return []
+  const { data, error } = await supabase
+    .from('quote_items')
+    .select(
+      'id, quote_id, product_id, product_name_snapshot, quantity, total_snapshot, cost_breakdown_snapshot',
+    )
+    .in('quote_id', quoteIds)
+  if (error) throw error
+  return data.map((row) => {
+    const snapshot = row.cost_breakdown_snapshot as { unit_cost?: unknown } | null
+    const unitCost = typeof snapshot?.unit_cost === 'number' ? snapshot.unit_cost : null
+    return {
+      id: row.id,
+      quote_id: row.quote_id,
+      product_id: row.product_id,
+      product_name: row.product_name_snapshot,
+      quantity: row.quantity,
+      total: row.total_snapshot,
+      unit_cost: unitCost,
+    }
+  })
+}
+
+/** Linhas de itens (sem custo) de vários documentos — painel (mais orçados, ocupação). */
+export async function listQuoteItemLinesByQuotes(quoteIds: string[]): Promise<QuoteItemLine[]> {
+  if (quoteIds.length === 0) return []
+  const { data, error } = await supabase
+    .from('quote_item_lines')
+    .select('*')
+    .in('quote_id', quoteIds)
+  if (error) throw error
+  return data
 }

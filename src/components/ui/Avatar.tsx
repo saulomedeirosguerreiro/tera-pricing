@@ -1,0 +1,54 @@
+import { initials } from '../../lib/text'
+
+const PALETTE = ['#22305a', '#0b7a5c', '#4a5a85', '#8a3d0c', '#5b3fa0', '#075c45']
+
+function colorFor(name: string): string {
+  let hash = 0
+  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
+  return PALETTE[hash % PALETTE.length]
+}
+
+/** Avatar com foto ou iniciais. `variant="soft"` usa fundo cinza e texto navy. */
+export function Avatar({
+  name,
+  src,
+  size = 40,
+  shape = 'circle',
+  variant = 'solid',
+  className = '',
+}: {
+  name: string
+  src?: string | null
+  size?: number
+  shape?: 'circle' | 'rounded'
+  variant?: 'solid' | 'soft'
+  className?: string
+}) {
+  const radius = shape === 'circle' ? '999px' : `${Math.round(size / 4)}px`
+  const style = {
+    width: size,
+    height: size,
+    borderRadius: radius,
+    fontSize: Math.max(11, Math.round(size * 0.34)),
+  }
+  if (src) {
+    return (
+      <img
+        src={src}
+        alt=""
+        aria-hidden="true"
+        className={`shrink-0 object-cover ${className}`}
+        style={style}
+      />
+    )
+  }
+  return (
+    <span
+      aria-hidden="true"
+      className={`inline-flex shrink-0 items-center justify-center font-bold ${variant === 'soft' ? 'bg-divider text-ink-2' : 'text-white'} ${className}`}
+      style={{ ...style, background: variant === 'soft' ? undefined : colorFor(name) }}
+    >
+      {initials(name)}
+    </span>
+  )
+}

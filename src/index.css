@@ -1,9 +1,8 @@
 @import 'tailwindcss';
 
 /*
- * Paleta portada de docs/esboco-original.html (linhas 12-15) para tokens de tema do
- * Tailwind v4 (config via CSS, sem tailwind.config.js). Gera classes como bg-ink,
- * text-mint, border-line, etc. Reaproveitada nas fases seguintes para a UI real.
+ * Tokens do redesign (artefato "Tera Pricing — Redesign UI"), em Tailwind v4 CSS-first.
+ * Geram classes como bg-ink, text-mint, border-line-soft, shadow-auth etc.
  */
 @theme {
   --color-ink: #0a1633;
@@ -11,19 +10,49 @@
   --color-ink-3: #4a5a85;
   --color-mint: #2ee6b0;
   --color-mint-dark: #12a57c;
+  --color-mint-soft: #e9fbf4;
+  --color-mint-tint: #f0fbf7;
+  --color-link: #0b7a5c;
+  --color-link-hover: #075c45;
   --color-ice: #f4f6fa;
+  --color-subtle: #f8fafc;
   --color-line: #d5dbe6;
+  --color-line-soft: #e3e8f0;
+  --color-divider: #eef1f6;
+  --color-dash: #c7cfdf;
   --color-muted: #5b6577;
+  --color-label: #3d4659;
+  --color-on-dark: #c9d1e3;
+  --color-on-dark-2: #9aa6c2;
   --color-card: #ffffff;
   --color-warn: #e8913a;
+  --color-warn-dark: #b4531a;
   --color-bad: #d64545;
+  --color-danger: #b42c2c;
 
   --font-sans: Inter, system-ui, 'Segoe UI', sans-serif;
   --font-display: 'Space Grotesk', Inter, sans-serif;
+
+  --shadow-auth: 0 1px 2px rgba(10, 22, 51, 0.04), 0 24px 48px -24px rgba(10, 22, 51, 0.18);
+  --shadow-float: 0 8px 24px rgba(10, 22, 51, 0.1);
+  --shadow-fab: 0 8px 20px rgba(10, 22, 51, 0.3);
 }
 
 body {
   background-color: var(--color-ice);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Rolagem horizontal de chips/abas sem barra visível (padrão mobile do artefato). */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0px);
 }

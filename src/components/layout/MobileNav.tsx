@@ -1,0 +1,225 @@
+import { useEffect, useRef } from 'react'
+import { Link, NavLink } from 'react-router'
+import { useAuth } from '../../lib/auth/AuthProvider'
+import { useOrg } from '../../lib/org/OrgProvider'
+import { supabase } from '../../lib/supabase/client'
+import { Icon, TeraLogo, type IconName } from '../icons'
+import { initials } from '../../lib/text'
+import { displayNameFromEmail, NAV_ITEMS, ROLE_LABEL } from './nav'
+
+const TABS: { to: string; label: string; icon: IconName }[] = [
+  { to: '/', label: 'Início', icon: 'dashboard' },
+  { to: '/products', label: 'Produtos', icon: 'box' },
+]
+const TABS_RIGHT: { to: string; label: string; icon: IconName }[] = [
+  { to: '/customers', label: 'Clientes', icon: 'users' },
+]
+
+function TabLink({ to, label, icon }: { to: string; label: string; icon: IconName }) {
+  return (
+    <NavLink
+      to={to}
+      end={to === '/'}
+      className={({ isActive }) =>
+        `relative flex h-[52px] w-16 flex-col items-center justify-center gap-[3px] text-[11px] focus-visible:outline-2 focus-visible:outline-mint-dark ${isActive ? 'font-bold text-ink' : 'font-medium text-muted'}`
+      }
+    >
+      {({ isActive }) => (
+        <>
+          <span
+            aria-hidden="true"
+            className={`absolute top-0 left-1/2 h-[3px] w-6 -translate-x-1/2 rounded-full ${isActive ? 'bg-ink' : 'bg-transparent'}`}
+          />
+          <Icon name={icon} size={24} strokeWidth={isActive ? 2.3 : 1.7} />
+          {label}
+        </>
+      )}
+    </NavLink>
+  )
+}
+
+/** Barra inferior do mobile (< lg): Início, Produtos, FAB "Novo orçamento", Clientes, Menu. */
+export function MobileTabBar({ onMenu, menuOpen }: { onMenu: () => void; menuOpen: boolean }) {
+  return (
+    <nav
+      aria-label="Principal"
+      className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line-soft bg-white lg:hidden"
+    >
+      <div className="mx-auto flex h-[68px] max-w-[480px] items-center justify-between px-4">
+        {TABS.map((tab) => (
+          <TabLink key={tab.to} {...tab} />
+        ))}
+        <Link
+          to="/quotes/new"
+          aria-label="Novo orçamento"
+          className="-mt-7 flex h-14 w-14 items-center justify-center rounded-2xl bg-ink text-mint shadow-fab focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
+        >
+          <Icon name="plus" size={26} strokeWidth={2.4} />
+        </Link>
+        {TABS_RIGHT.map((tab) => (
+          <TabLink key={tab.to} {...tab} />
+        ))}
+        <button
+          type="button"
+          onClick={onMenu}
+          aria-expanded={menuOpen}
+          className="relative flex h-[52px] w-16 flex-col items-center justify-center gap-[3px] text-[11px] font-medium text-muted focus-visible:outline-2 focus-visible:outline-mint-dark"
+        >
+          <Icon name="menu" size={24} strokeWidth={1.7} />
+          Menu
+        </button>
+      </div>
+    </nav>
+  )
+}
+
+/** Menu em tela cheia (navy) do mobile. */
+export function MobileMenu({
+  open,
+  onClose,
+  onSearch,
+}: {
+  open: boolean
+  onClose: () => void
+  onSearch: () => void
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const { session } = useAuth()
+  const { memberships, activeMembership, setActiveOrgId } = useOrg()
+  const org = activeMembership?.organization
+  const role = activeMembership?.role
+  const userName = displayNameFromEmail(session?.user.email)
+
+  useEffect(() => {
+    const dialog = ref.current
+    if (!dialog) return
+    if (open && !dialog.open) {
+      if (typeof dialog.showModal === 'function') dialog.showModal()
+      else dialog.setAttribute('open', '')
+    } else if (!open && dialog.open) {
+      if (typeof dialog.close === 'function') dialog.close()
+      else dialog.removeAttribute('open')
+    }
+  }, [open])
+
+  return (
+    <dialog
+      ref={ref}
+      aria-label="Menu"
+      onClose={onClose}
+      onCancel={(e) => {
+        e.preventDefault()
+        onClose()
+      }}
+      className="m-0 h-full max-h-none w-full max-w-none bg-ink p-0 text-white open:flex open:flex-col lg:hidden [&:not([open])]:hidden"
+    >
+      <div className="no-scrollbar flex flex-1 flex-col overflow-y-auto px-4 pt-3 pb-6">
+        <div className="mb-5 flex items-center justify-between">
+          <span className="flex items-center gap-2.5">
+            <TeraLogo size={40} />
+            <span className="font-display text-[22px] font-bold">tera</span>
+          </span>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fechar menu"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-on-dark hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-mint"
+          >
+            <Icon name="close" size={22} />
+          </button>
+        </div>
+
+        {org ? (
+          <div className="mb-4 flex min-h-16 items-center gap-3 rounded-2xl bg-ink-2 px-3">
+            <span
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink-3 text-sm font-bold"
+              aria-hidden="true"
+            >
+              {initials(org.name)}
+            </span>
+            <div className="min-w-0 flex-1">
+              {memberships.length > 1 ? (
+                <label className="block">
+                  <span className="sr-only">Trocar organização</span>
+                  <select
+                    value={org.id}
+                    onChange={(e) => setActiveOrgId(e.target.value)}
+                    className="w-full bg-transparent text-[15px] font-semibold text-white outline-none focus-visible:outline-2 focus-visible:outline-mint [&>option]:text-ink"
+                  >
+                    {memberships.map((m) => (
+                      <option key={m.organizationId} value={m.organizationId}>
+                        {m.organization.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <p className="truncate text-[15px] font-semibold">{org.name}</p>
+              )}
+              <p className="text-[13px] text-on-dark-2">{role ? ROLE_LABEL[role] : ''}</p>
+            </div>
+          </div>
+        ) : null}
+
+        <button
+          type="button"
+          onClick={() => {
+            onClose()
+            onSearch()
+          }}
+          className="mb-4 flex h-12 items-center gap-2 rounded-xl bg-white/8 px-3 text-left text-[15px] text-on-dark focus-visible:outline-2 focus-visible:outline-mint"
+        >
+          <Icon name="search" size={20} />
+          Buscar produtos, clientes, orçamentos…
+        </button>
+
+        <p className="px-1 pb-1 text-[11px] font-semibold tracking-wider text-[#7f8bab] uppercase">
+          Operação
+        </p>
+        <nav aria-label="Navegação principal" className="flex flex-col">
+          {NAV_ITEMS.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === '/'}
+              onClick={onClose}
+              className={({ isActive }) =>
+                `flex min-h-14 items-center gap-3 rounded-xl px-2 text-[17px] focus-visible:outline-2 focus-visible:outline-mint ${isActive ? 'bg-mint/12 font-semibold text-white' : 'text-on-dark'}`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <Icon name={item.icon} size={24} className={isActive ? 'text-mint' : ''} />
+                  <span className="flex-1">{item.label}</span>
+                  <Icon name="chevronRight" size={18} className="text-[#7f8bab]" />
+                </>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+
+        <span className="flex-1" />
+
+        <div className="mt-6 flex items-center gap-3 border-t border-white/10 pt-4">
+          <span
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-mint text-sm font-bold text-ink"
+            aria-hidden="true"
+          >
+            {initials(userName)}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[15px] font-semibold">{userName}</p>
+            <p className="text-[13px] text-on-dark-2">{role ? ROLE_LABEL[role] : ''}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void supabase.auth.signOut()}
+            className="h-11 rounded-xl border border-white/20 px-4 text-[15px] font-semibold hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-mint"
+          >
+            Sair
+          </button>
+        </div>
+      </div>
+    </dialog>
+  )
+}

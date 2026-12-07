@@ -1,0 +1,86 @@
+import { useEffect, useRef, type ReactNode } from 'react'
+import { Icon } from '../icons'
+
+type SheetProps = {
+  open: boolean
+  onClose: () => void
+  title: string
+  children: ReactNode
+  footer?: ReactNode
+  /** "side": painel à direita no desktop; "center": modal central. No mobile vira bottom sheet. */
+  placement?: 'side' | 'center'
+  wide?: boolean
+}
+
+/**
+ * Painel modal baseado em <dialog> nativo: foco preso, Esc fecha, fundo escurecido fecha ao
+ * tocar. No mobile aparece como bottom sheet com alça; no desktop, à direita ou centralizado.
+ */
+export function Sheet({
+  open,
+  onClose,
+  title,
+  children,
+  footer,
+  placement = 'side',
+  wide = false,
+}: SheetProps) {
+  const ref = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    const dialog = ref.current
+    if (!dialog) return
+    if (open && !dialog.open) {
+      if (typeof dialog.showModal === 'function') dialog.showModal()
+      else dialog.setAttribute('open', '')
+    } else if (!open && dialog.open) {
+      if (typeof dialog.close === 'function') dialog.close()
+      else dialog.removeAttribute('open')
+    }
+  }, [open])
+
+  const desktop =
+    placement === 'center'
+      ? `sm:m-auto sm:h-auto sm:max-h-[90vh] sm:rounded-[20px] ${wide ? 'sm:w-[min(920px,94vw)]' : 'sm:w-[min(560px,94vw)]'}`
+      : `sm:ml-auto sm:mr-0 sm:mt-0 sm:mb-0 sm:h-full sm:max-h-full sm:rounded-none sm:rounded-l-[20px] ${wide ? 'sm:w-[min(760px,96vw)]' : 'sm:w-[min(480px,96vw)]'}`
+
+  return (
+    <dialog
+      ref={ref}
+      aria-label={title}
+      onClose={onClose}
+      onCancel={(e) => {
+        e.preventDefault()
+        onClose()
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current) onClose()
+      }}
+      className={`mt-auto mb-0 flex max-h-[92vh] w-full max-w-none flex-col overflow-hidden rounded-t-3xl bg-white p-0 text-ink backdrop:bg-ink/45 open:flex [&:not([open])]:hidden ${desktop}`}
+    >
+      <div
+        className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-line sm:hidden"
+        aria-hidden="true"
+      />
+      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-divider px-4 py-3 sm:px-6 sm:py-4">
+        <h2 className="text-[17px] font-bold">{title}</h2>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Fechar"
+          className="flex h-11 w-11 items-center justify-center rounded-xl text-muted hover:bg-divider hover:text-ink focus-visible:outline-2 focus-visible:outline-mint-dark"
+        >
+          <Icon name="close" size={20} />
+        </button>
+      </header>
+      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
+        {children}
+      </div>
+      {footer ? (
+        <footer className="pb-safe shrink-0 border-t border-line-soft bg-white px-4 pt-3 pb-4 sm:px-6">
+          {footer}
+        </footer>
+      ) : null}
+    </dialog>
+  )
+}
