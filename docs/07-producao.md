@@ -10,10 +10,17 @@ Confirmado com `supabase migration list --remote`: local e remoto batem nas 19 m
 Isso inclui o bucket `org-assets` (Storage) e todas as RLS/RPCs — o projeto remoto está com o
 mesmo schema, exatamente testado localmente (48 testes pgTAP) antes de subir.
 
-**Pendente, de propósito (decisão do usuário, "deixar pra depois"):** o Supabase Auth hospedado usa
-um provedor de e-mail próprio com limite de envio baixíssimo (serve só pra teste). Confirmação de
-cadastro e recuperação de senha funcionam, mas com esse limite, até configurar um SMTP de verdade
-(Resend, Postmark, SendGrid etc.) no painel do projeto (Authentication → Settings → SMTP).
+**SMTP configurado** (Resend, domínio `terahubs.com.br` verificado, remetente
+`naoresponda@terahubs.com.br`) — feito **direto no painel do Supabase**
+(Authentication → SMTP Settings), não pelo `supabase/config.toml`/CLI: `supabase config push`
+manda o arquivo inteiro, não só a seção de SMTP, e isso sobrescreveria outras configurações do
+projeto remoto (site_url, MFA, Storage, tamanho do pooler) com valores de desenvolvimento local —
+risco verificado com `supabase config diff` antes de decidir não usar essa rota. A chave da API do
+Resend não está em nenhum arquivo do repositório, só no painel do Supabase.
+
+`[auth.email.smtp]` em `config.toml` continua comentado de propósito, com uma nota explicando por
+quê — não declarar isso evita que um `supabase config push` futuro tente reconciliar/sobrescrever
+o que já está configurado manualmente no painel.
 
 **Verificar manualmente no painel do Supabase** (o CLI não expõe isso): a aba **Advisors**
 (segurança e performance) do projeto, conforme o checklist original (`docs/00-plano-de-arquitetura.md`
@@ -40,9 +47,10 @@ Vercel está integrada ao repositório) usa essas variáveis.
 ## 3. O que falta pra considerar "em produção" de verdade
 
 1. Criar a primeira empresa de verdade pelo onboarding (`/onboarding`), já contra o banco remoto.
-2. Configurar SMTP quando for usar com clientes reais (ver seção 1).
+2. ~~Configurar SMTP~~ — feito (ver seção 1).
 3. Conferir os Advisors do Supabase no painel.
 4. Domínio: `pricing.terahubs.com.br`, apontado pro projeto `tera-pricing` na Vercel via CNAME pra
    `cname.vercel-dns.com` (o domínio raiz `terahubs.com.br` continua na landing page, em outro
-   projeto). Configuração feita direto no painel da Vercel + DNS do domínio — fora do alcance do
-   Claude Code nesta sessão (sem acesso a essas contas).
+   projeto); DNS criado no Registro.br. Depois de validado, atualizar **Authentication → URL
+   Configuration** no Supabase (`Site URL` e `Redirect URLs`) pro domínio real — hoje ainda aponta
+   pra `localhost`, herdado do projeto recém-criado.
