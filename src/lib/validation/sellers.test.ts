@@ -43,4 +43,10 @@ describe('sellerSchema', () => {
     expect(sellerSchema.safeParse({ ...base, default_commission_rate: 11 }).success).toBe(false)
     expect(sellerSchema.safeParse({ ...base, default_commission_rate: NaN }).success).toBe(false)
   })
+
+  it('aceita CNPJ alfanumérico e guarda sem pontuação, em maiúsculas', () => {
+    const parsed = sellerSchema.parse({ ...base, document: '12.abc.345/01de-35' })
+    expect(parsed.document).toBe('12ABC34501DE35')
+    expect(sellerSchema.safeParse({ ...base, document: '12.ABC.345/01DE-36' }).success).toBe(false)
+  })
 })

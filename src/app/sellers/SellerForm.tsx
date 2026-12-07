@@ -1,12 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
+import { useState, type ChangeEvent } from 'react'
 import { useForm } from 'react-hook-form'
 import { Button } from '../../components/Button'
 import { displayNameFromEmail } from '../../components/layout/nav'
 import { SelectField, TextField } from '../../components/TextField'
 import type { OrgMember } from '../../lib/api/members'
 import { createSeller, updateSeller, type Seller } from '../../lib/api/sellers'
-import { formatDocument, formatPhone } from '../../lib/br'
+import { formatDocument, formatPhone, maskDocument, maskPhone } from '../../lib/br'
 import { COMMISSION_MAX, COMMISSION_MIN } from '../../lib/quotes/commission'
 import { asNumber } from '../quotes/form/shared'
 import { friendlyError } from '../../lib/errors'
@@ -79,6 +79,17 @@ export function SellerForm({
   }
 
   const optional = { setValueAs: emptyToNull }
+  // Máscara enquanto digita: troca o texto do campo antes do react-hook-form ler.
+  const masked = (name: 'phone' | 'document', mask: (value: string) => string) => {
+    const field = register(name, optional)
+    return {
+      ...field,
+      onChange: (e: ChangeEvent<HTMLInputElement>) => {
+        e.target.value = mask(e.target.value)
+        return field.onChange(e)
+      },
+    }
+  }
 
   return (
     <form
@@ -101,9 +112,10 @@ export function SellerForm({
           inputMode="tel"
           placeholder="(11) 98888-7777"
           autoComplete="off"
+          maxLength={19}
           className="text-base sm:text-sm"
           error={errors.phone?.message}
-          {...register('phone', optional)}
+          {...masked('phone', maskPhone)}
         />
         <TextField
           label="E-mail"
@@ -116,12 +128,16 @@ export function SellerForm({
         />
         <TextField
           label="CPF / CNPJ"
-          inputMode="numeric"
-          placeholder="000.000.000-00"
+          inputMode="text"
+          autoCapitalize="characters"
+          spellCheck={false}
+          placeholder="CPF ou CNPJ"
+          hint={errors.document ? undefined : 'Aceita o CNPJ alfanumérico (com letras).'}
           autoComplete="off"
+          maxLength={18}
           className="text-base sm:text-sm"
           error={errors.document?.message}
-          {...register('document', optional)}
+          {...masked('document', maskDocument)}
         />
         <TextField
           label="Chave Pix"

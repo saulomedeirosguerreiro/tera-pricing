@@ -37,9 +37,11 @@ describe('SellerForm', () => {
       />,
     )
     await userEvent.type(screen.getByLabelText('Nome'), 'Ana Souza')
-    await userEvent.type(screen.getByLabelText('WhatsApp / telefone'), '(11) 98888-7777')
+    await userEvent.type(screen.getByLabelText('WhatsApp / telefone'), '11988887777')
+    expect(screen.getByLabelText('WhatsApp / telefone')).toHaveValue('(11) 98888-7777')
     await userEvent.type(screen.getByLabelText('E-mail'), 'ana@tera.com')
-    await userEvent.type(screen.getByLabelText('CPF / CNPJ'), '529.982.247-25')
+    await userEvent.type(screen.getByLabelText('CPF / CNPJ'), '12abc34501de35')
+    expect(screen.getByLabelText('CPF / CNPJ')).toHaveValue('12.ABC.345/01DE-35')
     await userEvent.type(screen.getByLabelText('Chave Pix'), 'ana@pix.com')
     await userEvent.selectOptions(screen.getByLabelText(/membro da equipe/i), 'u1')
     await userEvent.click(screen.getByRole('button', { name: 'Criar vendedor' }))
@@ -48,7 +50,7 @@ describe('SellerForm', () => {
       name: 'Ana Souza',
       phone: '11988887777',
       email: 'ana@tera.com',
-      document: '52998224725',
+      document: '12ABC34501DE35',
       pix_key: 'ana@pix.com',
       user_id: 'u1',
       default_commission_rate: 7,

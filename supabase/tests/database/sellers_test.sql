@@ -5,7 +5,7 @@ begin;
 
 create extension if not exists pgtap;
 
-select plan(13);
+select plan(16);
 
 -- ---------------------------------------------------------------- fixtures (as postgres)
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, email_change, email_change_token_new, recovery_token)
@@ -48,6 +48,21 @@ select throws_ok(
   $$ insert into sellers (organization_id, name, document)
      values ('abababab-abab-abab-abab-abababab0001', 'Doc ruim', '123') $$,
   '23514', null, 'document must be 11 or 14 digits'
+);
+select lives_ok(
+  $$ insert into sellers (organization_id, name, document)
+     values ('abababab-abab-abab-abab-abababab0001', 'CNPJ alfanumérico', '12ABC34501DE35') $$,
+  'alphanumeric CNPJ (12 of 0-9/A-Z + 2 digits) is accepted'
+);
+select throws_ok(
+  $$ insert into sellers (organization_id, name, document)
+     values ('abababab-abab-abab-abab-abababab0001', 'DV com letra', '12ABC34501DEXX') $$,
+  '23514', null, 'CNPJ check digits must be numeric'
+);
+select throws_ok(
+  $$ insert into sellers (organization_id, name, document)
+     values ('abababab-abab-abab-abab-abababab0001', 'Minúscula', '12abc34501de35') $$,
+  '23514', null, 'document is stored uppercase'
 );
 
 select lives_ok(
