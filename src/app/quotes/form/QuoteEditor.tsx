@@ -368,6 +368,8 @@ export function QuoteEditor({ org, customers, quote }: QuoteEditorProps) {
             </FormProvider>
 
             <ItemsCard
+              orgId={org.id}
+              docType={docType}
               quoteId={quote.id}
               items={itemList}
               products={products ?? []}

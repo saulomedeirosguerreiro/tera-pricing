@@ -1,19 +1,20 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '../../../components/Button'
 import { Icon } from '../../../components/icons'
 import { Badge } from '../../../components/ui/Badge'
 import { Card, CardHeader } from '../../../components/ui/Card'
 import { inputClass } from '../../../components/TextField'
 import type { Product } from '../../../lib/api/products'
-import { addQuoteItem, type QuoteItemLine } from '../../../lib/api/quotes'
-import { friendlyError } from '../../../lib/errors'
+import type { QuoteItemLine } from '../../../lib/api/quotes'
 import { daysLabel, money } from '../../../lib/format'
-import { addItemSchema } from '../../../lib/validation/quotes'
+import { AddItemSheet } from './AddItemSheet'
 import type { ItemTiming } from './useItemTiming'
 import { useItemTotalEditor } from './useItemTotalEditor'
 
 type ItemsCardProps = {
+  orgId: string
   quoteId: string
+  docType: 'quote' | 'order'
   items: QuoteItemLine[]
   products: Product[]
   tierList: number[]
@@ -22,23 +23,104 @@ type ItemsCardProps = {
 }
 
 const TH = 'px-3 py-2.5 font-semibold'
+const HIGHLIGHT = 'bg-mint-tint'
 
-/** Itens do documento: tabela no desktop, cartões no mobile, e a linha de "adicionar produto". */
+function isTypingTarget(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) return false
+  return (
+    target.isContentEditable ||
+    ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) ||
+    !!target.closest('dialog[open]')
+  )
+}
+
+/** Itens do documento: tabela no desktop, cartões no mobile, e a gaveta "Adicionar item". */
 export function ItemsCard({
+  orgId,
   quoteId,
+  docType,
   items,
   products,
   tierList,
   timingByItem,
   onChanged,
 }: ItemsCardProps) {
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [announce, setAnnounce] = useState('')
+  const [highlight, setHighlight] = useState<Set<string>>(new Set())
+  const pendingPrevIds = useRef<Set<string> | null>(null)
+
+  // Atalho "N": abre a gaveta de adicionar item (fora de campos de texto).
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key.toLowerCase() !== 'n' || e.ctrlKey || e.metaKey || e.altKey) return
+      if (isTypingTarget(e.target)) return
+      e.preventDefault()
+      setSheetOpen(true)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  // Destaca por um instante as linhas que acabaram de entrar.
+  useEffect(() => {
+    const prev = pendingPrevIds.current
+    if (!prev) return
+    const fresh = items.filter((i) => !prev.has(i.id)).map((i) => i.id)
+    if (fresh.length === 0) return
+    pendingPrevIds.current = null
+    setHighlight(new Set(fresh))
+    const timer = setTimeout(() => setHighlight(new Set()), 1600)
+    return () => clearTimeout(timer)
+  }, [items])
+
+  async function handleAdded(productName: string) {
+    pendingPrevIds.current = new Set(items.map((i) => i.id))
+    await onChanged()
+    setAnnounce(`${productName} adicionado.`)
+  }
+
+  const addButton = (
+    <Button
+      size="sm"
+      onClick={() => setSheetOpen(true)}
+      title="Adicionar item (atalho: N)"
+      className="max-lg:!h-11"
+    >
+      <Icon name="plus" size={15} strokeWidth={2.2} />
+      Adicionar item
+    </Button>
+  )
+
   return (
     <Card className="overflow-hidden">
       <div className="px-4 pt-4 sm:px-[22px] sm:pt-[18px]">
-        <CardHeader title="Itens" />
+        <CardHeader
+          title="Itens"
+          subtitle={
+            items.length > 0
+              ? `${items.length} ${items.length === 1 ? 'item' : 'itens'}`
+              : undefined
+          }
+          action={items.length > 0 ? addButton : undefined}
+        />
       </div>
+      <p className="sr-only" role="status">
+        {announce}
+      </p>
       {items.length === 0 ? (
-        <p className="px-4 pb-4 text-sm text-muted sm:px-[22px]">Nenhum item ainda.</p>
+        <div className="mx-4 mb-4 flex flex-col items-center gap-3 rounded-xl border-[1.5px] border-dashed border-dash px-4 py-8 text-center sm:mx-[22px]">
+          <span className="flex size-12 items-center justify-center rounded-full bg-mint-soft text-link">
+            <Icon name="box" size={22} />
+          </span>
+          <div>
+            <p className="text-[15px] font-semibold text-ink">Nenhum item ainda</p>
+            <p className="mt-0.5 text-[13px] text-muted">
+              Busque um produto do catálogo ou cadastre um novo sem sair daqui.
+            </p>
+          </div>
+          {addButton}
+        </div>
       ) : (
         <>
           <div className="hidden overflow-x-auto lg:block">
@@ -73,11 +155,13 @@ export function ItemsCard({
                     tierList={tierList}
                     timing={timingByItem[item.id]}
                     onChanged={onChanged}
+                    highlighted={highlight.has(item.id)}
                   />
                 ))}
               </tbody>
             </table>
           </div>
+
           <ul className="divide-y divide-divider px-4 lg:hidden">
             {items.map((item) => (
               <ItemCardRow
@@ -86,12 +170,40 @@ export function ItemsCard({
                 tierList={tierList}
                 timing={timingByItem[item.id]}
                 onChanged={onChanged}
+                highlighted={highlight.has(item.id)}
               />
             ))}
           </ul>
+
+          <div className="border-t border-divider px-4 py-3 sm:px-[22px]">
+            <button
+              type="button"
+              onClick={() => setSheetOpen(true)}
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed border-dash text-[13px] font-semibold text-muted transition-colors hover:border-mint-dark hover:bg-mint-tint hover:text-ink focus-visible:outline-2 focus-visible:outline-mint-dark"
+            >
+              <Icon name="plus" size={16} strokeWidth={2.2} />
+              Adicionar item
+              <kbd className="ml-1 hidden rounded border border-line-soft bg-white px-1.5 font-sans text-[11px] text-muted lg:inline">
+                N
+              </kbd>
+            </button>
+          </div>
         </>
       )}
-      <AddItemRow quoteId={quoteId} products={products} onChanged={onChanged} />
+
+      {sheetOpen ? (
+        <AddItemSheet
+          open
+          onClose={() => setSheetOpen(false)}
+          orgId={orgId}
+          quoteId={quoteId}
+          docType={docType}
+          products={products}
+          documentProductIds={items.map((i) => i.product_id)}
+          tierList={tierList}
+          onAdded={handleAdded}
+        />
+      ) : null}
     </Card>
   )
 }
@@ -119,13 +231,16 @@ type RowProps = {
   tierList: number[]
   timing: ItemTiming | undefined
   onChanged: () => Promise<void>
+  highlighted?: boolean
 }
 
-function ItemTableRow({ item, tierList, timing, onChanged }: RowProps) {
+function ItemTableRow({ item, tierList, timing, onChanged, highlighted }: RowProps) {
   const editor = useItemTotalEditor(item, onChanged)
   const note = tierNote(item, tierList)
   return (
-    <tr className="border-t border-divider align-top">
+    <tr
+      className={`border-t border-divider align-top transition-colors duration-700 ${highlighted ? HIGHLIGHT : ''}`}
+    >
       <td className="py-3 pr-3 pl-[22px]">
         <span className="block font-semibold text-ink">{item.product_name_snapshot}</span>
         {note ? <span className="block text-xs text-muted">{note}</span> : null}
@@ -161,11 +276,13 @@ function ItemTableRow({ item, tierList, timing, onChanged }: RowProps) {
   )
 }
 
-function ItemCardRow({ item, tierList, timing, onChanged }: RowProps) {
+function ItemCardRow({ item, tierList, timing, onChanged, highlighted }: RowProps) {
   const editor = useItemTotalEditor(item, onChanged)
   const note = tierNote(item, tierList)
   return (
-    <li className="py-3">
+    <li
+      className={`-mx-4 px-4 py-3 transition-colors duration-700 ${highlighted ? HIGHLIGHT : ''}`}
+    >
       <div className="flex items-start justify-between gap-2">
         <span className="min-w-0">
           <span className="block text-[15px] font-semibold text-ink">
@@ -243,89 +360,5 @@ function RemoveButton({
     >
       <Icon name="trash" size={16} />
     </button>
-  )
-}
-
-function AddItemRow({
-  quoteId,
-  products,
-  onChanged,
-}: {
-  quoteId: string
-  products: Product[]
-  onChanged: () => Promise<void>
-}) {
-  const [productId, setProductId] = useState(products[0]?.id ?? '')
-  const [quantity, setQuantity] = useState(10)
-  const [adding, setAdding] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  async function handleAdd() {
-    const parsed = addItemSchema.safeParse({ product_id: productId || products[0]?.id, quantity })
-    if (!parsed.success) {
-      setError(parsed.error.issues[0].message)
-      return
-    }
-    setAdding(true)
-    setError(null)
-    try {
-      await addQuoteItem(quoteId, parsed.data.product_id, parsed.data.quantity)
-      await onChanged()
-    } catch (err) {
-      setError(friendlyError(err, 'Não foi possível adicionar o item.'))
-    } finally {
-      setAdding(false)
-    }
-  }
-
-  return (
-    <div className="border-t border-divider bg-subtle px-4 py-4 sm:px-[22px]">
-      {products.length === 0 ? (
-        <p className="text-xs text-muted">Cadastre um produto antes de adicionar itens.</p>
-      ) : (
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="flex min-w-[200px] flex-1 flex-col gap-1.5 text-[13px] font-medium text-label">
-            Produto
-            <select
-              className={`${inputClass} !h-11 max-sm:text-base sm:!h-10`}
-              value={productId || products[0]?.id}
-              onChange={(e) => setProductId(e.target.value)}
-            >
-              {products.map((product) => (
-                <option key={product.id} value={product.id}>
-                  {product.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex w-28 flex-col gap-1.5 text-[13px] font-medium text-label">
-            Quantidade
-            <input
-              type="number"
-              inputMode="numeric"
-              min={1}
-              step="1"
-              className={`${inputClass} !h-11 max-sm:text-base sm:!h-10`}
-              value={quantity}
-              onChange={(e) => setQuantity(Number(e.target.value))}
-            />
-          </label>
-          <Button
-            variant="secondary"
-            disabled={adding}
-            onClick={() => void handleAdd()}
-            className="!h-11 sm:!h-10"
-          >
-            <Icon name="plus" size={15} strokeWidth={2.2} />
-            {adding ? 'Adicionando…' : 'Adicionar produto'}
-          </Button>
-        </div>
-      )}
-      {error ? (
-        <p role="alert" className="mt-2 text-sm text-bad">
-          {error}
-        </p>
-      ) : null}
-    </div>
   )
 }

@@ -2,7 +2,9 @@ import type { ProductInput } from '../../lib/validation/products'
 
 /** Conversão numérica fica no react-hook-form, não no Zod (ver comentário em productSchema). */
 export const asNumber = (value: string) => (value === '' ? NaN : Number(value))
-export const asNullableNumber = (value: string) => (value === '' ? null : Number(value))
+// O react-hook-form também passa o valor padrão (null) por setValueAs: null não pode virar 0.
+export const asNullableNumber = (value: string | null) =>
+  value === '' || value == null ? null : Number(value)
 
 export const emptyFilament: ProductInput['filaments'][number] = {
   color_hex: '#9AA3B5',
