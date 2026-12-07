@@ -81,27 +81,29 @@ export function WeeklyChart({ weeks }: { weeks: WeekPoint[] }) {
           </span>
         ))}
       </div>
-      <table className="sr-only">
-        <caption>Orçado e aceito por semana, últimas 8 semanas</caption>
-        <thead>
-          <tr>
-            <th scope="col">Semana</th>
-            <th scope="col">Período</th>
-            <th scope="col">Orçado</th>
-            <th scope="col">Aceito</th>
-          </tr>
-        </thead>
-        <tbody>
-          {weeks.map((week) => (
-            <tr key={week.label}>
-              <th scope="row">{week.label}</th>
-              <td>{weekRange(week.weekStart)}</td>
-              <td>{money(week.budgeted)}</td>
-              <td>{money(week.accepted)}</td>
+      <div className="sr-only">
+        <table>
+          <caption>Orçado e aceito por semana, últimas 8 semanas</caption>
+          <thead>
+            <tr>
+              <th scope="col">Semana</th>
+              <th scope="col">Período</th>
+              <th scope="col">Orçado</th>
+              <th scope="col">Aceito</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {weeks.map((week) => (
+              <tr key={week.label}>
+                <th scope="row">{week.label}</th>
+                <td>{weekRange(week.weekStart)}</td>
+                <td>{money(week.budgeted)}</td>
+                <td>{money(week.accepted)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }
