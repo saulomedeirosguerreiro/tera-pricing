@@ -12,6 +12,7 @@ import ProductsPage from './app/products/ProductsPage'
 import ProductFormPage from './app/products/ProductFormPage'
 import CustomersPage from './app/customers/CustomersPage'
 import QuotesPage from './app/quotes/QuotesPage'
+import LeadTimeCalculatorPage from './app/calculator/LeadTimeCalculatorPage'
 import SettingsPage from './app/settings/SettingsPage'
 import DashboardPage from './app/dashboard/DashboardPage'
 import { RequireAuth } from './lib/auth/RequireAuth'
@@ -74,6 +75,7 @@ export const router = createBrowserRouter([
           </Suspense>
         ),
       },
+      { path: '/calculator', element: <LeadTimeCalculatorPage /> },
       { path: '/settings', element: <SettingsPage /> },
     ],
   },
