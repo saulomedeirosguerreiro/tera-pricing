@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { Button } from '../../../components/Button'
 import { Icon } from '../../../components/icons'
 import { friendlyError } from '../../../lib/errors'
@@ -27,11 +27,16 @@ export default function ResetPasswordPage() {
   const [formError, setFormError] = useState<string | null>(null)
   const [resending, setResending] = useState(false)
   const { remaining, start } = useCountdown()
+  const location = useLocation()
+  const prefill = (location.state as { email?: unknown } | null)?.email
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<ResetRequestInput>({ resolver: zodResolver(resetRequestSchema) })
+  } = useForm<ResetRequestInput>({
+    resolver: zodResolver(resetRequestSchema),
+    defaultValues: { email: typeof prefill === 'string' ? prefill : '' },
+  })
 
   async function onSubmit(values: ResetRequestInput) {
     setFormError(null)

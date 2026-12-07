@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { Button } from '../../../components/Button'
 import { Icon } from '../../../components/icons'
@@ -21,8 +21,10 @@ export default function LoginPage() {
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<LoginInput>({ resolver: zodResolver(loginSchema) })
+  const typedEmail = useWatch({ control, name: 'email' })?.trim() ?? ''
 
   async function onSubmit(values: LoginInput) {
     setFormError(null)
@@ -82,6 +84,7 @@ export default function LoginPage() {
           aside={
             <Link
               to="/reset-password"
+              state={typedEmail ? { email: typedEmail } : undefined}
               className={`${linkClass} -my-3 flex min-h-11 items-center text-[15px] lg:my-0 lg:min-h-0 lg:text-[13px]`}
             >
               Esqueci a senha
