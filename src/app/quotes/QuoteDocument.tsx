@@ -21,7 +21,18 @@ import {
   paymentMethodLabel,
   type PaymentMethodIconKind,
 } from '../../lib/quotes/paymentMethods'
-import { modelingTotal, quoteTotal, type ModelingInput } from '../../lib/quotes/totals'
+import {
+  discountedUnit,
+  discountLabel,
+  documentDiscountAmount,
+  toDiscount,
+} from '../../lib/quotes/discount'
+import {
+  modelingTotal,
+  quoteDiscount,
+  quoteTotal,
+  type ModelingInput,
+} from '../../lib/quotes/totals'
 
 function dateBR(date: Date): string {
   return date.toLocaleDateString('pt-BR')
@@ -118,6 +129,10 @@ const styles = StyleSheet.create({
     color: '#64708A',
   },
   conditionsRow: { flexDirection: 'row', gap: 16, marginBottom: 16 },
+  discountBlock: { minWidth: 180, marginBottom: 6, paddingHorizontal: 14 },
+  discountLine: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 },
+  discountValue: { fontFamily: 'Helvetica-Bold', color: '#0E7A5A' },
+  priceStrike: { fontSize: 8, color: '#64708A', textDecoration: 'line-through' },
   conditionsCol: { flex: 1 },
   methodsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 16 },
   methodBadge: {
@@ -211,6 +226,20 @@ function PaymentMethodIcon({ kind, color }: { kind: PaymentMethodIconKind; color
   }
 }
 
+/** Preço da unidade no PDF: com desconto, o original riscado acima do preço final e o "−5%". */
+function ItemUnitPrice({ item }: { item: QuoteItemLine }) {
+  const discount = toDiscount(item.discount_kind, item.discount_value)
+  const unit = item.list_total_snapshot / item.quantity
+  if (!discount) return <Text style={styles.colPrice}>{money(unit)}</Text>
+  return (
+    <View style={[styles.colPrice, { alignItems: 'flex-end' }]}>
+      <Text style={styles.priceStrike}>{money(unit)}</Text>
+      <Text>{money(discountedUnit(unit, discount))}</Text>
+      <Text style={[styles.discountValue, { fontSize: 7 }]}>-{discountLabel(discount)}</Text>
+    </View>
+  )
+}
+
 export function QuoteDocument({
   org,
   quote,
@@ -237,11 +266,15 @@ export function QuoteDocument({
     fixed: quote.modeling_fixed,
   }
   const modelTotal = modelingTotal(modeling, org.default_model_rate)
+  const docDiscount = quoteDiscount(quote)
   const grandTotal = quoteTotal(
     items.map((item) => item.total_snapshot),
     modeling,
     org.default_model_rate,
+    docDiscount,
   )
+  const subtotal = items.reduce((sum, item) => sum + item.total_snapshot, 0) + modelTotal
+  const docDiscountAmount = documentDiscountAmount(subtotal, docDiscount)
   const effectiveRate = modeling.rate ?? org.default_model_rate
   const totalUnits = items.reduce((sum, item) => sum + item.quantity, 0)
 
@@ -359,7 +392,7 @@ export function QuoteDocument({
                   </View>
                 </View>
                 <Text style={styles.colQty}>{item.quantity} un</Text>
-                <Text style={styles.colPrice}>{money(item.unit_price_snapshot)}</Text>
+                <ItemUnitPrice item={item} />
                 <Text style={[styles.colTotal, styles.label]}>{money(item.total_snapshot)}</Text>
               </View>
             )
@@ -368,15 +401,39 @@ export function QuoteDocument({
 
         <View style={styles.summaryRow}>
           {isOrder ? (
-            <View style={[styles.totalBox, { backgroundColor: primary }]}>
-              <Text style={styles.totalLabel}>Total do pedido</Text>
-              <Text style={[styles.totalValue, { color: accent }]}>{money(grandTotal)}</Text>
+            <View>
+              {docDiscount && docDiscountAmount > 0 ? (
+                <View style={styles.discountBlock}>
+                  <View style={styles.discountLine}>
+                    <Text style={styles.muted}>Subtotal</Text>
+                    <Text>{money(subtotal)}</Text>
+                  </View>
+                  <View style={styles.discountLine}>
+                    <Text style={styles.muted}>
+                      Desconto
+                      {docDiscount.kind === 'percent' ? ` (${discountLabel(docDiscount)})` : ''}
+                    </Text>
+                    <Text style={styles.discountValue}>-{money(docDiscountAmount)}</Text>
+                  </View>
+                </View>
+              ) : null}
+              <View style={[styles.totalBox, { backgroundColor: primary }]}>
+                <Text style={styles.totalLabel}>Total do pedido</Text>
+                <Text style={[styles.totalValue, { color: accent }]}>{money(grandTotal)}</Text>
+              </View>
             </View>
           ) : (
-            <Text style={styles.neutralSummary}>
-              {items.length} {items.length === 1 ? 'item' : 'itens'} · {totalUnits} unidades — total
-              definido na confirmação do pedido
-            </Text>
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={styles.neutralSummary}>
+                {items.length} {items.length === 1 ? 'item' : 'itens'} · {totalUnits} unidades —
+                total definido na confirmação do pedido
+              </Text>
+              {docDiscount ? (
+                <Text style={[styles.discountValue, { marginTop: 6, fontSize: 9 }]}>
+                  Desconto de {discountLabel(docDiscount)} aplicado no fechamento
+                </Text>
+              ) : null}
+            </View>
           )}
         </View>
 

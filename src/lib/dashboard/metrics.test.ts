@@ -10,6 +10,7 @@ import {
   isoWeek,
   machineDays,
   marginOf,
+  withDocumentDiscounts,
   mondayOf,
   occupancy,
   periodMargin,
@@ -110,6 +111,14 @@ describe('margem', () => {
   it('ignora itens sem custo na receita e no lucro', () => {
     const costs = [cost('a', 1000, 60), cost('a', 500, null)]
     expect(marginOf(costs)).toBeCloseTo((1000 - 600) / 1000)
+  })
+
+  it('o desconto do documento é repartido entre os itens e reduz a margem', () => {
+    const costs = [cost('a', 1000, 60), cost('b', 1000, 60)]
+    const discounted = withDocumentDiscounts(costs, { a: 0.9 })
+    expect(discounted[0].total).toBe(900)
+    expect(discounted[1]).toBe(costs[1])
+    expect(marginOf(discounted.filter((l) => l.quote_id === 'a'))).toBeCloseTo((900 - 600) / 900)
   })
 
   it('null sem nenhum item com custo', () => {

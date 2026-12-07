@@ -1,4 +1,4 @@
-import { quoteTotal, type ModelingInput } from './totals'
+import { quoteDiscount, quoteTotal, type ModelingInput } from './totals'
 import type { Quote } from '../api/quotes'
 
 /** How many quotes/orders fall in each status — drives the Dashboard's status chips. */
@@ -36,7 +36,13 @@ export function ordersTotalForMonth(
     })
     .reduce(
       (sum, q) =>
-        sum + quoteTotal(itemTotalsByQuote[q.id] ?? [], modelingInput(q), defaultModelRate),
+        sum +
+        quoteTotal(
+          itemTotalsByQuote[q.id] ?? [],
+          modelingInput(q),
+          defaultModelRate,
+          quoteDiscount(q),
+        ),
       0,
     )
 }

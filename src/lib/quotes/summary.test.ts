@@ -19,6 +19,8 @@ function makeQuote(overrides: Partial<Quote>): Quote {
     notes: '',
     show_images: true,
     is_quick: false,
+    discount_kind: null,
+    discount_value: null,
     modeling_on: false,
     modeling_mode: 'hours',
     modeling_hours: 0,

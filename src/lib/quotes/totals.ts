@@ -4,6 +4,8 @@
  * Kept separate from src/lib/api/quotes.ts so it can be unit-tested without a Supabase client.
  */
 
+import { documentDiscountAmount, toDiscount, type Discount } from './discount'
+
 export type ModelingInput = {
   on: boolean
   mode: 'hours' | 'fixed'
@@ -21,11 +23,22 @@ export function modelingTotal(modeling: ModelingInput, defaultModelRate: number)
   return modeling.hours * rate
 }
 
+/** Total do documento: itens (já com o desconto de cada item) + modelagem − desconto do documento. */
 export function quoteTotal(
   itemTotals: number[],
   modeling: ModelingInput,
   defaultModelRate: number,
+  discount: Discount = null,
 ): number {
   const itemsSum = itemTotals.reduce((sum, total) => sum + total, 0)
-  return itemsSum + modelingTotal(modeling, defaultModelRate)
+  const subtotal = itemsSum + modelingTotal(modeling, defaultModelRate)
+  return subtotal - documentDiscountAmount(subtotal, discount)
+}
+
+/** O desconto do documento guardado na linha de quotes. */
+export function quoteDiscount(quote: {
+  discount_kind: string | null
+  discount_value: number | null
+}): Discount {
+  return toDiscount(quote.discount_kind, quote.discount_value)
 }

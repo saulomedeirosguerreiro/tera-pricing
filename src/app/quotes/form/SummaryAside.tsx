@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { Button } from '../../../components/Button'
 import { Icon } from '../../../components/icons'
 import { Card, CardHeader } from '../../../components/ui/Card'
 import { money, percent } from '../../../lib/format'
+import { DocumentDiscountRow } from './DocumentDiscountRow'
 
 export type CostSummary = { cost: number; profit: number; margin: number | null }
 
@@ -10,6 +11,8 @@ type SummaryAsideProps = {
   itemCount: number
   itemsSubtotal: number
   modelingTotal: number | null
+  /** Desconto do documento (itens + modelagem), editado aqui e salvo com o formulário. */
+  discount: ComponentProps<typeof DocumentDiscountRow>
   total: number
   productionTime: string
   plates: number
@@ -47,6 +50,7 @@ export function SummaryAside({
   itemCount,
   itemsSubtotal,
   modelingTotal,
+  discount,
   total,
   productionTime,
   plates,
@@ -68,6 +72,7 @@ export function SummaryAside({
             {money(itemsSubtotal)}
           </Row>
           {modelingTotal != null ? <Row label="Modelagem 3D">{money(modelingTotal)}</Row> : null}
+          <DocumentDiscountRow {...discount} />
         </div>
         <div className="mt-4 flex items-baseline justify-between border-t border-line-soft pt-4">
           <span className="text-sm font-semibold text-ink">Total</span>

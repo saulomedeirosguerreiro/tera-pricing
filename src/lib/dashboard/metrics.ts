@@ -85,6 +85,20 @@ export function marginOf(costs: CostLine[]): number | null {
   return revenue > 0 ? profit / revenue : null
 }
 
+/**
+ * Reparte o desconto do documento entre os itens, na proporção do total de cada um: cada linha é
+ * multiplicada pelo fator (total com desconto ÷ subtotal) do seu documento. Sem fator = 1.
+ */
+export function withDocumentDiscounts<T extends CostLine>(
+  costs: T[],
+  factorByQuote: Record<string, number>,
+): T[] {
+  return costs.map((line) => {
+    const factor = factorByQuote[line.quote_id]
+    return factor == null || factor === 1 ? line : { ...line, total: line.total * factor }
+  })
+}
+
 export type MarginBasis = 'accepted' | 'all'
 
 /** Margem dos aceitos do período; se não houver aceitos, de todos os documentos do período. */

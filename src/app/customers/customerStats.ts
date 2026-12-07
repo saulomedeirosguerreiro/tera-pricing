@@ -1,7 +1,7 @@
 import type { Customer } from '../../lib/api/customers'
 import type { Quote } from '../../lib/api/quotes'
 import { money } from '../../lib/format'
-import { quoteTotal, type ModelingInput } from '../../lib/quotes/totals'
+import { quoteDiscount, quoteTotal, type ModelingInput } from '../../lib/quotes/totals'
 
 export function quoteModeling(quote: Quote): ModelingInput {
   return {
@@ -29,7 +29,12 @@ export function totalOfQuote(
   itemTotalsByQuote: Record<string, number[]>,
   defaultModelRate: number,
 ): number {
-  return quoteTotal(itemTotalsByQuote[quote.id] ?? [], quoteModeling(quote), defaultModelRate)
+  return quoteTotal(
+    itemTotalsByQuote[quote.id] ?? [],
+    quoteModeling(quote),
+    defaultModelRate,
+    quoteDiscount(quote),
+  )
 }
 
 export function acceptedTotal(

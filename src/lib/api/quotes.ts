@@ -158,6 +158,20 @@ export async function setQuoteItemTotal(itemId: string, customTotal: number | nu
   if (error) throw error
 }
 
+/** Desconto do item: 'percent' = % do preço da unidade; 'amount' = R$ por unidade. `null` remove. */
+export async function setQuoteItemDiscount(
+  itemId: string,
+  discount: { kind: 'percent' | 'amount'; value: number } | null,
+): Promise<void> {
+  const { error } = await supabase.rpc('set_quote_item_discount', {
+    p_item_id: itemId,
+    // Postgres não expõe a nulabilidade dos argumentos; null remove o desconto (ver a migration).
+    p_kind: (discount?.kind ?? null) as string,
+    p_value: (discount?.value ?? null) as number,
+  })
+  if (error) throw error
+}
+
 export async function deleteQuoteItem(itemId: string): Promise<void> {
   const { error } = await supabase.from('quote_items').delete().eq('id', itemId)
   if (error) throw error

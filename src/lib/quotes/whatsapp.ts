@@ -6,7 +6,10 @@ export type WhatsappMessageInput = {
   docLabel: string
   number: string
   clientName: string
-  items: { name: string; quantity: number; total: number }[]
+  /** listTotal/discount: só para itens com desconto (preço original riscado + o desconto). */
+  items: { name: string; quantity: number; total: number; listTotal?: number; discount?: string }[]
+  /** Desconto do documento: rótulo ("10%" ou "R$ 20,00") e quanto saiu do subtotal. */
+  discount?: { label: string; amount: number } | null
   total: number
   validityDays: number
   paymentMethods: string[]
@@ -17,10 +20,19 @@ export function buildWhatsappMessage(input: WhatsappMessageInput): string {
   const lines = [
     `Olá, ${input.clientName}! Segue o ${input.docLabel} Nº ${input.number} da ${input.orgName}.`,
     '',
-    ...input.items.map((item) => `• ${item.name} — ${item.quantity} un — ${money(item.total)}`),
+    ...input.items.map((item) => {
+      const price =
+        item.discount && item.listTotal != null && item.listTotal > item.total
+          ? `~${money(item.listTotal)}~ ${money(item.total)} (−${item.discount})`
+          : money(item.total)
+      return `• ${item.name} — ${item.quantity} un — ${price}`
+    }),
     '',
-    `*Total: ${money(input.total)}*`,
   ]
+  if (input.discount && input.discount.amount > 0) {
+    lines.push(`Desconto (${input.discount.label}): −${money(input.discount.amount)}`)
+  }
+  lines.push(`*Total: ${money(input.total)}*`)
   if (input.validityDays > 0) lines.push(`Validade: ${input.validityDays} dias`)
   if (input.paymentMethods.length > 0) {
     lines.push(`Pagamento: ${input.paymentMethods.map(paymentMethodLabel).join(', ')}`)

@@ -17,9 +17,22 @@ const validQuote = {
   modeling_days: 0,
   modeling_desc: '',
   payment_methods: ['pix', 'boleto', 'bank_transfer'],
+  discount_kind: null,
+  discount_value: null,
 }
 
 describe('quoteFormSchema', () => {
+  it('desconto do documento: percentual até 100%; sem valor = sem desconto', () => {
+    const ok = { ...validQuote, discount_kind: 'percent' as const, discount_value: 10 }
+    expect(quoteFormSchema.safeParse(ok).success).toBe(true)
+    expect(quoteFormSchema.safeParse({ ...ok, discount_value: 101 }).success).toBe(false)
+    expect(quoteFormSchema.safeParse({ ...ok, discount_value: null }).success).toBe(true)
+    expect(
+      quoteFormSchema.safeParse({ ...ok, discount_kind: 'amount' as const, discount_value: 500 })
+        .success,
+    ).toBe(true)
+  })
+
   it('accepts a valid quote header', () => {
     expect(quoteFormSchema.safeParse(validQuote).success).toBe(true)
   })

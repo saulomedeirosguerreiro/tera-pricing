@@ -191,14 +191,14 @@ isOneToOne: false
                   ]
                 },"quote_items": {
                   Row: {
-                    "cost_breakdown_snapshot": NonNullable<Json>,"created_at": string,"id": string,"image_path": string | null,"is_custom_total": boolean,"product_id": string | null,"product_name_snapshot": string,"quantity": number,"quote_id": string,"suggested_total_snapshot": number,"total_snapshot": number,"unit_price_snapshot": number
+                    "cost_breakdown_snapshot": NonNullable<Json>,"created_at": string,"discount_kind": string | null,"discount_value": number | null,"id": string,"image_path": string | null,"is_custom_total": boolean,"list_total_snapshot": number,"product_id": string | null,"product_name_snapshot": string,"quantity": number,"quote_id": string,"suggested_total_snapshot": number,"total_snapshot": number,"unit_price_snapshot": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "cost_breakdown_snapshot"?: NonNullable<Json>,"created_at"?: string,"id"?: string,"image_path"?: string | null,"is_custom_total"?: boolean,"product_id"?: string | null,"product_name_snapshot": string,"quantity": number,"quote_id": string,"suggested_total_snapshot": number,"total_snapshot": number,"unit_price_snapshot": number
+                    "cost_breakdown_snapshot"?: NonNullable<Json>,"created_at"?: string,"discount_kind"?: string | null,"discount_value"?: number | null,"id"?: string,"image_path"?: string | null,"is_custom_total"?: boolean,"list_total_snapshot": number,"product_id"?: string | null,"product_name_snapshot": string,"quantity": number,"quote_id": string,"suggested_total_snapshot": number,"total_snapshot": number,"unit_price_snapshot": number
                   }
                   Update: {
-                    "cost_breakdown_snapshot"?: NonNullable<Json>,"created_at"?: string,"id"?: string,"image_path"?: string | null,"is_custom_total"?: boolean,"product_id"?: string | null,"product_name_snapshot"?: string,"quantity"?: number,"quote_id"?: string,"suggested_total_snapshot"?: number,"total_snapshot"?: number,"unit_price_snapshot"?: number
+                    "cost_breakdown_snapshot"?: NonNullable<Json>,"created_at"?: string,"discount_kind"?: string | null,"discount_value"?: number | null,"id"?: string,"image_path"?: string | null,"is_custom_total"?: boolean,"list_total_snapshot"?: number,"product_id"?: string | null,"product_name_snapshot"?: string,"quantity"?: number,"quote_id"?: string,"suggested_total_snapshot"?: number,"total_snapshot"?: number,"unit_price_snapshot"?: number
                   }
                   Relationships: [
                     {
@@ -217,14 +217,14 @@ isOneToOne: false
                   ]
                 },"quotes": {
                   Row: {
-                    "client_contact": string,"client_name_snapshot": string,"created_at": string,"created_by": string | null,"customer_id": string | null,"delivery_terms": string,"doc_type": string,"id": string,"is_quick": boolean,"modeling_days": number,"modeling_desc": string,"modeling_fixed": number,"modeling_hours": number,"modeling_mode": string,"modeling_on": boolean,"modeling_rate": number | null,"notes": string,"organization_id": string,"payment_methods": (string)[],"payment_terms": string,"sequence_number": number | null,"sequence_year": number | null,"show_images": boolean,"status": string,"updated_at": string,"validity_days": number
+                    "client_contact": string,"client_name_snapshot": string,"created_at": string,"created_by": string | null,"customer_id": string | null,"delivery_terms": string,"discount_kind": string | null,"discount_value": number | null,"doc_type": string,"id": string,"is_quick": boolean,"modeling_days": number,"modeling_desc": string,"modeling_fixed": number,"modeling_hours": number,"modeling_mode": string,"modeling_on": boolean,"modeling_rate": number | null,"notes": string,"organization_id": string,"payment_methods": (string)[],"payment_terms": string,"sequence_number": number | null,"sequence_year": number | null,"show_images": boolean,"status": string,"updated_at": string,"validity_days": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "client_contact"?: string,"client_name_snapshot": string,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"delivery_terms"?: string,"doc_type"?: string,"id"?: string,"is_quick"?: boolean,"modeling_days"?: number,"modeling_desc"?: string,"modeling_fixed"?: number,"modeling_hours"?: number,"modeling_mode"?: string,"modeling_on"?: boolean,"modeling_rate"?: number | null,"notes"?: string,"organization_id": string,"payment_methods"?: (string)[],"payment_terms"?: string,"sequence_number"?: number | null,"sequence_year"?: number | null,"show_images"?: boolean,"status"?: string,"updated_at"?: string,"validity_days"?: number
+                    "client_contact"?: string,"client_name_snapshot": string,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"delivery_terms"?: string,"discount_kind"?: string | null,"discount_value"?: number | null,"doc_type"?: string,"id"?: string,"is_quick"?: boolean,"modeling_days"?: number,"modeling_desc"?: string,"modeling_fixed"?: number,"modeling_hours"?: number,"modeling_mode"?: string,"modeling_on"?: boolean,"modeling_rate"?: number | null,"notes"?: string,"organization_id": string,"payment_methods"?: (string)[],"payment_terms"?: string,"sequence_number"?: number | null,"sequence_year"?: number | null,"show_images"?: boolean,"status"?: string,"updated_at"?: string,"validity_days"?: number
                   }
                   Update: {
-                    "client_contact"?: string,"client_name_snapshot"?: string,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"delivery_terms"?: string,"doc_type"?: string,"id"?: string,"is_quick"?: boolean,"modeling_days"?: number,"modeling_desc"?: string,"modeling_fixed"?: number,"modeling_hours"?: number,"modeling_mode"?: string,"modeling_on"?: boolean,"modeling_rate"?: number | null,"notes"?: string,"organization_id"?: string,"payment_methods"?: (string)[],"payment_terms"?: string,"sequence_number"?: number | null,"sequence_year"?: number | null,"show_images"?: boolean,"status"?: string,"updated_at"?: string,"validity_days"?: number
+                    "client_contact"?: string,"client_name_snapshot"?: string,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"delivery_terms"?: string,"discount_kind"?: string | null,"discount_value"?: number | null,"doc_type"?: string,"id"?: string,"is_quick"?: boolean,"modeling_days"?: number,"modeling_desc"?: string,"modeling_fixed"?: number,"modeling_hours"?: number,"modeling_mode"?: string,"modeling_on"?: boolean,"modeling_rate"?: number | null,"notes"?: string,"organization_id"?: string,"payment_methods"?: (string)[],"payment_terms"?: string,"sequence_number"?: number | null,"sequence_year"?: number | null,"show_images"?: boolean,"status"?: string,"updated_at"?: string,"validity_days"?: number
                   }
                   Relationships: [
                     {
@@ -266,7 +266,7 @@ isOneToOne: false
                   ]
                 },"quote_item_lines": {
                   Row: {
-                    "created_at": string,"id": string,"image_path": string | null,"is_custom_total": boolean,"product_id": string | null,"product_name_snapshot": string,"quantity": number,"quote_id": string,"suggested_total_snapshot": number,"total_snapshot": number,"unit_price_snapshot": number
+                    "created_at": string,"discount_kind": string | null,"discount_value": number | null,"id": string,"image_path": string | null,"is_custom_total": boolean,"list_total_snapshot": number,"product_id": string | null,"product_name_snapshot": string,"quantity": number,"quote_id": string,"suggested_total_snapshot": number,"total_snapshot": number,"unit_price_snapshot": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -287,7 +287,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "_compute_quote_for_item":
+            "_apply_item_discount":
+{ Args: { "p_kind": string,"p_list_total": number,"p_quantity": number,"p_value": number }; Returns: number
+                           },
+"_compute_quote_for_item":
 { Args: { "p_product_id": string,"p_quantity": number }; Returns: Database["public"]['CompositeTypes']["quote_calc_result"]
                           SetofOptions: {
         from: "*"
@@ -330,6 +333,9 @@ isOneToOne: false
                            },
 "parse_duration_minutes":
 { Args: { "raw": string }; Returns: number
+                           },
+"set_quote_item_discount":
+{ Args: { "p_item_id": string,"p_kind": string,"p_value": number }; Returns: undefined
                            },
 "set_quote_item_total":
 { Args: { "p_custom_total": number,"p_item_id": string }; Returns: undefined

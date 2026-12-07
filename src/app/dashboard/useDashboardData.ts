@@ -22,6 +22,7 @@ import {
   machineDays,
   occupancy,
   periodMargin,
+  withDocumentDiscounts,
   periodRanges,
   quantitiesByProduct,
   topProducts,
@@ -33,7 +34,7 @@ import {
   type WeekPoint,
 } from '../../lib/dashboard/metrics'
 import { useOrg } from '../../lib/org/OrgProvider'
-import { quoteTotal } from '../../lib/quotes/totals'
+import { quoteDiscount, quoteTotal } from '../../lib/quotes/totals'
 
 const RECENT_COUNT = 5
 
@@ -48,6 +49,7 @@ function totalFor(quote: Quote, itemTotals: number[], defaultModelRate: number):
       fixed: quote.modeling_fixed,
     },
     defaultModelRate,
+    quoteDiscount(quote),
   )
 }
 
@@ -122,6 +124,22 @@ export function useDashboardData(period: PeriodKey, now: Date): DashboardData {
     )
   }, [quotes, itemTotalsQuery.data, defaultModelRate])
 
+  // Desconto do documento: fator total ÷ subtotal, para a margem não ignorar o desconto.
+  const discountFactors = useMemo(() => {
+    const byQuote = itemTotalsQuery.data ?? {}
+    const factors: Record<string, number> = {}
+    for (const q of quotes) {
+      if (!quoteDiscount(q)) continue
+      const subtotal = totalFor(
+        { ...q, discount_kind: null, discount_value: null },
+        byQuote[q.id] ?? [],
+        defaultModelRate,
+      )
+      if (subtotal > 0) factors[q.id] = totals[q.id] / subtotal
+    }
+    return factors
+  }, [quotes, itemTotalsQuery.data, defaultModelRate, totals])
+
   const days = PERIOD_DAYS[period]
   const currentDocs = useMemo(
     () => docsInPeriod(quotes, periodRanges(days, now).current, true),
@@ -173,7 +191,7 @@ export function useDashboardData(period: PeriodKey, now: Date): DashboardData {
     enabled: enabled && Object.keys(tierQuantities).length > 0,
   })
 
-  const costs = costsQuery.data ?? []
+  const costs = withDocumentDiscounts(costsQuery.data ?? [], discountFactors)
   const currentConversion = conversion(currentDocs)
   const previousConversion = conversion(previousDocs)
   const currentMargin = periodMargin(currentDocs, costs)

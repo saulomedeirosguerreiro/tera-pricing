@@ -10,6 +10,8 @@ type SheetProps = {
   /** "side": painel à direita no desktop; "center": modal central. No mobile vira bottom sheet. */
   placement?: 'side' | 'center'
   wide?: boolean
+  /** "center": altura do conteúdo em vez de esticar até o máximo. */
+  fit?: boolean
 }
 
 /**
@@ -24,6 +26,7 @@ export function Sheet({
   footer,
   placement = 'side',
   wide = false,
+  fit = false,
 }: SheetProps) {
   const ref = useRef<HTMLDialogElement>(null)
 
@@ -41,7 +44,7 @@ export function Sheet({
 
   const desktop =
     placement === 'center'
-      ? `sm:m-auto sm:h-auto sm:max-h-[90vh] sm:rounded-[20px] ${wide ? 'sm:w-[min(920px,94vw)]' : 'sm:w-[min(560px,94vw)]'}`
+      ? `sm:m-auto ${fit ? 'sm:h-fit' : 'sm:h-auto'} sm:max-h-[90vh] sm:rounded-[20px] ${wide ? 'sm:w-[min(920px,94vw)]' : 'sm:w-[min(560px,94vw)]'}`
       : `sm:ml-auto sm:mr-0 sm:mt-0 sm:mb-0 sm:h-full sm:max-h-full sm:rounded-none sm:rounded-l-[20px] ${wide ? 'sm:w-[min(760px,96vw)]' : 'sm:w-[min(480px,96vw)]'}`
 
   return (

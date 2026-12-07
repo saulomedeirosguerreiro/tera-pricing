@@ -32,6 +32,17 @@ describe('buildWhatsappMessage', () => {
     expect(text).not.toContain('Pagamento')
   })
 
+  it('mostra o preço original riscado no item com desconto e a linha do desconto do documento', () => {
+    const text = buildWhatsappMessage({
+      ...base,
+      items: [{ name: 'Vaso', quantity: 3, total: 33, listTotal: 36, discount: 'R$ 1,00/un' }],
+      discount: { label: '10%', amount: 3.3 },
+      total: 29.7,
+    })
+    expect(text).toMatch(/• Vaso — 3 un — ~R\$\s36,00~ R\$\s33,00 \(−R\$ 1,00\/un\)/)
+    expect(text).toMatch(/Desconto \(10%\): −R\$\s3,30\n\*Total: R\$\s29,70\*/)
+  })
+
   it('usa o rótulo de pedido', () => {
     expect(buildWhatsappMessage({ ...base, docLabel: 'Pedido' })).toContain('Segue o Pedido Nº')
   })

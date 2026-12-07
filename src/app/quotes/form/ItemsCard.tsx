@@ -8,7 +8,14 @@ import { publicAssetUrl } from '../../../lib/api/organizations'
 import type { Product } from '../../../lib/api/products'
 import type { QuoteItemLine } from '../../../lib/api/quotes'
 import { daysLabel, money } from '../../../lib/format'
+import {
+  discountedUnit,
+  discountLabel,
+  listUnitPrice,
+  toDiscount,
+} from '../../../lib/quotes/discount'
 import { AddItemSheet } from './AddItemSheet'
+import { ItemDiscountSheet } from './ItemDiscountSheet'
 import { QuickItemsEditor } from './QuickItemsEditor'
 import type { ItemTiming } from './useItemTiming'
 import { useItemTotalEditor } from './useItemTotalEditor'
@@ -51,6 +58,8 @@ export function ItemsCard({
   onChanged,
 }: ItemsCardProps) {
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [discountItemId, setDiscountItemId] = useState<string | null>(null)
+  const discountItem = items.find((item) => item.id === discountItemId) ?? null
   const [announce, setAnnounce] = useState('')
   const [highlight, setHighlight] = useState<Set<string>>(new Set())
   const pendingPrevIds = useRef<Set<string> | null>(null)
@@ -171,6 +180,7 @@ export function ItemsCard({
                     timing={timingByItem[item.id]}
                     showTiming={!isQuick}
                     onChanged={onChanged}
+                    onDiscount={(i) => setDiscountItemId(i.id)}
                     highlighted={highlight.has(item.id)}
                   />
                 ))}
@@ -186,6 +196,7 @@ export function ItemsCard({
                 tierList={tierList}
                 timing={timingByItem[item.id]}
                 onChanged={onChanged}
+                onDiscount={(i) => setDiscountItemId(i.id)}
                 highlighted={highlight.has(item.id)}
               />
             ))}
@@ -215,6 +226,15 @@ export function ItemsCard({
           quoteId={quoteId}
           initialRows={items.length === 0 ? 3 : 1}
           onChanged={handleQuickSaved}
+        />
+      ) : null}
+
+      {discountItem ? (
+        <ItemDiscountSheet
+          key={discountItem.id}
+          item={discountItem}
+          onClose={() => setDiscountItemId(null)}
+          onChanged={onChanged}
         />
       ) : null}
 
@@ -270,6 +290,8 @@ type RowProps = {
   timing: ItemTiming | undefined
   onChanged: () => Promise<void>
   highlighted?: boolean
+  /** Abre o editor de desconto do item (um só, fora da tabela). */
+  onDiscount: (item: QuoteItemLine) => void
   /** Coluna Prazo (só no orçamento padrão; itens rápidos não têm prazo calculado). */
   showTiming?: boolean
 }
@@ -279,11 +301,13 @@ function ItemTableRow({
   tierList,
   timing,
   onChanged,
+  onDiscount,
   highlighted,
   showTiming = true,
 }: RowProps) {
   const editor = useItemTotalEditor(item, onChanged)
   const note = tierNote(item, tierList)
+  const hasDiscount = toDiscount(item.discount_kind, item.discount_value) != null
   return (
     <tr
       className={`border-t border-divider align-top transition-colors duration-700 ${highlighted ? HIGHLIGHT : ''}`}
@@ -299,7 +323,9 @@ function ItemTableRow({
         </span>
       </td>
       <td className="px-3 py-3 text-right whitespace-nowrap">{item.quantity} un</td>
-      <td className="px-3 py-3 text-right whitespace-nowrap">{money(item.unit_price_snapshot)}</td>
+      <td className="px-3 py-3 text-right whitespace-nowrap">
+        <UnitPrice item={item} onEdit={() => onDiscount(item)} />
+      </td>
       {showTiming ? (
         <td className="px-3 py-3 text-right whitespace-nowrap text-muted">{timingText(timing)}</td>
       ) : null}
@@ -313,7 +339,8 @@ function ItemTableRow({
             inputMode="decimal"
             className={`${inputClass} !h-9 !w-28 text-right font-semibold`}
             value={editor.totalInput}
-            disabled={editor.busy}
+            disabled={editor.busy || hasDiscount}
+            title={hasDiscount ? 'Com desconto, ajuste pelo preço da unidade' : undefined}
             onChange={(e) => editor.setTotalInput(e.target.value)}
             onBlur={() => void editor.commitTotal()}
             onKeyDown={(e) => {
@@ -330,9 +357,10 @@ function ItemTableRow({
   )
 }
 
-function ItemCardRow({ item, tierList, timing, onChanged, highlighted }: RowProps) {
+function ItemCardRow({ item, tierList, timing, onChanged, onDiscount, highlighted }: RowProps) {
   const editor = useItemTotalEditor(item, onChanged)
   const note = tierNote(item, tierList)
+  const hasDiscount = toDiscount(item.discount_kind, item.discount_value) != null
   return (
     <li
       className={`-mx-4 px-4 py-3 transition-colors duration-700 ${highlighted ? HIGHLIGHT : ''}`}
@@ -343,9 +371,11 @@ function ItemCardRow({ item, tierList, timing, onChanged, highlighted }: RowProp
           <span className="block text-[15px] font-semibold text-ink">
             {item.product_name_snapshot}
           </span>
-          <span className="block text-[13px] text-muted">
-            {money(item.unit_price_snapshot)} / un · {item.quantity} un
-            {timing ? ` · ${timingText(timing)}` : ''}
+          <span className="flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted">
+            <UnitPrice item={item} onEdit={() => onDiscount(item)} compact />
+            <span>
+              / un · {item.quantity} un{timing ? ` · ${timingText(timing)}` : ''}
+            </span>
           </span>
           {note ? (
             <Badge tone="mint" className="mt-1">
@@ -363,7 +393,7 @@ function ItemCardRow({ item, tierList, timing, onChanged, highlighted }: RowProp
             aria-label={`Total de ${item.product_name_snapshot}`}
             className={`${inputClass} !h-11 flex-1 text-right max-sm:text-base font-semibold`}
             value={editor.totalInput}
-            disabled={editor.busy}
+            disabled={editor.busy || hasDiscount}
             onChange={(e) => editor.setTotalInput(e.target.value)}
             onBlur={() => void editor.commitTotal()}
           />
@@ -373,6 +403,63 @@ function ItemCardRow({ item, tierList, timing, onChanged, highlighted }: RowProp
       <SuggestedNote item={item} />
       {editor.error ? <p className="mt-1 text-xs text-bad">{editor.error}</p> : null}
     </li>
+  )
+}
+
+/**
+ * Preço da unidade, que também abre o editor de desconto. Com desconto: preço original riscado,
+ * preço final e o chip "−5%"/"−R$ 1,00".
+ */
+function UnitPrice({
+  item,
+  onEdit,
+  compact = false,
+}: {
+  item: QuoteItemLine
+  onEdit: () => void
+  compact?: boolean
+}) {
+  const discount = toDiscount(item.discount_kind, item.discount_value)
+  const unit = listUnitPrice(item)
+  return (
+    <button
+      type="button"
+      onClick={onEdit}
+      aria-label={
+        discount
+          ? `Editar desconto de ${item.product_name_snapshot}`
+          : `Dar desconto em ${item.product_name_snapshot}`
+      }
+      className={`group inline-flex items-center gap-1.5 rounded-md text-left focus-visible:outline-2 focus-visible:outline-mint-dark ${
+        compact
+          ? 'min-h-8'
+          : 'flex-col items-end gap-0.5 lg:-my-1 lg:px-1 lg:py-1 lg:hover:bg-mint-tint'
+      }`}
+    >
+      {discount ? (
+        <>
+          <s className="text-xs text-muted">{money(unit)}</s>
+          <span className="font-semibold text-ink">{money(discountedUnit(unit, discount))}</span>
+          <span className="rounded-full bg-mint-soft px-1.5 py-0.5 text-[11px] font-semibold text-link-hover">
+            −{discountLabel(discount)}
+          </span>
+        </>
+      ) : (
+        <>
+          <span className={compact ? 'text-muted' : 'text-ink'}>{money(unit)}</span>
+          <span
+            className={`inline-flex items-center gap-0.5 text-[11px] font-semibold text-link ${
+              compact
+                ? ''
+                : 'lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-visible:opacity-100'
+            }`}
+          >
+            <Icon name="tag" size={12} strokeWidth={2.2} />
+            desconto
+          </span>
+        </>
+      )}
+    </button>
   )
 }
 

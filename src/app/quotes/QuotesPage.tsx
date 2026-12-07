@@ -23,7 +23,7 @@ import {
   docTypeLabel,
   type QuoteStatus,
 } from '../../lib/quotes/status'
-import { quoteTotal } from '../../lib/quotes/totals'
+import { quoteDiscount, quoteTotal } from '../../lib/quotes/totals'
 import { normalizeSearch } from '../../lib/text'
 
 type StatusFilter = QuoteStatus | 'all'
@@ -93,6 +93,7 @@ export default function QuotesPage() {
         fixed: quote.modeling_fixed,
       },
       defaultModelRate,
+      quoteDiscount(quote),
     )
   }
 

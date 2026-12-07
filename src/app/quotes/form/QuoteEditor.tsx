@@ -28,6 +28,7 @@ import { friendlyError } from '../../../lib/errors'
 import { daysLabel, money } from '../../../lib/format'
 import { useOrg } from '../../../lib/org/OrgProvider'
 import { docTypeLabel, type QuoteStatus } from '../../../lib/quotes/status'
+import { discountLabel, documentDiscountAmount, toDiscount } from '../../../lib/quotes/discount'
 import { modelingTotal as calcModelingTotal } from '../../../lib/quotes/totals'
 import { buildWhatsappMessage, whatsappUrl } from '../../../lib/quotes/whatsapp'
 import {
@@ -67,6 +68,11 @@ function toFormValues(quote: Quote): QuoteFormInput {
     modeling_days: quote.modeling_days,
     modeling_desc: quote.modeling_desc,
     payment_methods: quote.payment_methods,
+    discount_kind:
+      quote.discount_kind === 'percent' || quote.discount_kind === 'amount'
+        ? quote.discount_kind
+        : null,
+    discount_value: quote.discount_value,
   }
 }
 
@@ -108,6 +114,8 @@ export function QuoteEditor({ org, customers, quote }: QuoteEditorProps) {
     fixed: watch('modeling_fixed'),
     days: watch('modeling_days'),
   }
+  const discountKind = watch('discount_kind')
+  const discountValue = watch('discount_value')
 
   const { data: items } = useQuery({
     queryKey: ['quote-items', quote.id],
@@ -141,7 +149,10 @@ export function QuoteEditor({ org, customers, quote }: QuoteEditorProps) {
         ),
       )
     : null
-  const total = itemsSubtotal + (modelingValue ?? 0)
+  const subtotal = itemsSubtotal + (modelingValue ?? 0)
+  const discount = toDiscount(discountKind, discountValue)
+  const discountAmount = documentDiscountAmount(subtotal, discount)
+  const total = subtotal - discountAmount
   const productionDays = timing.days + (modeling.on ? finite(modeling.days) : 0)
   const productionTime =
     itemList.length === 0 && !modeling.on ? '—' : daysLabel(productionDays, timing.hours)
@@ -222,8 +233,11 @@ export function QuoteEditor({ org, customers, quote }: QuoteEditorProps) {
         customerId = found.id
         clientName = found.name
       }
+      const hasDiscount = values.discount_kind != null && values.discount_value != null
       await updateQuote(quote.id, {
         ...values,
+        discount_kind: hasDiscount ? values.discount_kind : null,
+        discount_value: hasDiscount ? values.discount_value : null,
         customer_id: customerId,
         client_name_snapshot: clientName,
       })
@@ -264,11 +278,19 @@ export function QuoteEditor({ org, customers, quote }: QuoteEditorProps) {
       docLabel: docTypeLabel(quote.doc_type),
       number,
       clientName: quote.client_name_snapshot,
-      items: itemList.map((item) => ({
-        name: item.product_name_snapshot,
-        quantity: item.quantity,
-        total: item.total_snapshot,
-      })),
+      items: itemList.map((item) => {
+        const itemDiscount = toDiscount(item.discount_kind, item.discount_value)
+        return {
+          name: item.product_name_snapshot,
+          quantity: item.quantity,
+          total: item.total_snapshot,
+          listTotal: item.list_total_snapshot,
+          discount: itemDiscount
+            ? `${discountLabel(itemDiscount)}${itemDiscount.kind === 'amount' ? '/un' : ''}`
+            : undefined,
+        }
+      }),
+      discount: discount ? { label: discountLabel(discount), amount: discountAmount } : null,
       total,
       validityDays: quote.validity_days,
       paymentMethods: quote.payment_methods,
@@ -412,6 +434,16 @@ export function QuoteEditor({ org, customers, quote }: QuoteEditorProps) {
             itemCount={itemList.length}
             itemsSubtotal={itemsSubtotal}
             modelingTotal={modelingValue}
+            discount={{
+              kind: discountKind,
+              value: discountValue,
+              amount: discountAmount,
+              error: formState.errors.discount_value?.message,
+              onChange: (kind, value) => {
+                setValue('discount_kind', kind, { shouldDirty: true })
+                setValue('discount_value', value, { shouldDirty: true })
+              },
+            }}
             total={total}
             productionTime={productionTime}
             plates={timing.plates}
@@ -430,8 +462,13 @@ export function QuoteEditor({ org, customers, quote }: QuoteEditorProps) {
       <div className="h-40 lg:hidden" aria-hidden="true" />
       <div className="fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-20 border-t border-line-soft bg-white px-4 pt-3 pb-3 lg:hidden">
         <div className="mb-2 flex items-baseline justify-between">
-          <span className="text-[13px] text-muted">
+          <span className="flex items-center gap-2 text-[13px] text-muted">
             {quote.is_quick ? 'Total' : `Total · ${productionTime}`}
+            {discount && discountAmount > 0 ? (
+              <span className="rounded-full bg-mint-soft px-2 py-0.5 text-[11px] font-semibold text-link-hover">
+                −{discountLabel(discount)}
+              </span>
+            ) : null}
           </span>
           <span className="font-display text-[26px] leading-tight font-bold text-ink">
             {money(total)}
