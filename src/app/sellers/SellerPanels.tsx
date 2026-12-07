@@ -5,6 +5,7 @@ import { Avatar } from '../../components/ui/Avatar'
 import { Card, CardHeader } from '../../components/ui/Card'
 import { Sheet } from '../../components/ui/Sheet'
 import type { OrgMember } from '../../lib/api/members'
+import { publicAssetUrl } from '../../lib/api/organizations'
 import type { Quote } from '../../lib/api/quotes'
 import type { Seller } from '../../lib/api/sellers'
 import { formatDocument, formatPhone } from '../../lib/br'
@@ -30,6 +31,35 @@ export type SellerPanelProps = {
 
 const ACTION_CLASS =
   'flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-xl bg-ice px-3 text-[13px] font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark lg:min-h-11 lg:flex-row lg:gap-2'
+
+/** Foto do vendedor (ou iniciais). Com foto, vira um botão que abre a foto grande. */
+function SellerPhoto({ seller, size }: { seller: Seller; size: number }) {
+  const [open, setOpen] = useState(false)
+  const url = seller.image_path ? publicAssetUrl(seller.image_path) : null
+  const avatar = (
+    <Avatar name={seller.name} src={url} size={size} shape="rounded" className="font-display" />
+  )
+  if (!url) return avatar
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={`Ver foto de ${seller.name}`}
+        onClick={() => setOpen(true)}
+        className="shrink-0 cursor-zoom-in rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
+      >
+        {avatar}
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} placement="center" fit title={seller.name}>
+        <img
+          src={url}
+          alt={`Foto de ${seller.name}`}
+          className="mx-auto aspect-square w-full max-w-[512px] rounded-2xl bg-subtle object-contain"
+        />
+      </Sheet>
+    </>
+  )
+}
 
 /** WhatsApp, e-mail e copiar Pix. */
 function SellerActions({ seller }: { seller: Seller }) {
@@ -112,7 +142,7 @@ export function SellerDetail(props: SellerPanelProps) {
         {seller ? (
           <div className="mb-5 flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-4">
-              <Avatar name={seller.name} size={64} shape="rounded" className="font-display" />
+              <SellerPhoto seller={seller} size={64} />
               <div className="min-w-0 flex-1">
                 <h2 className="truncate font-display text-[22px] font-bold text-ink">
                   {seller.name}
@@ -190,7 +220,7 @@ export function SellerSheet(props: SellerPanelProps) {
       ) : seller ? (
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-3">
-            <Avatar name={seller.name} size={56} shape="rounded" className="font-display" />
+            <SellerPhoto seller={seller} size={56} />
             <p className="min-w-0 flex-1 text-[13px] text-muted">{summary}</p>
           </div>
           <SellerActions seller={seller} />

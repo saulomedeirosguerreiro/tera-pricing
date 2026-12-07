@@ -7,6 +7,7 @@ import { Icon } from '../../components/icons'
 import { Avatar } from '../../components/ui/Avatar'
 import { PageBody, PageHeader } from '../../components/ui/PageHeader'
 import { listMembers } from '../../lib/api/members'
+import { publicAssetUrl } from '../../lib/api/organizations'
 import { listQuoteItemTotalsByQuote, listQuotes, type Quote } from '../../lib/api/quotes'
 import { deleteSeller, listSellers, type Seller } from '../../lib/api/sellers'
 import { useOrg } from '../../lib/org/OrgProvider'
@@ -91,7 +92,7 @@ export default function SellersPage() {
       )
     )
       return
-    await deleteSeller(seller.id)
+    await deleteSeller(seller)
     select(null)
     await Promise.all([
       invalidate(),
@@ -181,7 +182,11 @@ export default function SellersPage() {
                       aria-current={active ? 'true' : undefined}
                       className={`flex min-h-[72px] w-full items-center gap-3 px-4 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-mint-dark lg:min-h-16 lg:py-2.5 ${active ? 'bg-mint-tint shadow-[inset_3px_0_0_#12a57c]' : 'bg-white hover:bg-subtle'}`}
                     >
-                      <Avatar name={seller.name} size={44} />
+                      <Avatar
+                        name={seller.name}
+                        src={seller.image_path ? publicAssetUrl(seller.image_path) : null}
+                        size={44}
+                      />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[15px] font-semibold text-ink lg:text-sm">
                           {seller.name}

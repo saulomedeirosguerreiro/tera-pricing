@@ -5,7 +5,7 @@ begin;
 
 create extension if not exists pgtap;
 
-select plan(16);
+select plan(18);
 
 -- ---------------------------------------------------------------- fixtures (as postgres)
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, email_change, email_change_token_new, recovery_token)
@@ -58,6 +58,16 @@ select throws_ok(
   $$ insert into sellers (organization_id, name, document)
      values ('abababab-abab-abab-abab-abababab0001', 'DV com letra', '12ABC34501DEXX') $$,
   '23514', null, 'CNPJ check digits must be numeric'
+);
+select lives_ok(
+  $$ update sellers set image_path = 'abababab-abab-abab-abab-abababab0001/sellers/abababab-abab-abab-abab-abababab5001-1.webp'
+     where id = 'abababab-abab-abab-abab-abababab5001' $$,
+  'seller photo inside the org folder is accepted'
+);
+select throws_ok(
+  $$ update sellers set image_path = 'cdcdcdcd-cdcd-cdcd-cdcd-cdcdcdcd0001/sellers/x.webp'
+     where id = 'abababab-abab-abab-abab-abababab5001' $$,
+  '23514', null, 'seller photo must live in the seller''s own org folder'
 );
 select throws_ok(
   $$ insert into sellers (organization_id, name, document)

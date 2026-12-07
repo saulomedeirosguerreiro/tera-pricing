@@ -1,11 +1,21 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState, type ChangeEvent } from 'react'
+import { useEffect, useState, type ChangeEvent } from 'react'
 import { useForm } from 'react-hook-form'
 import { Button } from '../../components/Button'
 import { displayNameFromEmail } from '../../components/layout/nav'
 import { SelectField, TextField } from '../../components/TextField'
+import { Avatar } from '../../components/ui/Avatar'
+import { ImageDropzone } from '../../components/ui/ImageDropzone'
+import { publicAssetUrl } from '../../lib/api/organizations'
+import { squarePhoto } from '../../lib/images'
 import type { OrgMember } from '../../lib/api/members'
-import { createSeller, updateSeller, type Seller } from '../../lib/api/sellers'
+import {
+  createSeller,
+  setSellerPhoto,
+  updateSeller,
+  uploadSellerPhoto,
+  type Seller,
+} from '../../lib/api/sellers'
 import { formatDocument, formatPhone, maskDocument, maskPhone } from '../../lib/br'
 import { COMMISSION_MAX, COMMISSION_MIN } from '../../lib/quotes/commission'
 import { asNumber } from '../quotes/form/shared'
@@ -44,6 +54,11 @@ export function SellerForm({
 }: SellerFormProps) {
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  // New seller: the photo is picked before saving and uploaded right after the seller exists.
+  const [pending, setPending] = useState<{ file: File; url: string } | null>(null)
+  const pendingUrl = pending?.url
+  useEffect(() => (pendingUrl ? () => URL.revokeObjectURL(pendingUrl) : undefined), [pendingUrl])
   const {
     register,
     handleSubmit,
@@ -71,12 +86,65 @@ export function SellerForm({
         setSaved(true)
         onSaved?.()
       } else {
-        await onCreated(await createSeller(orgId, values))
+        const created = await createSeller(orgId, values)
+        if (pending) {
+          try {
+            const path = await uploadSellerPhoto(orgId, created.id, pending.file)
+            await setSellerPhoto(created, path)
+            created.image_path = path
+          } catch {
+            // The seller is saved; the photo can be sent again from the seller's own form.
+          }
+        }
+        await onCreated(created)
       }
     } catch (err) {
       setError(friendlyError(err, 'Não foi possível salvar.'))
     }
   }
+
+  async function handlePhoto(file: File) {
+    setError(null)
+    const photo = await squarePhoto(file)
+    if (!seller) {
+      setPending({ file: photo, url: URL.createObjectURL(photo) })
+      return
+    }
+    setUploading(true)
+    try {
+      const path = await uploadSellerPhoto(orgId, seller.id, photo)
+      await setSellerPhoto(seller, path)
+      await onChanged()
+    } catch (err) {
+      setError(friendlyError(err, 'Não foi possível enviar a foto.'))
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  async function removePhoto() {
+    if (!seller) {
+      setPending(null)
+      return
+    }
+    if (!window.confirm('Remover a foto do vendedor?')) return
+    setError(null)
+    setUploading(true)
+    try {
+      await setSellerPhoto(seller, null)
+      await onChanged()
+    } catch (err) {
+      setError(friendlyError(err, 'Não foi possível remover a foto.'))
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const photoUrl = seller
+    ? seller.image_path
+      ? publicAssetUrl(seller.image_path)
+      : null
+    : (pending?.url ?? null)
 
   const optional = { setValueAs: emptyToNull }
   // Máscara enquanto digita: troca o texto do campo antes do react-hook-form ler.
@@ -97,6 +165,30 @@ export function SellerForm({
       noValidate
       className="flex flex-col gap-4"
     >
+      <div className="flex flex-col gap-1.5">
+        <ImageDropzone
+          label="Foto do vendedor"
+          hint="Opcional · aparece na lista e no detalhe do vendedor"
+          previewUrl={photoUrl}
+          placeholder={
+            <Avatar name={seller?.name ?? '?'} size={48} shape="rounded" variant="soft" />
+          }
+          uploading={uploading}
+          maxSizeMb={10}
+          onFile={(file) => void handlePhoto(file)}
+        />
+        {photoUrl ? (
+          <button
+            type="button"
+            disabled={uploading}
+            onClick={() => void removePhoto()}
+            className="self-start text-[13px] font-semibold text-danger hover:underline disabled:opacity-50 max-sm:min-h-11"
+          >
+            Remover foto
+          </button>
+        ) : null}
+      </div>
+
       <div className="grid gap-3.5 sm:grid-cols-2">
         <TextField
           label="Nome"

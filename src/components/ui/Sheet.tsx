@@ -51,8 +51,13 @@ export function Sheet({
     <dialog
       ref={ref}
       aria-label={title}
-      onClose={onClose}
+      // React bubbles close/cancel from a Sheet nested inside this one (e.g. a photo viewer):
+      // only this dialog's own events close it.
+      onClose={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
       onCancel={(e) => {
+        if (e.target !== e.currentTarget) return
         e.preventDefault()
         onClose()
       }}
