@@ -42,5 +42,7 @@ Vercel está integrada ao repositório) usa essas variáveis.
 1. Criar a primeira empresa de verdade pelo onboarding (`/onboarding`), já contra o banco remoto.
 2. Configurar SMTP quando for usar com clientes reais (ver seção 1).
 3. Conferir os Advisors do Supabase no painel.
-4. Definir um domínio próprio na Vercel, se for o caso (não feito aqui — depende de o usuário ter
-   um domínio).
+4. Domínio: `pricing.terahubs.com.br`, apontado pro projeto `tera-pricing` na Vercel via CNAME pra
+   `cname.vercel-dns.com` (o domínio raiz `terahubs.com.br` continua na landing page, em outro
+   projeto). Configuração feita direto no painel da Vercel + DNS do domínio — fora do alcance do
+   Claude Code nesta sessão (sem acesso a essas contas).
