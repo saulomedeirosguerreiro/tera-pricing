@@ -28,8 +28,9 @@ export function targetPixelWidth(cssWidth: number, pixelRatio: number): number {
 
 export async function renderPdfPages(blob: Blob, pixelWidth: number): Promise<PdfPageImage[]> {
   const lib = await loadPdfJs()
-  const doc = await lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise
+  const task = lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) })
   try {
+    const doc = await task.promise
     const pages: PdfPageImage[] = []
     for (let n = 1; n <= doc.numPages; n++) {
       const page = await doc.getPage(n)
@@ -44,6 +45,6 @@ export async function renderPdfPages(blob: Blob, pixelWidth: number): Promise<Pd
     }
     return pages
   } finally {
-    void doc.destroy()
+    void task.destroy()
   }
 }
