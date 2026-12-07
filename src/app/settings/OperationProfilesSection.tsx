@@ -2,8 +2,13 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useSearchParams } from 'react-router'
 import { Button } from '../../components/Button'
-import { TextField } from '../../components/TextField'
+import { EmptyState, ErrorState, LoadingBlock } from '../../components/EmptyState'
+import { SelectField, TextField } from '../../components/TextField'
+import { Card, CardHeader } from '../../components/ui/Card'
+import { Segmented } from '../../components/ui/Segmented'
+import { listProducts } from '../../lib/api/products'
 import { friendlyError } from '../../lib/errors'
 import {
   createOperationProfile,
@@ -68,16 +73,32 @@ export function OperationProfilesSection({
   canManage: boolean
 }) {
   const queryClient = useQueryClient()
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [params, setParams] = useSearchParams()
   const [actionError, setActionError] = useState<string | null>(null)
+  const selectedId = params.get('profile')
 
-  const { data: profiles, isLoading } = useQuery({
+  const profilesQuery = useQuery({
     queryKey: ['operation-profiles', orgId],
     queryFn: () => listOperationProfiles(orgId),
     enabled: canManage,
   })
+  const productsQuery = useQuery({
+    queryKey: ['products', orgId],
+    queryFn: () => listProducts(orgId),
+    enabled: canManage,
+  })
 
   if (!canManage) return null
+
+  const profiles = profilesQuery.data
+  const productCount = (profileId: string) =>
+    productsQuery.data?.filter((p) => p.operation_profile_id === profileId).length ?? 0
+
+  function select(id: string) {
+    const next = new URLSearchParams(params)
+    next.set('profile', id)
+    setParams(next, { replace: true })
+  }
 
   async function invalidate() {
     await queryClient.invalidateQueries({ queryKey: ['operation-profiles', orgId] })
@@ -86,13 +107,13 @@ export function OperationProfilesSection({
   async function handleNew() {
     const created = await createOperationProfile(orgId)
     await invalidate()
-    setSelectedId(created.id)
+    select(created.id)
   }
 
   async function handleDuplicate(profile: OperationProfile) {
     const created = await duplicateOperationProfile(profile)
     await invalidate()
-    setSelectedId(created.id)
+    select(created.id)
   }
 
   async function handleDelete(profile: OperationProfile, total: number) {
@@ -105,69 +126,95 @@ export function OperationProfilesSection({
     try {
       await deleteOperationProfile(profile.id, orgId)
       await invalidate()
-      setSelectedId(null)
+      const next = new URLSearchParams(params)
+      next.delete('profile')
+      setParams(next, { replace: true })
     } catch (err) {
       setActionError(friendlyError(err, 'Não foi possível excluir.'))
     }
   }
 
-  const selected = profiles?.find((p) => p.id === selectedId) ?? profiles?.[0] ?? null
+  if (profilesQuery.isLoading) return <LoadingBlock />
+  if (profilesQuery.isError || !profiles) {
+    return <ErrorState onRetry={() => void profilesQuery.refetch()} />
+  }
+  if (profiles.length === 0) {
+    return (
+      <EmptyState
+        icon="sliders"
+        title="Nenhum modelo de operação."
+        action={<Button onClick={() => void handleNew()}>+ Novo modelo</Button>}
+      />
+    )
+  }
+
+  const selected = profiles.find((p) => p.id === selectedId) ?? profiles[0]
 
   return (
-    <section className="mb-6 rounded-2xl border border-line bg-card p-5">
-      <h2 className="mb-1 text-sm font-semibold text-ink">Modelos de operação</h2>
-      <p className="mb-3 text-sm text-muted">
-        Crie um modelo para cada forma de produzir (outra impressora, outro filamento, outra
-        margem). Cada produto escolhe o seu modelo na página dele.
-      </p>
+    <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-5">
+      <section
+        aria-label="Modelos"
+        className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:w-[260px] lg:shrink-0 lg:flex-col lg:overflow-visible lg:px-0"
+      >
+        {profiles.map((profile, index) => {
+          const active = profile.id === selected.id
+          return (
+            <button
+              key={profile.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => select(profile.id)}
+              className={`min-w-[190px] shrink-0 rounded-xl bg-white p-3.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark lg:min-w-0 ${active ? 'border-[1.5px] border-mint-dark' : 'border border-line-soft hover:border-dash'}`}
+            >
+              <span className="block truncate text-sm font-semibold text-ink">{profile.name}</span>
+              <span className="mt-0.5 block text-xs text-muted">
+                {productCount(profile.id)} {productCount(profile.id) === 1 ? 'produto' : 'produtos'}
+                {index === 0 ? ' · em uso' : ''}
+              </span>
+            </button>
+          )
+        })}
+        <button
+          type="button"
+          onClick={() => void handleNew()}
+          className="h-11 min-w-[150px] shrink-0 rounded-xl border-[1.5px] border-dashed border-dash text-[13px] font-semibold text-ink-2 hover:border-ink-3 focus-visible:outline-2 focus-visible:outline-mint-dark lg:min-w-0"
+        >
+          + Novo modelo
+        </button>
+      </section>
 
-      {isLoading || !profiles ? (
-        <p className="text-sm text-muted">Carregando…</p>
-      ) : (
-        <>
-          <div className="mb-3 flex flex-wrap gap-2">
-            {profiles.map((profile) => (
-              <button
-                key={profile.id}
-                type="button"
-                onClick={() => setSelectedId(profile.id)}
-                className={
-                  profile.id === (selected?.id ?? '')
-                    ? 'rounded-lg bg-ink px-3 py-1.5 text-sm font-medium text-white'
-                    : 'rounded-lg border border-line px-3 py-1.5 text-sm text-ink hover:border-ink-3'
-                }
-              >
-                {profile.name}
-              </button>
-            ))}
-          </div>
-          <div className="mb-4 flex gap-2">
-            <Button variant="ghost" onClick={() => void handleNew()}>
-              + Novo modelo
+      <div className="flex min-w-0 flex-1 flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="max-w-xl text-[13px] text-muted">
+            Crie um modelo para cada forma de produzir (outra impressora, outro filamento, outra
+            margem). Cada produto escolhe o seu modelo na página dele.
+          </p>
+          <div className="flex gap-2">
+            <Button variant="secondary" size="sm" onClick={() => void handleDuplicate(selected)}>
+              Duplicar
             </Button>
-            {selected ? (
-              <>
-                <Button variant="ghost" onClick={() => void handleDuplicate(selected)}>
-                  Duplicar
-                </Button>
-                <Button
-                  variant="ghost"
-                  onClick={() => void handleDelete(selected, profiles.length)}
-                >
-                  Excluir
-                </Button>
-              </>
-            ) : null}
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={() => void handleDelete(selected, profiles.length)}
+            >
+              Excluir
+            </Button>
           </div>
-          {actionError ? <p className="mb-3 text-sm text-bad">{actionError}</p> : null}
-          {selected ? (
-            <ProfileForm key={selected.id} profile={selected} onSaved={() => void invalidate()} />
-          ) : null}
-        </>
-      )}
-    </section>
+        </div>
+        {actionError ? (
+          <p role="alert" className="text-sm text-bad">
+            {actionError}
+          </p>
+        ) : null}
+        <ProfileForm key={selected.id} profile={selected} onSaved={() => void invalidate()} />
+      </div>
+    </div>
   )
 }
+
+const GRID = 'grid gap-3.5 sm:grid-cols-[repeat(auto-fit,minmax(190px,1fr))]'
+const NUM = 'text-base sm:text-sm'
 
 function ProfileForm({ profile, onSaved }: { profile: OperationProfile; onSaved: () => void }) {
   const [saved, setSaved] = useState(false)
@@ -176,6 +223,7 @@ function ProfileForm({ profile, onSaved }: { profile: OperationProfile; onSaved:
     register,
     handleSubmit,
     watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<OperationProfileInput>({
     resolver: zodResolver(operationProfileSchema),
@@ -195,224 +243,122 @@ function ProfileForm({ profile, onSaved }: { profile: OperationProfile; onSaved:
     }
   }
 
+  const num = (
+    name: Exclude<keyof OperationProfileInput, 'name' | 'price_mode' | 'tax_on_top' | 'round_step'>,
+    label: string,
+    step: string,
+  ) => (
+    <TextField
+      label={label}
+      type="number"
+      step={step}
+      className={NUM}
+      error={errors[name]?.message}
+      {...register(name, { setValueAs: asNumber })}
+    />
+  )
+
   return (
-    <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate className="space-y-5">
-      <TextField label="Nome do modelo" error={errors.name?.message} {...register('name')} />
-
-      <fieldset className="rounded-xl border border-line p-4">
-        <legend className="px-1 text-sm font-semibold text-ink">Material e energia</legend>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+    <form
+      onSubmit={(e) => void handleSubmit(onSubmit)(e)}
+      noValidate
+      className="flex flex-col gap-4"
+    >
+      <Card className="p-[22px]">
+        <CardHeader
+          title="Máquina e energia"
+          subtitle="Usado para o custo de energia e desgaste por hora de impressão."
+        />
+        <div className={GRID}>
           <TextField
-            label="Filamento (padrão) R$/kg"
-            type="number"
-            step="0.01"
-            error={errors.filament_price_kg?.message}
-            {...register('filament_price_kg', { setValueAs: asNumber })}
+            label="Nome do modelo"
+            className={NUM}
+            error={errors.name?.message}
+            {...register('name')}
           />
-          <TextField
-            label="Energia elétrica R$/kWh"
-            type="number"
-            step="0.01"
-            error={errors.kwh_price?.message}
-            {...register('kwh_price', { setValueAs: asNumber })}
-          />
-          <TextField
-            label="Consumo da impressora (W)"
-            type="number"
-            step="1"
-            error={errors.printer_watts?.message}
-            {...register('printer_watts', { setValueAs: asNumber })}
-          />
+          {num('machines', 'Impressoras', '1')}
+          {num('printer_price', 'Preço da impressora + AMS (R$)', '0.01')}
+          {num('printer_life_hours', 'Vida útil estimada (h)', '1')}
+          {num('printer_watts', 'Consumo da impressora (W)', '1')}
+          {num('kwh_price', 'Energia elétrica R$/kWh', '0.01')}
+          {num('maintenance_hour', 'Manutenção (R$/h)', '0.01')}
+          {num('filament_price_kg', 'Filamento (padrão) R$/kg', '0.01')}
         </div>
-      </fieldset>
+      </Card>
 
-      <fieldset className="rounded-xl border border-line p-4">
-        <legend className="px-1 text-sm font-semibold text-ink">Máquina</legend>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <TextField
-            label="Preço da impressora + AMS (R$)"
-            type="number"
-            step="0.01"
-            error={errors.printer_price?.message}
-            {...register('printer_price', { setValueAs: asNumber })}
-          />
-          <TextField
-            label="Vida útil estimada (h)"
-            type="number"
-            step="1"
-            error={errors.printer_life_hours?.message}
-            {...register('printer_life_hours', { setValueAs: asNumber })}
-          />
-          <TextField
-            label="Manutenção (R$/h)"
-            type="number"
-            step="0.01"
-            error={errors.maintenance_hour?.message}
-            {...register('maintenance_hour', { setValueAs: asNumber })}
-          />
-          <TextField
-            label="Tempo por troca de cor (s)"
-            type="number"
-            step="1"
-            error={errors.swap_seconds?.message}
-            {...register('swap_seconds', { setValueAs: asNumber })}
-          />
-          <TextField
-            label="Impressoras"
-            type="number"
-            step="1"
-            error={errors.machines?.message}
-            {...register('machines', { setValueAs: asNumber })}
-          />
-          <TextField
-            label="Horas de produção por dia"
-            type="number"
-            step="0.1"
-            error={errors.hours_per_day?.message}
-            {...register('hours_per_day', { setValueAs: asNumber })}
-          />
+      <Card className="p-[22px]">
+        <CardHeader title="Tempo, trocas e mão de obra" />
+        <div className={GRID}>
+          {num('hours_per_day', 'Horas de produção por dia', '0.1')}
+          {num('swap_seconds', 'Tempo por troca de cor (s)', '1')}
+          {num('labor_rate_hour', 'Valor da sua hora (R$/h)', '0.01')}
+          {num('plate_setup_min', 'Preparo por mesa (min)', '1')}
+          {num('order_setup_min', 'Atendimento por pedido (min)', '1')}
+          {num('fail_rate_pct', 'Taxa de falha (%)', '0.1')}
         </div>
-      </fieldset>
+      </Card>
 
-      <fieldset className="rounded-xl border border-line p-4">
-        <legend className="px-1 text-sm font-semibold text-ink">Mão de obra e perdas</legend>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <TextField
-            label="Valor da sua hora (R$/h)"
-            type="number"
-            step="0.01"
-            error={errors.labor_rate_hour?.message}
-            {...register('labor_rate_hour', { setValueAs: asNumber })}
-          />
-          <TextField
-            label="Preparo por mesa (min)"
-            type="number"
-            step="1"
-            error={errors.plate_setup_min?.message}
-            {...register('plate_setup_min', { setValueAs: asNumber })}
-          />
-          <TextField
-            label="Atendimento por pedido (min)"
-            type="number"
-            step="1"
-            error={errors.order_setup_min?.message}
-            {...register('order_setup_min', { setValueAs: asNumber })}
-          />
-          <TextField
-            label="Taxa de falha (%)"
-            type="number"
-            step="0.1"
-            error={errors.fail_rate_pct?.message}
-            {...register('fail_rate_pct', { setValueAs: asNumber })}
-          />
-        </div>
-      </fieldset>
-
-      <fieldset className="rounded-xl border border-line p-4">
-        <legend className="px-1 text-sm font-semibold text-ink">Lucro</legend>
-        <label className="mb-3 flex max-w-sm flex-col gap-1 text-sm font-medium text-muted">
-          Como calcular o lucro
-          <select
-            className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink"
-            {...register('price_mode')}
-          >
-            <option value="cascade">Garantia + lucro sobre o custo</option>
-            <option value="margin">Margem única sobre o preço de venda</option>
-          </select>
-        </label>
-        {priceMode === 'margin' ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <TextField
-              label="Margem de lucro (%)"
-              type="number"
-              step="0.1"
-              error={errors.margin_pct?.message}
-              {...register('margin_pct', { setValueAs: asNumber })}
+      <Card className="p-[22px]">
+        <CardHeader
+          title="Formação de preço"
+          action={
+            <Segmented
+              label="Modo de preço"
+              tone="light"
+              value={priceMode}
+              onChange={(value) => setValue('price_mode', value, { shouldDirty: true })}
+              options={[
+                { value: 'cascade', label: 'Cascata' },
+                { value: 'margin', label: 'Margem sobre o preço' },
+              ]}
             />
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <TextField
-              label="Garantia sobre o custo (%)"
-              type="number"
-              step="0.1"
-              error={errors.guard_pct?.message}
-              {...register('guard_pct', { setValueAs: asNumber })}
-            />
-            <TextField
-              label="Lucro (%)"
-              type="number"
-              step="0.1"
-              error={errors.profit_pct?.message}
-              {...register('profit_pct', { setValueAs: asNumber })}
-            />
-            <label className="mb-3 flex flex-col gap-1 text-sm font-medium text-muted">
-              Impostos e taxas
-              <select
-                className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink"
-                {...register('tax_on_top')}
-              >
+          }
+        />
+        <div className={GRID}>
+          {priceMode === 'margin' ? (
+            num('margin_pct', 'Margem de lucro (%)', '0.1')
+          ) : (
+            <>
+              {num('guard_pct', 'Garantia sobre o custo (%)', '0.1')}
+              {num('profit_pct', 'Lucro (%)', '0.1')}
+              <SelectField label="Impostos e taxas" className={NUM} {...register('tax_on_top')}>
                 <option value="no">Saem do lucro</option>
                 <option value="yes">Somados ao preço</option>
-              </select>
-            </label>
-          </div>
-        )}
-      </fieldset>
-
-      <fieldset className="rounded-xl border border-line p-4">
-        <legend className="px-1 text-sm font-semibold text-ink">Preço de venda</legend>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <TextField
-            label="Impostos (%)"
-            type="number"
-            step="0.1"
-            error={errors.tax_pct?.message}
-            {...register('tax_pct', { setValueAs: asNumber })}
-          />
-          <TextField
-            label="Taxas de pagamento (%)"
-            type="number"
-            step="0.1"
-            error={errors.fees_pct?.message}
-            {...register('fees_pct', { setValueAs: asNumber })}
-          />
-          <TextField
-            label="Comissão de vendas (%)"
-            type="number"
-            step="0.1"
-            error={errors.commission_pct?.message}
-            {...register('commission_pct', { setValueAs: asNumber })}
-          />
-          <label className="mb-3 flex flex-col gap-1 text-sm font-medium text-muted">
-            Arredondar preço para cima
-            <select
-              className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink"
-              {...register('round_step', { setValueAs: asNumber })}
-            >
-              {ROUND_OPTIONS.map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <TextField
-            label="Markup do revendedor (×)"
-            type="number"
-            step="0.1"
-            error={errors.reseller_markup?.message}
-            {...register('reseller_markup', { setValueAs: asNumber })}
-          />
+              </SelectField>
+            </>
+          )}
+          {num('tax_pct', 'Impostos (%)', '0.1')}
+          {num('fees_pct', 'Taxas de pagamento (%)', '0.1')}
+          {num('commission_pct', 'Comissão de vendas (%)', '0.1')}
+          <SelectField
+            label="Arredondar preço para cima"
+            className={NUM}
+            {...register('round_step', { setValueAs: asNumber })}
+          >
+            {ROUND_OPTIONS.map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </SelectField>
+          {num('reseller_markup', 'Markup do revendedor (×)', '0.1')}
         </div>
-      </fieldset>
+      </Card>
 
-      {error ? <p className="text-sm text-bad">{error}</p> : null}
-      <div className="flex items-center gap-3">
+      {error ? (
+        <p role="alert" className="text-sm text-bad">
+          {error}
+        </p>
+      ) : null}
+      <div className="flex items-center justify-end gap-3">
+        {saved ? (
+          <span role="status" className="text-sm text-link">
+            Salvo.
+          </span>
+        ) : null}
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? 'Salvando…' : 'Salvar modelo'}
         </Button>
-        {saved ? <span className="text-sm text-mint-dark">Salvo.</span> : null}
       </div>
     </form>
   )

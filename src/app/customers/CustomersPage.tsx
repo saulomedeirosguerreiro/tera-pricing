@@ -1,220 +1,162 @@
-import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { Button } from '../../components/Button'
-import { EmptyState, ErrorState } from '../../components/EmptyState'
-import { TextField } from '../../components/TextField'
-import { publicAssetUrl } from '../../lib/api/organizations'
-import {
-  createCustomer,
-  deleteCustomer,
-  listCustomers,
-  updateCustomer,
-  updateCustomerImagePath,
-  uploadCustomerImage,
-  type Customer,
-} from '../../lib/api/customers'
-import { friendlyError } from '../../lib/errors'
+import { EmptyState, ErrorState, LoadingBlock } from '../../components/EmptyState'
+import { Icon } from '../../components/icons'
+import { PageBody, PageHeader } from '../../components/ui/PageHeader'
+import { deleteCustomer, listCustomers, type Customer } from '../../lib/api/customers'
+import { listQuoteItemTotalsByQuote, listQuotes, type Quote } from '../../lib/api/quotes'
 import { useOrg } from '../../lib/org/OrgProvider'
-import { customerSchema, type CustomerInput } from '../../lib/validation/customers'
+import { normalizeSearch } from '../../lib/text'
+import { CustomerDetail } from './CustomerDetail'
+import { CustomerList } from './CustomerList'
+import { CustomerSheet } from './CustomerSheet'
+import { acceptedTotal, quotesByCustomer, totalOfQuote } from './customerStats'
+import { useIsDesktop } from './useIsDesktop'
+
+const NEW_ID = 'new'
+const NO_QUOTES: Quote[] = []
 
 export default function CustomersPage() {
   const { activeMembership } = useOrg()
   const org = activeMembership?.organization
   const queryClient = useQueryClient()
-  const [selected, setSelected] = useState<Customer | null | 'new'>(null)
+  const isDesktop = useIsDesktop()
+  const [params, setParams] = useSearchParams()
+  const [query, setQuery] = useState('')
+  const selectedParam = params.get('id')
 
-  const {
-    data: customers,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery({
+  const customersQuery = useQuery({
     queryKey: ['customers', org?.id],
     queryFn: () => listCustomers(org!.id),
     enabled: !!org,
   })
+  const quotesQuery = useQuery({
+    queryKey: ['quotes', org?.id],
+    queryFn: () => listQuotes(org!.id),
+    enabled: !!org,
+  })
+  const quoteIds = useMemo(() => quotesQuery.data?.map((q) => q.id) ?? [], [quotesQuery.data])
+  const totalsQuery = useQuery({
+    queryKey: ['quote-item-totals', org?.id, quoteIds],
+    queryFn: () => listQuoteItemTotalsByQuote(quoteIds),
+    enabled: !!org && quotesQuery.isSuccess,
+  })
+
+  const customers = customersQuery.data
+  const grouped = useMemo(() => quotesByCustomer(quotesQuery.data ?? []), [quotesQuery.data])
+  const counts = useMemo(
+    () => new Map([...grouped].map(([id, list]) => [id, list.length])),
+    [grouped],
+  )
+  const filtered = useMemo(() => {
+    const needle = normalizeSearch(query.trim())
+    if (!needle || !customers) return customers ?? []
+    return customers.filter((c) => normalizeSearch(`${c.name} ${c.contact ?? ''}`).includes(needle))
+  }, [customers, query])
 
   if (!org) return null
   const orgId = org.id
+  const defaultRate = org.default_model_rate
+
+  const isNew = selectedParam === NEW_ID
+  const fromParam = customers?.find((c) => c.id === selectedParam) ?? null
+  const selected: Customer | null = isNew
+    ? null
+    : (fromParam ?? (isDesktop ? (filtered[0] ?? null) : null))
+  const panelOpen = isNew || selected !== null
+  const selectedQuotes = selected ? (grouped.get(selected.id) ?? NO_QUOTES) : NO_QUOTES
+  const itemTotals = totalsQuery.data ?? {}
+
+  function select(id: string | null) {
+    setParams(id ? { id } : {}, { replace: true })
+  }
 
   async function invalidate() {
     await queryClient.invalidateQueries({ queryKey: ['customers', orgId] })
+  }
+
+  async function handleCreated(created: Customer) {
+    await invalidate()
+    select(created.id)
   }
 
   async function handleDelete(customer: Customer) {
     if (!window.confirm(`Excluir "${customer.name}"? Orçamentos já feitos continuam intactos.`))
       return
     await deleteCustomer(customer.id)
-    if (selected !== 'new' && selected?.id === customer.id) setSelected(null)
-    await invalidate()
+    select(null)
+    await Promise.all([
+      invalidate(),
+      queryClient.invalidateQueries({ queryKey: ['quotes', orgId] }),
+    ])
   }
 
-  return (
-    <div className="mx-auto grid max-w-5xl gap-6 p-6 sm:grid-cols-[1fr_1.2fr]">
-      <div>
-        <div className="mb-4 flex items-center justify-between">
-          <h1 className="font-display text-2xl font-bold text-ink">Clientes</h1>
-          <Button onClick={() => setSelected('new')}>+ Novo cliente</Button>
-        </div>
-        {isLoading ? (
-          <p className="text-sm text-muted">Carregando…</p>
-        ) : isError ? (
-          <ErrorState onRetry={() => void refetch()} />
-        ) : customers && customers.length === 0 ? (
-          <EmptyState
-            title="Nenhum cliente cadastrado ainda."
-            action={<Button onClick={() => setSelected('new')}>+ Novo cliente</Button>}
-          />
-        ) : (
-          <ul className="space-y-2">
-            {customers?.map((customer) => (
-              <li
-                key={customer.id}
-                className="flex items-center justify-between rounded-xl border border-line bg-card p-3"
-              >
-                <button
-                  type="button"
-                  className="flex flex-1 items-center gap-3 rounded text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
-                  onClick={() => setSelected(customer)}
-                >
-                  {customer.image_path ? (
-                    <img
-                      src={publicAssetUrl(customer.image_path)}
-                      alt=""
-                      className="h-10 w-10 rounded-lg border border-line object-contain"
-                    />
-                  ) : (
-                    <div className="h-10 w-10 rounded-lg border border-dashed border-line" />
-                  )}
-                  <span>
-                    <span className="block font-medium text-ink">{customer.name}</span>
-                    {customer.contact ? (
-                      <span className="block text-xs text-muted">{customer.contact}</span>
-                    ) : null}
-                  </span>
-                </button>
-                <Button variant="ghost" onClick={() => void handleDelete(customer)}>
-                  Excluir
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+  const detailProps = {
+    orgId,
+    customer: selected ?? undefined,
+    quotes: selectedQuotes,
+    totalOf: (quote: Quote) => totalOfQuote(quote, itemTotals, defaultRate),
+    acceptedSum: acceptedTotal(selectedQuotes, itemTotals, defaultRate),
+    onCreated: handleCreated,
+    onChanged: invalidate,
+    onDelete: (customer: Customer) => void handleDelete(customer),
+    onClose: () => select(null),
+  }
 
-      {selected ? (
-        <CustomerForm
-          key={selected === 'new' ? 'new' : selected.id}
-          orgId={orgId}
-          customer={selected === 'new' ? undefined : selected}
-          onSaved={() => {
-            void invalidate()
-            setSelected(null)
-          }}
-          onCancel={() => setSelected(null)}
-        />
-      ) : (
-        <p className="self-start text-sm text-muted">
-          Selecione um cliente para editar, ou crie um novo.
-        </p>
-      )}
-    </div>
+  const newButton = (
+    <Button
+      onClick={() => select(NEW_ID)}
+      aria-label="Novo cliente"
+      className="max-lg:w-11 max-lg:px-0"
+    >
+      <Icon name="plus" size={16} strokeWidth={2.2} />
+      <span className="max-lg:sr-only">Novo cliente</span>
+    </Button>
   )
-}
 
-function CustomerForm({
-  orgId,
-  customer,
-  onSaved,
-  onCancel,
-}: {
-  orgId: string
-  customer?: Customer
-  onSaved: () => void
-  onCancel: () => void
-}) {
-  const [error, setError] = useState<string | null>(null)
-  const [savedCustomer, setSavedCustomer] = useState<Customer | undefined>(customer)
-  const [uploading, setUploading] = useState(false)
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<CustomerInput>({
-    resolver: zodResolver(customerSchema),
-    defaultValues: { name: customer?.name ?? '', contact: customer?.contact ?? '' },
-  })
-
-  async function onSubmit(values: CustomerInput) {
-    setError(null)
-    try {
-      if (savedCustomer) {
-        await updateCustomer(savedCustomer.id, values)
-        onSaved()
-      } else {
-        const created = await createCustomer(orgId, values)
-        setSavedCustomer(created)
-      }
-    } catch (err) {
-      setError(friendlyError(err, 'Não foi possível salvar.'))
-    }
-  }
-
-  async function handleImageChange(file: File | null) {
-    if (!file || !savedCustomer) return
-    setUploading(true)
-    setError(null)
-    try {
-      const path = await uploadCustomerImage(orgId, savedCustomer.id, file)
-      await updateCustomerImagePath(savedCustomer.id, path)
-      setSavedCustomer({ ...savedCustomer, image_path: path })
-    } catch (err) {
-      setError(friendlyError(err, 'Não foi possível enviar a foto.'))
-    } finally {
-      setUploading(false)
-    }
+  let content
+  if (customersQuery.isLoading) {
+    content = <LoadingBlock />
+  } else if (customersQuery.isError) {
+    content = <ErrorState onRetry={() => void customersQuery.refetch()} />
+  } else if (customers && customers.length === 0 && !isNew) {
+    content = (
+      <EmptyState
+        icon="users"
+        title="Nenhum cliente cadastrado ainda."
+        description="Cadastre quem você orça para reaproveitar os dados em cada orçamento."
+        action={<Button onClick={() => select(NEW_ID)}>Novo cliente</Button>}
+      />
+    )
+  } else {
+    content = (
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(340px,400px)_minmax(0,1fr)]">
+        <CustomerList
+          customers={filtered}
+          counts={counts}
+          selectedId={isNew ? null : (selected?.id ?? null)}
+          query={query}
+          onQueryChange={setQuery}
+          onSelect={select}
+        />
+        {isDesktop && panelOpen ? <CustomerDetail {...detailProps} /> : null}
+      </div>
+    )
   }
 
   return (
-    <section className="h-fit rounded-2xl border border-line bg-card p-5">
-      <h2 className="mb-3 text-sm font-semibold text-ink">
-        {savedCustomer ? 'Editar cliente' : 'Novo cliente'}
-      </h2>
-      <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate className="space-y-4">
-        <TextField label="Nome" error={errors.name?.message} {...register('name')} />
-        <TextField
-          label="Contato"
-          placeholder="telefone, e-mail ou pessoa de contato"
-          error={errors.contact?.message}
-          {...register('contact', {
-            setValueAs: (value: string) => (value === '' ? null : value),
-          })}
-        />
-        {savedCustomer ? (
-          <label className="flex flex-col gap-1 text-sm font-medium text-muted">
-            Foto / logo
-            <input
-              type="file"
-              accept="image/*"
-              disabled={uploading}
-              onChange={(e) => void handleImageChange(e.target.files?.[0] ?? null)}
-            />
-          </label>
-        ) : (
-          <p className="text-xs text-muted">Salve o cliente para poder enviar uma foto.</p>
-        )}
-        {error ? <p className="text-sm text-bad">{error}</p> : null}
-        <div className="flex gap-3">
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Salvando…' : savedCustomer ? 'Salvar' : 'Criar cliente'}
-          </Button>
-          <Button type="button" variant="ghost" onClick={onCancel}>
-            {savedCustomer ? 'Fechar' : 'Cancelar'}
-          </Button>
-        </div>
-      </form>
-    </section>
+    <PageBody>
+      <PageHeader
+        title="Clientes"
+        subtitle="Empresas e revendedores para quem você orça"
+        actions={newButton}
+      />
+      {content}
+      {!isDesktop && panelOpen ? (
+        <CustomerSheet key={selected?.id ?? NEW_ID} {...detailProps} />
+      ) : null}
+    </PageBody>
   )
 }

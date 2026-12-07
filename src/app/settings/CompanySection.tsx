@@ -1,14 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { Button } from '../../components/Button'
 import { TextField } from '../../components/TextField'
+import { Card, CardHeader } from '../../components/ui/Card'
 import { updateCompanyDetails, type Organization } from '../../lib/api/organizations'
 import { friendlyError } from '../../lib/errors'
 import {
   companySettingsSchema,
   type CompanySettingsInput,
 } from '../../lib/validation/operationProfiles'
+import { TiersEditor } from './TiersEditor'
+
+const GRID = 'grid gap-3.5 sm:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]'
 
 /** owner/admin only, same gate as Branding — these fields print on every quote/PDF. */
 export function CompanySection({
@@ -25,6 +29,7 @@ export function CompanySection({
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<CompanySettingsInput>({
     resolver: zodResolver(companySettingsSchema),
@@ -54,11 +59,27 @@ export function CompanySection({
   }
 
   return (
-    <section className="mb-6 rounded-2xl border border-line bg-card p-5">
-      <h2 className="mb-3 text-sm font-semibold text-ink">Empresa e orçamento</h2>
-      <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} noValidate className="space-y-4">
-        <TextField label="Nome da empresa" error={errors.name?.message} {...register('name')} />
-        <div className="grid grid-cols-2 gap-3">
+    <Card className="p-[22px]">
+      <CardHeader title="Empresa e orçamento" />
+      <form
+        onSubmit={(e) => void handleSubmit(onSubmit)(e)}
+        noValidate
+        className="flex flex-col gap-5"
+      >
+        <div className={GRID}>
+          <TextField label="Nome da empresa" error={errors.name?.message} {...register('name')} />
+          <TextField label="CNPJ" error={errors.doc_cnpj?.message} {...register('doc_cnpj')} />
+          <TextField label="E-mail" error={errors.doc_email?.message} {...register('doc_email')} />
+          <TextField
+            label="Telefone / WhatsApp"
+            error={errors.doc_phone?.message}
+            {...register('doc_phone')}
+          />
+          <TextField
+            label="Cidade / UF"
+            error={errors.doc_city?.message}
+            {...register('doc_city')}
+          />
           <TextField
             label="Hora de modelagem (R$/h)"
             type="number"
@@ -68,34 +89,34 @@ export function CompanySection({
               setValueAs: (value: string) => (value === '' ? NaN : Number(value)),
             })}
           />
-          <TextField
-            label="Faixas de quantidade da tabela B2B"
-            error={errors.quantity_tiers?.message}
-            {...register('quantity_tiers')}
-          />
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <TextField label="CNPJ" error={errors.doc_cnpj?.message} {...register('doc_cnpj')} />
-          <TextField
-            label="Telefone / WhatsApp"
-            error={errors.doc_phone?.message}
-            {...register('doc_phone')}
-          />
-          <TextField label="E-mail" error={errors.doc_email?.message} {...register('doc_email')} />
-          <TextField
-            label="Cidade / UF"
-            error={errors.doc_city?.message}
-            {...register('doc_city')}
-          />
-        </div>
-        {error ? <p className="text-sm text-bad">{error}</p> : null}
-        <div className="flex items-center gap-3">
+        <Controller
+          control={control}
+          name="quantity_tiers"
+          render={({ field }) => (
+            <TiersEditor
+              value={field.value}
+              onChange={field.onChange}
+              error={errors.quantity_tiers?.message}
+            />
+          )}
+        />
+        {error ? (
+          <p role="alert" className="text-sm text-bad">
+            {error}
+          </p>
+        ) : null}
+        <div className="flex items-center justify-end gap-3 border-t border-divider pt-4">
+          {saved ? (
+            <span role="status" className="text-sm text-link">
+              Salvo.
+            </span>
+          ) : null}
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Salvando…' : 'Salvar'}
+            {isSubmitting ? 'Salvando…' : 'Salvar alterações'}
           </Button>
-          {saved ? <span className="text-sm text-mint-dark">Salvo.</span> : null}
         </div>
       </form>
-    </section>
+    </Card>
   )
 }
