@@ -11,7 +11,25 @@ const KNOWN_PATTERNS: [RegExp, string][] = [
   [/email not confirmed/i, 'Confirme seu e-mail antes de entrar.'],
   [/password should be at least/i, 'A senha precisa ter pelo menos 6 caracteres.'],
   [/for security purposes.*after \d+ seconds?/i, 'Aguarde um pouco antes de tentar de novo.'],
-  [/invitation (not found|already used|expired)/i, 'Esse convite não é mais válido.'],
+  [
+    /invitation (not found|already used|expired)|invalid invitation token/i,
+    'Esse convite não é mais válido.',
+  ],
+  [/invitation is for another email/i, 'Esse convite é para outro e-mail.'],
+  [/already a member/i, 'Essa pessoa já faz parte da empresa.'],
+  [
+    /only an owner can invite another owner/i,
+    'Só um proprietário pode convidar outro proprietário.',
+  ],
+  [
+    /only an owner can remove another owner/i,
+    'Só um proprietário pode remover outro proprietário.',
+  ],
+  [
+    /only an owner can grant or revoke the owner role/i,
+    'Só um proprietário pode mudar o papel de proprietário.',
+  ],
+  [/at least one owner/i, 'A empresa precisa ter ao menos um proprietário.'],
   [/not a member of this organization/i, 'Você não tem acesso a essa empresa.'],
   [/product not found/i, 'Esse produto não foi encontrado.'],
   [/quote not found/i, 'Esse orçamento não foi encontrado.'],

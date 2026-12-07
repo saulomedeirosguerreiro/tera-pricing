@@ -369,6 +369,11 @@ isOneToOne: false
 "parse_duration_minutes":
 { Args: { "raw": string }; Returns: number
                            },
+"peek_invitation":
+{ Args: { "p_token": string }; Returns: {
+              "email": string,"org_name": string,"role": string,"status": string
+            }[]
+                           },
 "set_quote_item_discount":
 { Args: { "p_item_id": string,"p_kind": string,"p_value": number }; Returns: undefined
                            },

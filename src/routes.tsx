@@ -30,14 +30,8 @@ export const router = createBrowserRouter([
   { path: '/signup', element: <SignupPage /> },
   { path: '/reset-password', element: <ResetPasswordPage /> },
   { path: '/auth/update-password', element: <UpdatePasswordPage /> },
-  {
-    path: '/invite/:token',
-    element: (
-      <RequireAuth>
-        <AcceptInvitePage />
-      </RequireAuth>
-    ),
-  },
+  // Public: shows the invite before login/signup (see AcceptInvitePage).
+  { path: '/invite/:token', element: <AcceptInvitePage /> },
   {
     path: '/onboarding',
     element: (

@@ -1,9 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Button } from '../../../components/Button'
 import { Icon } from '../../../components/icons'
+import { peekInvitation } from '../../../lib/api/members'
 import { supabase } from '../../../lib/supabase/client'
 import { loginSchema, type LoginInput } from '../../../lib/validation/auth'
 import { AuthField } from '../components/AuthField'
@@ -17,13 +19,27 @@ const linkClass =
 export default function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
+  const [params] = useSearchParams()
+  const invite = params.get('invite')
+  const signupTo = invite ? `/signup?invite=${invite}` : '/signup'
+  const invitePreview = useQuery({
+    queryKey: ['invite', invite],
+    queryFn: () => peekInvitation(invite!),
+    enabled: !!invite,
+    retry: false,
+  })
   const [formError, setFormError] = useState<string | null>(null)
   const {
     register,
     handleSubmit,
     control,
     formState: { errors, isSubmitting },
+    setValue,
   } = useForm<LoginInput>({ resolver: zodResolver(loginSchema) })
+  const invitedEmail = invitePreview.data?.email
+  useEffect(() => {
+    if (invitedEmail) setValue('email', invitedEmail)
+  }, [invitedEmail, setValue])
   const typedEmail = useWatch({ control, name: 'email' })?.trim() ?? ''
 
   async function onSubmit(values: LoginInput) {
@@ -33,8 +49,9 @@ export default function LoginPage() {
       setFormError('E-mail ou senha incorretos.')
       return
     }
-    const redirectTo =
-      (location.state as { from?: { pathname: string } } | null)?.from?.pathname ?? '/'
+    const redirectTo = invite
+      ? `/invite/${invite}`
+      : ((location.state as { from?: { pathname: string } } | null)?.from?.pathname ?? '/')
     void navigate(redirectTo, { replace: true })
   }
 
@@ -46,7 +63,7 @@ export default function LoginPage() {
       topAside={
         <>
           Novo por aqui?{' '}
-          <Link to="/signup" className={linkClass}>
+          <Link to={signupTo} className={linkClass}>
             Criar conta grátis
           </Link>
         </>
@@ -58,11 +75,19 @@ export default function LoginPage() {
         noValidate
         className="flex flex-1 flex-col gap-4 lg:flex-none lg:gap-[18px] short:lg:gap-3.5"
       >
-        <FormHeading
-          eyebrow="Bem-vindo de volta"
-          title="Entrar na tera"
-          description="Continue de onde parou nos seus orçamentos."
-        />
+        {invitePreview.data?.status === 'valid' ? (
+          <FormHeading
+            eyebrow="Convite"
+            title="Entrar para aceitar o convite"
+            description={`Entre com ${invitePreview.data.email} para fazer parte da ${invitePreview.data.orgName}.`}
+          />
+        ) : (
+          <FormHeading
+            eyebrow="Bem-vindo de volta"
+            title="Entrar na tera"
+            description="Continue de onde parou nos seus orçamentos."
+          />
+        )}
         <AuthField
           label="E-mail"
           icon="mail"
@@ -103,7 +128,7 @@ export default function LoginPage() {
         </p>
         <p className="mt-auto flex items-center justify-center gap-1 text-[15px] text-muted lg:hidden">
           Novo por aqui?{' '}
-          <Link to="/signup" className={`${linkClass} inline-flex min-h-11 items-center px-1`}>
+          <Link to={signupTo} className={`${linkClass} inline-flex min-h-11 items-center px-1`}>
             Criar conta
           </Link>
         </p>

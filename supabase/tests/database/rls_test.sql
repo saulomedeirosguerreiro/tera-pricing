@@ -130,7 +130,7 @@ reset role;
 -- equivalent to the owner-only create_invitation path already proven above) so we control
 -- expires_at precisely for the "expired" case.
 insert into invitations (organization_id, email, role, token_hash, expires_at, created_by) values
-  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0001', 'valido@test.local', 'operator', encode(digest('valid-token-fixture', 'sha256'), 'hex'), now() + interval '1 hour', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa1001'),
+  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0001', 'invitee-a@test.local', 'operator', encode(digest('valid-token-fixture', 'sha256'), 'hex'), now() + interval '1 hour', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa1001'),
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa0001', 'expirado@test.local', 'operator', encode(digest('expired-token-fixture', 'sha256'), 'hex'), now() - interval '1 hour', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa1001');
 
 select set_config('request.jwt.claim.sub', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaa1004', true);

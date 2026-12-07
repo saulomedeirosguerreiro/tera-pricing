@@ -1,9 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Button } from '../../../components/Button'
 import { Icon } from '../../../components/icons'
+import { peekInvitation } from '../../../lib/api/members'
 import { friendlyError } from '../../../lib/errors'
 import { supabase } from '../../../lib/supabase/client'
 import { signupSchema, type SignupInput } from '../../../lib/validation/auth'
@@ -21,6 +23,17 @@ const linkClass =
 
 export default function SignupPage() {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const inviteToken = params.get('invite')
+  const loginTo = inviteToken ? `/login?invite=${inviteToken}` : '/login'
+  const invitePreview = useQuery({
+    queryKey: ['invite', inviteToken],
+    queryFn: () => peekInvitation(inviteToken!),
+    enabled: !!inviteToken,
+    retry: false,
+  })
+  // Only a still-valid invite changes the screen; a dead one falls back to the normal signup.
+  const invite = invitePreview.data?.status === 'valid' ? invitePreview.data : null
   const [formError, setFormError] = useState<string | null>(null)
   const [confirmEmail, setConfirmEmail] = useState<string | null>(null)
   const [resending, setResending] = useState(false)
@@ -30,24 +43,36 @@ export default function SignupPage() {
     handleSubmit,
     control,
     formState: { errors, isSubmitting },
+    setValue,
   } = useForm<SignupInput>({ resolver: zodResolver(signupSchema) })
+  const [accountExists, setAccountExists] = useState(false)
+  const invitedEmail = invite?.email
+  useEffect(() => {
+    if (invitedEmail) setValue('email', invitedEmail)
+  }, [invitedEmail, setValue])
   const password = useWatch({ control, name: 'password' }) ?? ''
 
   async function onSubmit(values: SignupInput) {
     setFormError(null)
+    setAccountExists(false)
     const { data, error } = await supabase.auth.signUp({
       email: values.email,
       password: values.password,
+      // The confirmation link brings an invited person straight back to the invite.
+      options: invite
+        ? { emailRedirectTo: `${window.location.origin}/invite/${inviteToken}` }
+        : undefined,
     })
     if (error) {
       setFormError(friendlyError(error, 'Não foi possível criar a conta. Tente de novo.'))
+      setAccountExists(/user already registered/i.test(error.message))
       return
     }
     // Local dev has auth.email.enable_confirmations = false, so signUp already returns a usable
     // session; a production project with confirmations on returns no session until the user
     // clicks the confirmation link, so we handle both cases here.
     if (data.session) {
-      void navigate('/', { replace: true })
+      void navigate(invite ? `/invite/${inviteToken}` : '/', { replace: true })
     } else {
       setConfirmEmail(values.email)
       start(RESEND_SECONDS)
@@ -67,14 +92,20 @@ export default function SignupPage() {
   return (
     <AuthLayout
       maxWidth="md"
-      heroTitle="Comece a precificar em poucos minutos."
-      heroSubtitle="Crie sua conta, cadastre a empresa e configure os custos da sua operação. A tera calcula o resto."
-      back={{ to: '/login', label: 'Voltar para o login' }}
-      above={<Stepper current={confirmEmail ? 1 : 0} />}
+      heroTitle={
+        invite ? 'Sua equipe já está esperando.' : 'Comece a precificar em poucos minutos.'
+      }
+      heroSubtitle={
+        invite
+          ? 'Crie sua conta para acessar os produtos, clientes e orçamentos da empresa.'
+          : 'Crie sua conta, cadastre a empresa e configure os custos da sua operação. A tera calcula o resto.'
+      }
+      back={{ to: loginTo, label: 'Voltar para o login' }}
+      above={invite ? undefined : <Stepper current={confirmEmail ? 1 : 0} />}
       topAside={
         <>
           Já tem conta?{' '}
-          <Link to="/login" className={linkClass}>
+          <Link to={loginTo} className={linkClass}>
             Entrar
           </Link>
         </>
@@ -111,7 +142,7 @@ export default function SignupPage() {
                 : 'Reenviar e-mail'}
           </Button>
           <Link
-            to="/login"
+            to={loginTo}
             className="mt-auto flex min-h-11 items-center text-[15px] font-semibold text-link hover:text-link-hover lg:mt-0"
           >
             Já confirmei, entrar
@@ -123,10 +154,17 @@ export default function SignupPage() {
           noValidate
           className="flex flex-1 flex-col gap-4"
         >
-          <FormHeading
-            title="Criar conta"
-            description="Você será o proprietário da empresa e poderá convidar a equipe depois."
-          />
+          {invite ? (
+            <FormHeading
+              title={`Criar conta para entrar na ${invite.orgName}`}
+              description="Use o e-mail do convite. Depois de criar a conta, você entra direto na empresa."
+            />
+          ) : (
+            <FormHeading
+              title="Criar conta"
+              description="Você será o proprietário da empresa e poderá convidar a equipe depois."
+            />
+          )}
           <AuthField
             label="E-mail"
             icon="mail"
@@ -137,6 +175,8 @@ export default function SignupPage() {
             spellCheck={false}
             enterKeyHint="next"
             placeholder="voce@empresa.com.br"
+            readOnly={!!invite}
+            hint={invite ? 'O convite vale só para este e-mail.' : undefined}
             error={errors.email?.message}
             {...register('email')}
           />
@@ -158,6 +198,11 @@ export default function SignupPage() {
             {...register('confirmPassword')}
           />
           <FormError message={formError} />
+          {accountExists ? (
+            <Link to={loginTo} className={`${linkClass} -mt-2 text-[15px]`}>
+              Entrar com esse e-mail
+            </Link>
+          ) : null}
           <Button
             type="submit"
             size="lg"
@@ -168,7 +213,7 @@ export default function SignupPage() {
           </Button>
           <p className="text-center text-[15px] text-muted lg:hidden">
             Já tem conta?{' '}
-            <Link to="/login" className={`${linkClass} inline-flex min-h-11 items-center px-1`}>
+            <Link to={loginTo} className={`${linkClass} inline-flex min-h-11 items-center px-1`}>
               Entrar
             </Link>
           </p>
