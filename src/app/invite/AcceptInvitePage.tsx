@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { AuthCard } from '../../components/AuthCard'
-import { LoadingScreen } from '../../components/LoadingScreen'
+import { Button } from '../../components/Button'
+import { Icon } from '../../components/icons'
 import { acceptInvitation } from '../../lib/api/members'
 import { friendlyError } from '../../lib/errors'
 import { useOrg } from '../../lib/org/OrgProvider'
+import { AuthLayout } from '../auth/components/AuthLayout'
+import { FormHeading, StatusBadgeIcon } from '../auth/components/FormHeading'
 
 export default function AcceptInvitePage() {
   const { token } = useParams<{ token: string }>()
@@ -28,16 +30,44 @@ export default function AcceptInvitePage() {
       .catch((err: Error) => setError(friendlyError(err, 'Não foi possível aceitar o convite.')))
   }, [token, navigate, refetch, setActiveOrgId])
 
-  if (error) {
-    return (
-      <AuthCard title="Convite inválido">
-        <p className="text-sm text-bad">{error}</p>
-        <p className="mt-2 text-sm text-muted">
-          Pode ter expirado ou já ter sido usado. Peça um novo convite a quem administra a empresa.
-        </p>
-      </AuthCard>
-    )
-  }
-
-  return <LoadingScreen />
+  return (
+    <AuthLayout
+      heroTitle="Sua equipe já está esperando."
+      heroSubtitle="Aceite o convite para acessar os produtos, clientes e orçamentos da empresa."
+    >
+      {error ? (
+        <div className="flex flex-1 flex-col items-center gap-[18px] text-center">
+          <StatusBadgeIcon>
+            <Icon name="alert" size={28} />
+          </StatusBadgeIcon>
+          <FormHeading
+            center
+            title="Convite inválido"
+            description="Pode ter expirado ou já ter sido usado. Peça um novo convite a quem administra a empresa."
+          />
+          <p role="alert" className="text-[13px] font-medium text-danger">
+            {error}
+          </p>
+          <Button
+            variant="secondary"
+            size="lg"
+            className="mt-auto w-full lg:mt-0"
+            onClick={() => void navigate('/', { replace: true })}
+          >
+            Ir para o início
+          </Button>
+        </div>
+      ) : (
+        <div
+          className="flex flex-1 flex-col items-center gap-[18px] py-6 text-center"
+          role="status"
+        >
+          <StatusBadgeIcon>
+            <Icon name="users" size={28} />
+          </StatusBadgeIcon>
+          <FormHeading center title="Aceitando convite…" description="Só um instante." />
+        </div>
+      )}
+    </AuthLayout>
+  )
 }
