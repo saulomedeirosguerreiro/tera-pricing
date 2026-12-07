@@ -15,6 +15,10 @@ const PATHS = {
   menu: 'M4 6h16M4 12h16M4 18h16',
   chevronRight: 'M9 18l6-6-6-6',
   chevronLeft: 'M15 18l-6-6 6-6',
+  panelLeftClose:
+    'M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2zM9 3v18M16 15l-3-3 3-3',
+  panelLeftOpen:
+    'M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2zM9 3v18M14 9l3 3-3 3',
   chevronsLeft: 'M11 17l-5-5 5-5M18 17l-5-5 5-5',
   chevronsUpDown: 'M7 15l5 5 5-5M7 9l5-5 5 5',
   logout: 'M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9',
