@@ -20,6 +20,8 @@ const validQuote = {
   discount_kind: null,
   discount_value: null,
   seller_id: null,
+  delivery_days: null,
+  has_artwork: false,
   commission_rate: null,
 }
 
@@ -35,6 +37,18 @@ describe('quoteFormSchema', () => {
         false,
       )
     }
+  })
+
+  it('prazo de entrega: inteiro positivo ou vazio', () => {
+    for (const days of [1, 7, 15]) {
+      expect(quoteFormSchema.safeParse({ ...validQuote, delivery_days: days }).success).toBe(true)
+    }
+    for (const days of [7.5, 0, -1, NaN]) {
+      expect(quoteFormSchema.safeParse({ ...validQuote, delivery_days: days }).success).toBe(false)
+    }
+    expect(
+      quoteFormSchema.safeParse({ ...validQuote, delivery_days: null, has_artwork: true }).success,
+    ).toBe(true)
   })
 
   it('desconto do documento: percentual até 100%; sem valor = sem desconto', () => {

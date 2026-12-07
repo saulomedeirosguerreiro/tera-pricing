@@ -22,6 +22,8 @@ function makeQuote(overrides: Partial<Quote>): Quote {
     discount_kind: null,
     discount_value: null,
     seller_id: null,
+    delivery_days: null,
+    has_artwork: false,
     seller_name_snapshot: null,
     commission_rate: null,
     modeling_on: false,

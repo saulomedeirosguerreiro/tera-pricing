@@ -16,6 +16,7 @@ import { publicAssetUrl, type Organization } from '../../lib/api/organizations'
 import type { Product } from '../../lib/api/products'
 import { quoteNumber, type Quote, type QuoteItemLine } from '../../lib/api/quotes'
 import { money } from '../../lib/format'
+import { DELIVERY_PREFIX, deliveryText } from '../../lib/quotes/delivery'
 import {
   paymentMethodIconKind,
   paymentMethodLabel,
@@ -267,6 +268,7 @@ export function QuoteDocument({
   }
   const modelTotal = modelingTotal(modeling, org.default_model_rate)
   const docDiscount = quoteDiscount(quote)
+  const deadline = deliveryText(quote.delivery_days, quote.has_artwork)
   const grandTotal = quoteTotal(
     items.map((item) => item.total_snapshot),
     modeling,
@@ -458,6 +460,13 @@ export function QuoteDocument({
             </View>
           ) : null}
         </View>
+
+        {deadline ? (
+          <Text style={{ marginBottom: 16 }}>
+            <Text style={{ fontFamily: 'Helvetica-Bold' }}>{DELIVERY_PREFIX}</Text>
+            {deadline.slice(DELIVERY_PREFIX.length)}
+          </Text>
+        ) : null}
 
         {quote.payment_methods.length > 0 ? (
           <View>

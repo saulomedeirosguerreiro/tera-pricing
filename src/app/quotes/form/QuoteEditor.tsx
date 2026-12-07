@@ -76,6 +76,8 @@ function toFormValues(quote: Quote): QuoteFormInput {
         : null,
     discount_value: quote.discount_value,
     seller_id: quote.seller_id,
+    delivery_days: quote.delivery_days,
+    has_artwork: quote.has_artwork,
     commission_rate: quote.commission_rate,
   }
 }

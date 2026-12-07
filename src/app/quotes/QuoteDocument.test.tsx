@@ -66,6 +66,8 @@ const quote: Quote = {
   discount_kind: null,
   discount_value: null,
   seller_id: null,
+  delivery_days: null,
+  has_artwork: false,
   seller_name_snapshot: null,
   commission_rate: null,
   created_by: null,
@@ -128,6 +130,16 @@ describe('QuoteDocument (react-pdf)', () => {
       <QuoteDocument org={org} quote={orderQuote} items={[]} products={products} />,
     ).toBlob()
     expect(blob.size).toBeGreaterThan(0)
+  })
+
+  it('gera com prazo de entrega preenchido (com e sem arte)', async () => {
+    for (const has_artwork of [true, false]) {
+      const withDeadline: Quote = { ...quote, delivery_days: 1, has_artwork }
+      const blob = await pdf(
+        <QuoteDocument org={org} quote={withDeadline} items={items} products={products} />,
+      ).toBlob()
+      expect(blob.size).toBeGreaterThan(0)
+    }
   })
 
   it('usa a cor de marca da própria empresa, não uma cor fixa da Tera (bugfix desta fase)', async () => {

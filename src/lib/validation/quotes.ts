@@ -31,6 +31,14 @@ export const quoteFormSchema = z
     /** Desconto do documento (itens + modelagem). null/null = sem desconto. */
     discount_kind: z.enum(['percent', 'amount']).nullable(),
     discount_value: z.number().min(0, 'Não pode ser negativo.').nullable(),
+    /** Prazo de entrega (dias úteis), digitado à mão. null = não exibe. Sem prazo mínimo. */
+    delivery_days: z
+      .number()
+      .int('Use um número inteiro.')
+      .positive('Deve ser maior que zero.')
+      .nullable(),
+    /** Possui arte? Só muda o texto quando há prazo. */
+    has_artwork: z.boolean(),
     /** Vendedor responsável: sempre opcional. A comissão (%) só existe com vendedor. */
     seller_id: z.string().nullable(),
     commission_rate: z
