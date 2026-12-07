@@ -1,239 +1,234 @@
-import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '../../components/Button'
-import { EmptyState, ErrorState } from '../../components/EmptyState'
-import { listCustomers } from '../../lib/api/customers'
-import { listProducts } from '../../lib/api/products'
-import {
-  listQuoteItemTotalsByQuote,
-  listQuotes,
-  quoteNumber,
-  type Quote,
-} from '../../lib/api/quotes'
-import { money } from '../../lib/format'
+import { EmptyState, ErrorState, LoadingBlock } from '../../components/EmptyState'
+import { displayNameFromEmail } from '../../components/layout/nav'
+import { Card, CardHeader } from '../../components/ui/Card'
+import { Avatar } from '../../components/ui/Avatar'
+import { Delta, KpiCard } from '../../components/ui/KpiCard'
+import { PageBody, PageHeader } from '../../components/ui/PageHeader'
+import { Segmented } from '../../components/ui/Segmented'
+import { useAuth } from '../../lib/auth/AuthProvider'
+import { PERIOD_DAYS, greeting, type PeriodKey } from '../../lib/dashboard/metrics'
+import { money, percent } from '../../lib/format'
 import { useOrg } from '../../lib/org/OrgProvider'
-import { ordersTotalForMonth, statusCounts } from '../../lib/quotes/summary'
-import { quoteTotal } from '../../lib/quotes/totals'
+import { MiniBars, WeeklyChart } from './WeeklyChart'
+import { OccupancyCard } from './OccupancyCard'
+import { RecentQuotes } from './RecentQuotes'
+import { TopProducts } from './TopProducts'
+import { useDashboardData, type DashboardData } from './useDashboardData'
 
-const STATUS_LABEL: Record<string, string> = {
-  draft: 'Rascunho',
-  sent: 'Enviado',
-  accepted: 'Aceito',
-  rejected: 'Rejeitado',
-  expired: 'Expirado',
-}
+const DESKTOP_PERIODS: { value: PeriodKey; label: string }[] = [
+  { value: '7d', label: '7 dias' },
+  { value: '30d', label: '30 dias' },
+  { value: '90d', label: 'Trimestre' },
+  { value: '365d', label: 'Ano' },
+]
+const MOBILE_PERIODS = DESKTOP_PERIODS.filter((p) => p.value !== '90d')
 
-const STATUS_CLASS: Record<string, string> = {
-  draft: 'bg-ice text-muted',
-  sent: 'bg-warn/15 text-warn',
-  accepted: 'bg-mint/20 text-mint-dark',
-  rejected: 'bg-bad/10 text-bad',
-  expired: 'bg-bad/10 text-bad',
-}
+const VS_PREVIOUS = <span className="text-muted">vs. período anterior</span>
 
 export default function DashboardPage() {
   const { activeMembership } = useOrg()
-  const org = activeMembership?.organization
+  const { session } = useAuth()
   const navigate = useNavigate()
-
-  const productsQuery = useQuery({
-    queryKey: ['products', org?.id],
-    queryFn: () => listProducts(org!.id),
-    enabled: !!org,
-  })
-  const customersQuery = useQuery({
-    queryKey: ['customers', org?.id],
-    queryFn: () => listCustomers(org!.id),
-    enabled: !!org,
-  })
-  const quotesQuery = useQuery({
-    queryKey: ['quotes', org?.id],
-    queryFn: () => listQuotes(org!.id),
-    enabled: !!org,
-  })
-  const quotes = quotesQuery.data
-  const quoteIds = quotes?.map((q) => q.id) ?? []
-  const itemTotalsQuery = useQuery({
-    queryKey: ['quote-item-totals', org?.id, quoteIds],
-    queryFn: () => listQuoteItemTotalsByQuote(quoteIds),
-    enabled: !!org && quoteIds.length > 0,
-  })
-
+  const [period, setPeriod] = useState<PeriodKey>('30d')
+  const [now] = useState(() => new Date())
+  const data = useDashboardData(period, now)
+  const org = activeMembership?.organization
   if (!org) return null
 
-  const isLoading = productsQuery.isLoading || customersQuery.isLoading || quotesQuery.isLoading
-  const isError = productsQuery.isError || customersQuery.isError || quotesQuery.isError
+  const firstName = displayNameFromEmail(session?.user.email).split(' ')[0]
+  const title = `${greeting(now)}, ${firstName}`
+  const month = now.toLocaleDateString('pt-BR', { month: 'long' })
 
-  function retryAll() {
-    void productsQuery.refetch()
-    void customersQuery.refetch()
-    void quotesQuery.refetch()
-  }
-
-  if (isLoading) {
+  if (data.isLoading) {
     return (
-      <div className="mx-auto max-w-5xl p-6">
-        <p className="text-sm text-muted">Carregando…</p>
-      </div>
+      <PageBody>
+        <LoadingBlock />
+      </PageBody>
     )
   }
-
-  if (isError) {
+  if (data.isError) {
     return (
-      <div className="mx-auto max-w-5xl p-6">
-        <ErrorState onRetry={retryAll} />
-      </div>
+      <PageBody>
+        <ErrorState onRetry={data.retry} />
+      </PageBody>
     )
   }
-
-  const defaultModelRate = org.default_model_rate
-  const itemTotalsByQuote = itemTotalsQuery.data ?? {}
-  const statuses = statusCounts(quotes ?? [])
-  const ordersTotal = ordersTotalForMonth(quotes ?? [], itemTotalsByQuote, defaultModelRate)
-  const recentQuotes = (quotes ?? []).slice(0, 8)
-  const hasNothingYet =
-    (productsQuery.data?.length ?? 0) === 0 &&
-    (customersQuery.data?.length ?? 0) === 0 &&
-    (quotes?.length ?? 0) === 0
-
-  function totalFor(quote: Quote): number {
-    return quoteTotal(
-      itemTotalsByQuote[quote.id] ?? [],
-      {
-        on: quote.modeling_on,
-        mode: quote.modeling_mode === 'fixed' ? 'fixed' : 'hours',
-        hours: quote.modeling_hours,
-        rate: quote.modeling_rate,
-        fixed: quote.modeling_fixed,
-      },
-      defaultModelRate,
-    )
-  }
-
-  if (hasNothingYet) {
+  if (data.quotes.length === 0) {
     return (
-      <div className="mx-auto max-w-5xl p-6">
-        <h1 className="mb-6 font-display text-2xl font-bold text-ink">Painel</h1>
+      <PageBody>
+        <PageHeader title={title} subtitle={`Resumo da operação de ${month}`} />
         <EmptyState
           title={`Bem-vindo(a) à ${org.name}. Comece cadastrando um produto ou criando o primeiro orçamento.`}
           action={
             <div className="flex flex-wrap justify-center gap-3">
               <Button onClick={() => void navigate('/products/new')}>+ Novo produto</Button>
-              <Button variant="ghost" onClick={() => void navigate('/quotes/new')}>
+              <Button variant="secondary" onClick={() => void navigate('/quotes/new')}>
                 + Novo orçamento
               </Button>
             </div>
           }
         />
-      </div>
+      </PageBody>
     )
   }
 
+  const periodOptions = period === '90d' ? DESKTOP_PERIODS : MOBILE_PERIODS
+  const periodDays = PERIOD_DAYS[period]
+
   return (
-    <div className="mx-auto max-w-5xl p-6">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-ink">Painel</h1>
-          <p className="text-sm text-muted">Visão geral da {org.name}.</p>
-        </div>
-        <Button onClick={() => void navigate('/quotes/new')}>+ Novo orçamento</Button>
-      </div>
-
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <KpiCard label="Produtos" value={String(productsQuery.data?.length ?? 0)} />
-        <KpiCard label="Clientes" value={String(customersQuery.data?.length ?? 0)} />
-        <KpiCard label="Orçamentos/pedidos" value={String(quotes?.length ?? 0)} />
-        <KpiCard label="Pedidos faturados este mês" value={money(ordersTotal)} />
-      </div>
-
-      {Object.keys(statuses).length > 0 ? (
-        <div className="mb-6 flex flex-wrap gap-2">
-          {Object.entries(statuses).map(([status, count]) => (
-            <span
-              key={status}
-              className={`rounded-full px-3 py-1 text-xs font-medium ${STATUS_CLASS[status] ?? 'bg-ice text-muted'}`}
-            >
-              {count} {STATUS_LABEL[status] ?? status}
-            </span>
-          ))}
-        </div>
-      ) : null}
-
-      <section>
-        <h2 className="mb-3 text-sm font-semibold text-ink">Orçamentos recentes</h2>
-        {recentQuotes.length === 0 ? (
-          <EmptyState
-            title="Nenhum orçamento ainda — crie o primeiro."
-            action={<Button onClick={() => void navigate('/quotes/new')}>+ Novo orçamento</Button>}
-          />
-        ) : (
-          <div className="overflow-x-auto rounded-xl border border-line bg-card">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-line text-left text-xs text-muted">
-                  <th scope="col" className="px-4 py-3">
-                    Número
-                  </th>
-                  <th scope="col" className="px-4 py-3">
-                    Cliente
-                  </th>
-                  <th scope="col" className="px-4 py-3">
-                    Tipo
-                  </th>
-                  <th scope="col" className="px-4 py-3">
-                    Status
-                  </th>
-                  <th scope="col" className="px-4 py-3 text-right">
-                    Total
-                  </th>
-                  <th scope="col" className="px-4 py-3">
-                    <span className="sr-only">Abrir</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {recentQuotes.map((quote) => (
-                  <tr key={quote.id} className="border-b border-line/60 last:border-0">
-                    <td className="px-4 py-3 font-medium text-ink">{quoteNumber(quote)}</td>
-                    <td className="px-4 py-3">{quote.client_name_snapshot}</td>
-                    <td className="px-4 py-3 text-muted">
-                      {quote.doc_type === 'order' ? 'Pedido' : 'Orçamento'}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`rounded-full px-2 py-1 text-xs font-medium ${STATUS_CLASS[quote.status] ?? 'bg-ice text-muted'}`}
-                      >
-                        {STATUS_LABEL[quote.status] ?? quote.status}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right font-medium text-ink">
-                      {money(totalFor(quote))}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        className="rounded text-sm font-medium text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
-                        onClick={() => void navigate(`/quotes/${quote.id}`)}
-                      >
-                        Abrir<span className="sr-only"> orçamento {quoteNumber(quote)}</span>
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+    <PageBody>
+      <header className="-mx-4 -mt-5 rounded-b-3xl bg-ink px-4 pt-4 pb-16 text-white lg:hidden">
+        <div className="flex items-center gap-3">
+          <Avatar name={org.name} shape="rounded" size={44} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[13px] text-on-dark-2">{org.name}</p>
+            <h1 className="font-display text-[28px] leading-[1.15] font-bold tracking-tight">
+              {title}
+            </h1>
           </div>
-        )}
+        </div>
+        <Segmented
+          label="Período"
+          tone="mint"
+          size="lg"
+          options={periodOptions}
+          value={period}
+          onChange={setPeriod}
+          className="mt-4 w-full"
+        />
+      </header>
+
+      <div className="hidden lg:block">
+        <PageHeader
+          title={title}
+          subtitle={`Resumo da operação de ${month}`}
+          actions={
+            <Segmented
+              label="Período"
+              options={DESKTOP_PERIODS}
+              value={period}
+              onChange={setPeriod}
+            />
+          }
+        />
+      </div>
+
+      <section
+        aria-label="Orçado no período"
+        className="relative -mt-12 mb-2 rounded-2xl bg-white p-4 shadow-float lg:hidden"
+      >
+        <p className="text-[13px] text-muted">Orçado no período</p>
+        <p className="my-1 font-display text-4xl leading-[1.1] font-bold tracking-tight text-ink">
+          {money(data.budgeted.value)}
+        </p>
+        <p className="flex flex-wrap items-center gap-1.5 text-[13px]">
+          <Delta value={data.budgeted.delta} />
+          {VS_PREVIOUS}
+        </p>
+        <MiniBars weeks={data.weeks} />
       </section>
-    </div>
+
+      <section aria-label="Indicadores" className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-4">
+        <div className="hidden lg:block">
+          <KpiCard
+            label="Orçado no período"
+            value={money(data.budgeted.value)}
+            footer={
+              <>
+                <Delta value={data.budgeted.delta} />
+                {VS_PREVIOUS}
+              </>
+            }
+          />
+        </div>
+        <MarginOrTicket data={data} />
+        <KpiCard
+          label="Taxa de conversão"
+          value={percent(data.conversion.rate)}
+          footer={
+            <>
+              <Delta value={data.conversion.delta} suffix=" p.p." />
+              <span className="text-muted">
+                {data.conversion.accepted} de {data.conversion.decided} orçamentos
+              </span>
+            </>
+          }
+        />
+        <OccupancyCard
+          fraction={data.occupancy.fraction}
+          days={data.occupancy.days}
+          periodDays={periodDays}
+        />
+      </section>
+
+      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+        <Card className="hidden p-5 lg:col-span-2 lg:block">
+          <CardHeader
+            title="Orçado x aceito por semana"
+            action={
+              <div className="flex gap-4 text-xs text-muted">
+                <LegendItem color="bg-dash" label="Orçado" />
+                <LegendItem color="bg-ink" label="Aceito" />
+              </div>
+            }
+          />
+          <WeeklyChart weeks={data.weeks} />
+        </Card>
+        <div className="lg:row-span-2">
+          <RecentQuotes items={data.recent} now={now} />
+        </div>
+        <div className="hidden lg:col-span-2 lg:block">
+          <TopProducts
+            items={data.top.items}
+            showMargin={data.showCosts}
+            loading={data.top.loading}
+          />
+        </div>
+      </div>
+    </PageBody>
   )
 }
 
-function KpiCard({ label, value }: { label: string; value: string }) {
+function LegendItem({ color, label }: { color: string; label: string }) {
   return (
-    <div className="rounded-xl border border-line bg-card p-4">
-      <p className="text-xs font-medium text-muted">{label}</p>
-      <p className="mt-1 font-display text-xl font-bold text-ink">{value}</p>
-    </div>
+    <span className="flex items-center gap-1.5">
+      <span className={`h-2.5 w-2.5 rounded-[3px] ${color}`} aria-hidden="true" />
+      {label}
+    </span>
+  )
+}
+
+function MarginOrTicket({ data }: { data: DashboardData }) {
+  if (!data.showCosts) {
+    return (
+      <KpiCard
+        label="Ticket médio"
+        value={money(data.ticket.value)}
+        footer={
+          <>
+            <Delta value={data.ticket.delta} />
+            {VS_PREVIOUS}
+          </>
+        }
+      />
+    )
+  }
+  const { margin } = data
+  const basisLabel =
+    margin.basis === 'accepted' ? 'dos orçamentos aceitos' : 'de todos os orçamentos do período'
+  return (
+    <KpiCard
+      label="Margem média"
+      value={margin.loading ? '—' : percent(margin.value)}
+      footer={
+        <>
+          <Delta value={margin.delta} suffix=" p.p." />
+          <span className="text-muted">{basisLabel}</span>
+        </>
+      }
+    />
   )
 }
