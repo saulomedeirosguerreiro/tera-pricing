@@ -70,6 +70,7 @@ export function InviteSheet({
       open={open}
       onClose={close}
       placement="center"
+      fit
       title={shared ? 'Enviar convite' : 'Convidar pessoa'}
       footer={
         <div className="flex justify-end gap-2">

@@ -153,6 +153,7 @@ function ProductForm({
     register,
     control,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<ProductInput>({
     resolver: zodResolver(productSchema),
@@ -337,7 +338,12 @@ function ProductForm({
             </div>
           </Card>
 
-          <FilamentsCard control={control} register={register} errors={errors} />
+          <FilamentsCard
+            control={control}
+            register={register}
+            setValue={setValue}
+            errors={errors}
+          />
 
           {error ? (
             <p role="alert" className="text-sm text-bad">

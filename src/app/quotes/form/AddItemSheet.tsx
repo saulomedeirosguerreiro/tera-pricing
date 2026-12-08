@@ -144,7 +144,7 @@ export function AddItemSheet({
 
   const footer =
     step.kind === 'quantity' ? (
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <Button
           variant="secondary"
           size="lg"
@@ -160,7 +160,7 @@ export function AddItemSheet({
         </Button>
       </div>
     ) : step.kind === 'create' ? (
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <Button variant="secondary" size="lg" onClick={requestClose} className="sm:!h-11">
           Cancelar
         </Button>

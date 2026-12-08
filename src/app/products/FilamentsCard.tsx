@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   useFieldArray,
   useWatch,
   type Control,
   type FieldErrors,
   type UseFormRegister,
+  type UseFormSetValue,
 } from 'react-hook-form'
 import { Button } from '../../components/Button'
 import { Icon } from '../../components/icons'
@@ -38,26 +39,82 @@ function firstRowMessage(rowErrors: RowErrors | undefined): string | undefined {
   return undefined
 }
 
+const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/
+
 function ColorCell({
   control,
   register,
+  setValue,
   index,
 }: {
   control: Control<ProductInput>
   register: UseFormRegister<ProductInput>
+  setValue: UseFormSetValue<ProductInput>
   index: number
 }) {
   const hex = useWatch({ control, name: `filaments.${index}.color_hex` })
+  const [prevHex, setPrevHex] = useState(hex)
+  const [draft, setDraft] = useState(hex)
+  if (hex !== prevHex) {
+    setPrevHex(hex)
+    setDraft(hex)
+  }
+
+  function commit(value: string, revertIfInvalid: boolean) {
+    const normalized = (value.startsWith('#') ? value : `#${value}`).toUpperCase()
+    if (HEX_COLOR_RE.test(normalized)) {
+      setValue(`filaments.${index}.color_hex`, normalized, {
+        shouldValidate: true,
+        shouldDirty: true,
+      })
+    } else if (revertIfInvalid) {
+      setDraft(hex)
+    }
+  }
+
   return (
-    <label className="col-span-2 flex items-center gap-2 text-[13px] font-medium text-label lg:col-span-1">
-      <span className="sr-only">Cor do filamento {index + 1}</span>
+    <div className="col-span-2 flex items-center gap-2 lg:col-span-1">
+      <input
+        type="text"
+        aria-label={`Cor do filamento ${index + 1} (hexadecimal)`}
+        value={draft}
+        onChange={(e) => {
+          setDraft(e.target.value)
+          commit(e.target.value, false)
+        }}
+        onBlur={(e) => commit(e.target.value, true)}
+        maxLength={7}
+        placeholder="#RRGGBB"
+        className="h-11 w-24 rounded-lg border border-line bg-white px-2 font-mono text-[13px] text-ink uppercase outline-none transition focus:border-mint-dark focus:ring-[3px] focus:ring-mint/35 lg:h-7 lg:w-20 lg:text-xs"
+      />
       <input
         type="color"
+        aria-label={`Cor do filamento ${index + 1}`}
         className="h-11 w-11 shrink-0 cursor-pointer rounded-lg border border-line bg-white p-1 lg:h-7 lg:w-7 lg:p-0"
         {...register(`filaments.${index}.color_hex`)}
       />
-      <span className="font-mono text-xs text-muted uppercase">{hex}</span>
-    </label>
+    </div>
+  )
+}
+
+function FilamentsTotal({ control }: { control: Control<ProductInput> }) {
+  const filaments = useWatch({ control, name: 'filaments' })
+  const total = (filaments ?? []).reduce(
+    (sum, f) =>
+      sum +
+      (Number(f?.model_grams) || 0) +
+      (Number(f?.support_grams) || 0) +
+      (Number(f?.purge_grams) || 0) +
+      (Number(f?.tower_grams) || 0),
+    0,
+  )
+  return (
+    <div className="mt-3 flex items-center justify-between rounded-[9px] bg-subtle px-3 py-2 text-sm font-semibold text-ink">
+      <span>Total de filamento</span>
+      <span>
+        {total.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} g
+      </span>
+    </div>
   )
 }
 
@@ -74,10 +131,12 @@ function NumberCell({ label, children }: { label: string; children: ReactNode })
 export function FilamentsCard({
   control,
   register,
+  setValue,
   errors,
 }: {
   control: Control<ProductInput>
   register: UseFormRegister<ProductInput>
+  setValue: UseFormSetValue<ProductInput>
   errors: FieldErrors<ProductInput>
 }) {
   const { fields, append, remove } = useFieldArray({ control, name: 'filaments' })
@@ -108,7 +167,12 @@ export function FilamentsCard({
           return (
             <div key={field.id} className="border-t border-divider py-3 first:border-t-0 lg:py-2.5">
               <div className={ROW_GRID}>
-                <ColorCell control={control} register={register} index={index} />
+                <ColorCell
+                  control={control}
+                  register={register}
+                  setValue={setValue}
+                  index={index}
+                />
                 <NumberCell label="Modelo (g)">
                   <input
                     className={CELL_INPUT}
@@ -171,6 +235,7 @@ export function FilamentsCard({
           )
         })}
       </div>
+      <FilamentsTotal control={control} />
       {errors.filaments?.message ? (
         <p className="mt-2 text-xs text-bad">{errors.filaments.message}</p>
       ) : null}
