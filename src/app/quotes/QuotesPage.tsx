@@ -105,7 +105,7 @@ export default function QuotesPage() {
         title="Orçamento rápido: itens digitados, sem catálogo"
       >
         <Icon name="zap" size={16} strokeWidth={2.2} className="text-warn" />
-        Rápido
+        Orçamento rápido
       </Button>
       <Button onClick={() => void navigate('/quotes/new')}>
         <Icon name="plus" size={16} strokeWidth={2.2} />

@@ -22,7 +22,7 @@ export function EmptyState({
       {description ? (
         <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{description}</p>
       ) : null}
-      {action ? <div className="mt-4 flex justify-center">{action}</div> : null}
+      {action ? <div className="mt-4 flex flex-wrap justify-center gap-2">{action}</div> : null}
     </div>
   )
 }

@@ -10,7 +10,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/sellers', label: 'Vendedores', icon: 'badge' },
   { to: '/commissions', label: 'Comissões', icon: 'coins' },
   { to: '/quotes', label: 'Orçamentos', icon: 'file' },
-  { to: '/calculator', label: 'Calculadora', icon: 'calculator' },
+  { to: '/calculator', label: 'Prazo de entrega', icon: 'calculator' },
   { to: '/settings', label: 'Configurações', icon: 'settings' },
 ]
 
