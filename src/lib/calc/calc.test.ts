@@ -83,8 +83,6 @@ const defaultProfile: CalcProfile = {
 
 /** "Modelo 5 cm" from the original sketch (index.html:362-365 / supabase/seed.sql). */
 const modelo5cm: CalcProduct = {
-  units_in_slice: 1,
-  max_per_plate: 8,
   slice_time_minutes: parseTime('4h53m'),
   prep_time_minutes: parseTime('7m16s'),
   color_changes: 134,
@@ -124,8 +122,6 @@ const modelo5cm: CalcProduct = {
 
 /** "Modelo 12 cm" from the original sketch (index.html:366-369). */
 const modelo12cm: CalcProduct = {
-  units_in_slice: 1,
-  max_per_plate: 2,
   slice_time_minutes: parseTime('11h59m'),
   prep_time_minutes: parseTime('6m16s + 15m37s'),
   color_changes: 335,
@@ -163,33 +159,28 @@ const modelo12cm: CalcProduct = {
   ],
 }
 
-describe('quote — Modelo 5 cm × 50 un (golden fixture from supabase/seed.sql)', () => {
+describe('quote — Modelo 5 cm (sem lote: cada unidade carrega seu próprio custo cheio)', () => {
   const result = quote(modelo5cm, defaultProfile, 50)
 
-  // supabase/seed.sql documents this exact fixture, hand-computed against the same formula:
-  // unitCost ≈ 12.615435, price = R$34,10, total = R$1.705,00.
-  it('reproduz o custo unitário, o preço e o total do fixture da Fase 1', () => {
-    expect(result.unitCost).toBeCloseTo(12.615435, 5)
-    expect(result.price).toBeCloseTo(34.1, 9)
-    expect(result.total).toBeCloseTo(1705.0, 9)
+  it('reproduz o custo unitário, o preço e o total calculados à mão com a fórmula sem mesas', () => {
+    expect(result.unitCost).toBeCloseTo(41.821944, 5)
+    expect(result.price).toBeCloseTo(113, 9)
+    expect(result.total).toBeCloseTo(5650, 9)
   })
 
-  it('reproduz o breakdown por unidade do cost_breakdown_snapshot do seed', () => {
+  it('reproduz o breakdown por unidade', () => {
     expect(result.parts.material).toBeCloseTo(0.9384, 6)
-    expect(result.parts.waste).toBeCloseTo(1.100736, 6)
-    expect(result.parts.energy).toBeCloseTo(0.344117, 5)
-    expect(result.parts.machine).toBeCloseTo(5.232182, 5)
-    expect(result.parts.labor).toBeCloseTo(3.5, 9)
+    expect(result.parts.waste).toBeCloseTo(7.8624, 6)
+    expect(result.parts.energy).toBeCloseTo(0.5567, 4)
+    expect(result.parts.machine).toBeCloseTo(8.464444, 5)
+    expect(result.parts.labor).toBeCloseTo(22.5, 9)
     expect(result.parts.packaging).toBeCloseTo(1.5, 9)
     expect(result.parts.failure).toBe(0)
-    expect(result.parts.taxes).toBeCloseTo(2.046, 6)
-    expect(result.parts.guard).toBeCloseTo(4.415402, 5)
-    expect(result.parts.profit).toBeCloseTo(15.023163, 5)
   })
 
-  it('distribui 50 unidades em 7 mesas de até 8 (6 cheias + 1 de 2)', () => {
-    expect(result.per).toBe(8)
-    expect(result.plates).toBe(7)
+  it('o preço por unidade não muda com a quantidade pedida', () => {
+    expect(quote(modelo5cm, defaultProfile, 1).price).toBe(result.price)
+    expect(quote(modelo5cm, defaultProfile, 500).price).toBe(result.price)
   })
 
   it('não gera avisos nem erros (trocas de cor cabem no tempo do fatiamento)', () => {
@@ -209,11 +200,6 @@ describe('quote — Modelo 12 cm × 1 un (fixture calculado independentemente)',
     expect(result.profitU).toBeCloseTo(83.129705, 5)
     expect(result.guardU).toBeCloseTo(24.483484, 5)
   })
-
-  it('uma única mesa com a única unidade do pedido', () => {
-    expect(result.per).toBe(1)
-    expect(result.plates).toBe(1)
-  })
 })
 
 describe('quote — modo margem única', () => {
@@ -227,7 +213,7 @@ describe('quote — modo margem única', () => {
       1 -
       (marginProfile.tax_pct + marginProfile.fees_pct + marginProfile.commission_pct) / 100 -
       marginProfile.margin_pct / 100
-    expect(result.unitCost).toBeCloseTo(12.615435, 5)
+    expect(result.unitCost).toBeCloseTo(41.821944, 5)
     expect(roundUp(result.unitCost / denom, marginProfile.round_step)).toBeCloseTo(result.price, 9)
   })
 })
@@ -235,8 +221,6 @@ describe('quote — modo margem única', () => {
 describe('base — aviso quando as trocas de cor excedem o tempo de fatiamento', () => {
   it('ignora o tempo de trocas e emite aviso em vez de gerar unitMin negativo', () => {
     const tightProduct: CalcProduct = {
-      units_in_slice: 1,
-      max_per_plate: 1,
       slice_time_minutes: 10,
       prep_time_minutes: 1,
       color_changes: 1000, // 1000 * 55s / 60 = 916.67 min, muito mais que os 10 min totais

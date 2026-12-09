@@ -572,7 +572,6 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
               ) : null
             }
             productionTime={productionTime}
-            plates={timing.plates}
             costs={costs}
             notice={notice}
             sending={sending}

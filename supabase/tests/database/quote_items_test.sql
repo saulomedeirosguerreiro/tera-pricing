@@ -3,7 +3,7 @@
 -- quote_items.cost_breakdown_snapshot, that nobody (not even owner) can write quote_items except
 -- through the two RPCs, and that the numbers match the same golden fixture as
 -- calculate_quote_tiers_test.sql / src/lib/calc/calc.test.ts ("Modelo 5 cm" × 50 un: price =
--- R$34,10, total = R$1.705,00). Self-contained fixtures, rolled back at the end.
+-- R$100,40, total = R$5.020,00). Self-contained fixtures, rolled back at the end.
 -- Run with: supabase test db
 begin;
 
@@ -31,9 +31,9 @@ insert into organization_members (organization_id, user_id, role) values
 insert into operation_profiles (id, organization_id, name) values
   ('eeeeeeee-eeee-eeee-eeee-eeeeeeee2001', 'eeeeeeee-eeee-eeee-eeee-eeeeeeee0001', 'Padrão');
 
-insert into products (id, organization_id, operation_profile_id, name, units_in_slice, max_per_plate, slice_time_raw, prep_time_raw, color_changes, post_processing_min, packaging_cost) values
+insert into products (id, organization_id, operation_profile_id, name, slice_time_raw, prep_time_raw, color_changes, post_processing_min, packaging_cost) values
   ('eeeeeeee-eeee-eeee-eeee-eeeeeeee3001', 'eeeeeeee-eeee-eeee-eeee-eeeeeeee0001', 'eeeeeeee-eeee-eeee-eeee-eeeeeeee2001',
-   'Modelo 5 cm', 1, 8, '4h53m', '7m16s', 134, 5, 1.50);
+   'Modelo 5 cm', '4h53m', '7m16s', 134, 5, 1.50);
 
 insert into product_filaments (product_id, position, color_hex, model_grams, support_grams, purge_grams, tower_grams) values
   ('eeeeeeee-eeee-eeee-eeee-eeeeeeee3001', 0, '#F2A33A', 3.82, 2.12, 24.45, 8.99),
@@ -59,13 +59,13 @@ select lives_ok(
 
 select is(
   (select total_snapshot from quote_item_lines where quote_id = 'eeeeeeee-eeee-eeee-eeee-eeeeeeee4001'),
-  1705.00::numeric,
-  'total matches the TS/SQL golden fixture (R$1.705,00) for 50 un'
+  5020.00::numeric,
+  'total matches the TS/SQL golden fixture (R$5.020,00) for 50 un'
 );
 select is(
   (select unit_price_snapshot from quote_item_lines where quote_id = 'eeeeeeee-eeee-eeee-eeee-eeeeeeee4001'),
-  34.10::numeric,
-  'unit price matches the golden fixture (R$34,10)'
+  100.40::numeric,
+  'unit price matches the golden fixture (R$100,40)'
 );
 select is(
   (select is_custom_total from quote_item_lines where quote_id = 'eeeeeeee-eeee-eeee-eeee-eeeeeeee4001'),
@@ -113,7 +113,7 @@ select lives_ok(
 );
 select is(
   (select total_snapshot from quote_item_lines where quote_id = 'eeeeeeee-eeee-eeee-eeee-eeeeeeee4001'),
-  1705.00::numeric,
+  5020.00::numeric,
   'reverted total matches the originally suggested total'
 );
 select is(

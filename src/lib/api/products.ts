@@ -87,8 +87,6 @@ export async function duplicateProduct(id: string): Promise<Product> {
       operation_profile_id: original.operation_profile_id,
       name: `${original.name} (cópia)`,
       image_path: null,
-      units_in_slice: original.units_in_slice,
-      max_per_plate: original.max_per_plate,
       slice_time_raw: original.slice_time_raw,
       prep_time_raw: original.prep_time_raw,
       color_changes: original.color_changes,

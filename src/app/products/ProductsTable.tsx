@@ -60,7 +60,7 @@ export function ProductsTable(props: Props) {
                 Filamentos
               </th>
               <th scope="col" className={`${TH} text-right`}>
-                Tempo / mesa
+                Tempo / peça
               </th>
               {seesCosts ? (
                 <th scope="col" className={`${TH} text-right`}>
@@ -92,10 +92,7 @@ export function ProductsTable(props: Props) {
                     className="flex items-center gap-3 rounded-lg text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
                   >
                     <ProductThumb name={row.name} imagePath={row.imagePath} size={40} />
-                    <span>
-                      <span className="block font-semibold">{row.name}</span>
-                      <span className="block text-xs text-muted">até {row.perPlate}/mesa</span>
-                    </span>
+                    <span className="block font-semibold">{row.name}</span>
                   </Link>
                 </td>
                 <td className="px-3 py-3">
@@ -134,7 +131,7 @@ export function ProductsTable(props: Props) {
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="text-[15px] leading-tight font-semibold">{row.name}</span>
                 <span className="text-[13px] leading-snug text-muted">
-                  {minutesLabel(row.sliceMinutes)} · até {row.perPlate}/mesa · {row.profileName}
+                  {minutesLabel(row.sliceMinutes)} · {row.profileName}
                 </span>
                 <span className="flex items-center justify-between gap-2">
                   <span className="font-display text-[17px] font-bold">{money(row.price)}</span>

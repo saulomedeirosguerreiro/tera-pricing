@@ -28,11 +28,11 @@ insert into organization_members (organization_id, user_id, role) values
 insert into operation_profiles (id, organization_id, name) values
   ('bbbbbbbb-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'Padrão');
 
-insert into products (id, organization_id, operation_profile_id, name, units_in_slice, max_per_plate, slice_time_raw, prep_time_raw, color_changes, post_processing_min, packaging_cost) values
+insert into products (id, organization_id, operation_profile_id, name, slice_time_raw, prep_time_raw, color_changes, post_processing_min, packaging_cost) values
   ('cccccccc-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000001',
-   'Modelo 5 cm', 1, 8, '4h53m', '7m16s', 134, 5, 1.50),
+   'Modelo 5 cm', '4h53m', '7m16s', 134, 5, 1.50),
   ('cccccccc-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000001',
-   'Modelo 12 cm', 1, 2, '11h59m', '6m16s + 15m37s', 335, 10, 3.00);
+   'Modelo 12 cm', '11h59m', '6m16s + 15m37s', 335, 10, 3.00);
 
 insert into product_filaments (product_id, position, color_hex, model_grams, support_grams, purge_grams, tower_grams) values
   ('cccccccc-0000-0000-0000-000000000001', 0, '#F2A33A', 3.82, 2.12, 24.45, 8.99),
@@ -50,15 +50,16 @@ insert into customers (id, organization_id, name, contact) values
   ('dddddddd-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'Estúdio Nimbus', 'financeiro@nimbus.demo');
 
 -- One seed quote for "Modelo 5 cm" × 50 un, under the Padrão profile's defaults. The snapshot
--- values below were hand-computed against Calc.quote() (same formula documented in
--- docs/00-plano-de-arquitetura.md section 2.3) rather than invented, so they also work as a
--- golden fixture when the calc engine gets ported to TypeScript in Fase 2d:
---   unitCost ≈ 12.615435, price = R$34,10 (rounded up to the 0.10 step), total = R$1.705,00.
+-- values below were hand-computed against quote() (same formula as src/lib/calc/quote.ts) rather
+-- than invented, so they also work as a golden fixture for the test suite. Every unit is priced
+-- on its own (no plate-sharing of waste/setup time), so these numbers are the same whether the
+-- order is 1 unit or 500:
+--   unitCost ≈ 41.821944, price = R$100,40 (rounded up to the 0.10 step), total = R$5.020,00.
 insert into quotes (id, organization_id, customer_id, client_name_snapshot, client_contact, doc_type, status, validity_days, payment_terms, delivery_terms, created_by) values
   ('eeeeeeee-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'dddddddd-0000-0000-0000-000000000001',
    'Estúdio Nimbus', 'financeiro@nimbus.demo', 'quote', 'sent', 15,
    '50% na confirmação do pedido e 50% na entrega', 'Retirada ou frete a combinar', '11111111-1111-1111-1111-111111111111');
 
 insert into quote_items (quote_id, product_id, product_name_snapshot, quantity, unit_price_snapshot, total_snapshot, is_custom_total, suggested_total_snapshot, cost_breakdown_snapshot) values
-  ('eeeeeeee-0000-0000-0000-000000000001', 'cccccccc-0000-0000-0000-000000000001', 'Modelo 5 cm', 50, 34.10, 1705.00, false, 1705.00,
-   '{"material":0.9384,"waste":1.100736,"energy":0.344117,"machine":5.232182,"labor":3.5,"packaging":1.5,"failure":0,"taxes":2.046,"guard":4.415402,"profit":15.023163}'::jsonb);
+  ('eeeeeeee-0000-0000-0000-000000000001', 'cccccccc-0000-0000-0000-000000000001', 'Modelo 5 cm', 50, 100.40, 5020.00, false, 5020.00,
+   '{"material":0.9384,"waste":7.8624,"energy":0.5567,"machine":8.464444,"labor":22.5,"packaging":1.5,"failure":0,"taxes":6.024,"guard":8.364389,"profit":44.189667}'::jsonb);

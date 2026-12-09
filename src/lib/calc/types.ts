@@ -14,9 +14,6 @@ export interface CalcFilament {
 }
 
 export interface CalcProduct {
-  units_in_slice: number
-  /** null = use units_in_slice (index.html bug fixed: 0 is never a valid sentinel here). */
-  max_per_plate: number | null
   /** Minutes — already parsed by Postgres' `parse_duration_minutes()`, not raw text. */
   slice_time_minutes: number
   prep_time_minutes: number
@@ -53,32 +50,20 @@ export interface CalcProfile {
 }
 
 export interface CalcBase {
-  /** Units present on the reference slice (>= 1). */
-  k: number
-  /** Part grams per unit (model+support, summed across filaments). */
+  /** Part grams for one unit (model+support, summed across filaments). */
   partG: number
-  /** Part cost per unit (R$). */
+  /** Part cost for one unit (R$). */
   partCost: number
-  /** Waste grams per plate (purge+tower, fixed regardless of how many units share the plate). */
+  /** Waste grams for one unit (purge+tower, summed across filaments — every unit is printed on
+   *  its own, so it carries its own full color-change waste). */
   wasteG: number
-  /** Waste cost per plate (R$). */
+  /** Waste cost for one unit (R$). */
   wasteCost: number
   prep: number
   total: number
   swapMin: number
   unitMin: number
   warnings: string[]
-}
-
-export interface CalcPlateResult {
-  n: number
-  minutes: number
-  grams: number
-  material: number
-  waste: number
-  energy: number
-  machine: number
-  labor: number
 }
 
 export interface CalcQuotePartsPerUnit {
@@ -96,8 +81,6 @@ export interface CalcQuotePartsPerUnit {
 
 export interface CalcQuoteResult {
   Q: number
-  per: number
-  plates: number
   b: CalcBase
   errors: string[]
   warnings: string[]

@@ -17,7 +17,6 @@ type SummaryAsideProps = {
   /** Bloco do vendedor e da comissão (CommissionPanel) — só no sistema, nunca no PDF/WhatsApp. */
   commission: ReactNode
   productionTime: string
-  plates: number
   costs: CostSummary | null
   notice: string | null
   sending: boolean
@@ -25,7 +24,7 @@ type SummaryAsideProps = {
   canConvert: boolean
   onWhatsapp: () => void
   onConvert: () => void
-  /** Orçamento rápido: valores digitados, sem prazo/mesas calculados. */
+  /** Orçamento rápido: valores digitados, sem prazo calculado. */
   quick?: boolean
 }
 
@@ -56,7 +55,6 @@ export function SummaryAside({
   total,
   commission,
   productionTime,
-  plates,
   costs,
   notice,
   sending,
@@ -90,9 +88,8 @@ export function SummaryAside({
             Orçamento rápido: valores digitados, sem cálculo de custo e prazo.
           </p>
         ) : (
-          <div className="mt-4 grid grid-cols-2 gap-2.5">
+          <div className="mt-4 grid grid-cols-1 gap-2.5">
             <Tile label="Prazo de produção" value={productionTime} />
-            <Tile label="Mesas" value={String(plates)} />
           </div>
         )}
       </Card>

@@ -26,8 +26,6 @@ describe('productSchema', () => {
   const validProduct = {
     name: 'Modelo 5 cm',
     operation_profile_id: 'any-id',
-    units_in_slice: 1,
-    max_per_plate: null,
     slice_time_raw: '4h53m',
     prep_time_raw: '7m16s',
     color_changes: 134,
@@ -36,7 +34,7 @@ describe('productSchema', () => {
     filaments: [validFilament],
   }
 
-  it('aceita um produto válido com max_per_plate nulo', () => {
+  it('aceita um produto válido', () => {
     expect(productSchema.safeParse(validProduct).success).toBe(true)
   })
   it('exige ao menos um filamento', () => {

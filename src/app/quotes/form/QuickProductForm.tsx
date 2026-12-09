@@ -78,8 +78,6 @@ function QuickProductFields({
     defaultValues: {
       name: initialName,
       operation_profile_id: profiles[0]?.id ?? '',
-      units_in_slice: 1,
-      max_per_plate: null,
       slice_time_raw: '',
       prep_time_raw: '0m',
       color_changes: 0,
@@ -149,26 +147,15 @@ function QuickProductFields({
         </p>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-3">
-        <TextField
-          label="Tempo de impressão"
-          placeholder="ex.: 4h53m"
-          autoComplete="off"
-          className={MOBILE_INPUT}
-          hint={sliceMinutes > 0 ? `= ${minutesLabel(sliceMinutes)}` : 'Do fatiador, por mesa'}
-          error={errors.slice_time_raw?.message}
-          {...register('slice_time_raw')}
-        />
-        <TextField
-          label="Peças por impressão"
-          type="number"
-          step="1"
-          inputMode="numeric"
-          className={MOBILE_INPUT}
-          error={errors.units_in_slice?.message}
-          {...register('units_in_slice', { setValueAs: asNumber })}
-        />
-      </div>
+      <TextField
+        label="Tempo de impressão"
+        placeholder="ex.: 4h53m"
+        autoComplete="off"
+        className={MOBILE_INPUT}
+        hint={sliceMinutes > 0 ? `= ${minutesLabel(sliceMinutes)}` : 'Do fatiador, por peça'}
+        error={errors.slice_time_raw?.message}
+        {...register('slice_time_raw')}
+      />
 
       <fieldset className="rounded-xl border border-line-soft p-3.5">
         <legend className="px-1 text-[13px] font-semibold text-ink">Filamento</legend>
@@ -188,7 +175,7 @@ function QuickProductFields({
             step="0.01"
             inputMode="decimal"
             className={MOBILE_INPUT}
-            hint="Modelo, por mesa"
+            hint="Modelo, por peça"
             error={filamentErrors?.model_grams?.message}
             {...register('filaments.0.model_grams', { setValueAs: asNumber })}
           />
@@ -220,16 +207,6 @@ function QuickProductFields({
             className={MOBILE_INPUT}
             error={errors.prep_time_raw?.message}
             {...register('prep_time_raw')}
-          />
-          <TextField
-            label="Máximo por mesa"
-            type="number"
-            step="1"
-            inputMode="numeric"
-            className={MOBILE_INPUT}
-            hint="Vazio = peças por impressão"
-            error={errors.max_per_plate?.message}
-            {...register('max_per_plate', { setValueAs: asNullableNumber })}
           />
           <TextField
             label="Trocas de filamento"

@@ -5,7 +5,7 @@ import { listOperationProfileOptions, listOperationProfiles } from '../../lib/ap
 import type { Organization, Role } from '../../lib/api/organizations'
 import { calculateQuoteTiers } from '../../lib/api/pricing'
 import type { ProductWithFilaments } from '../../lib/api/products'
-import { defaultSelectedQuantity, quote, tiers } from '../../lib/calc'
+import { quote } from '../../lib/calc'
 import { toCalcProduct, toCalcProfile } from '../../lib/products/calc'
 import type { FilterableRow } from '../../lib/products/list'
 import { supabase } from '../../lib/supabase/client'
@@ -33,22 +33,18 @@ export type ProductRow = FilterableRow & {
   product: ProductWithFilaments
   profileName: string
   colors: string[]
-  perPlate: number
   sliceMinutes: number
   cost: number | null
   price: number | null
-  /** Preço unitário por faixa de org.quantity_tiers, na mesma ordem de `tierList`. */
-  tierPrices: (number | null)[]
 }
 
 type Pricing = {
   cost: number | null
   price: number | null
   margin: number | null
-  tierPrices: (number | null)[]
 }
 
-const NO_PRICING: Pricing = { cost: null, price: null, margin: null, tierPrices: [] }
+const NO_PRICING: Pricing = { cost: null, price: null, margin: null }
 
 function finiteOrNull(value: number | null | undefined): number | null {
   return value != null && Number.isFinite(value) ? value : null
@@ -60,8 +56,6 @@ function finiteOrNull(value: number | null | undefined): number | null {
  */
 export function useProductRows(org: Organization, role: Role | undefined) {
   const seesCosts = canSeeCosts(role)
-  const tierList = useMemo(() => tiers(org.quantity_tiers), [org.quantity_tiers])
-  const defaultQty = defaultSelectedQuantity(tierList)
 
   const productsQuery = useQuery({
     queryKey: productsWithFilamentsKey(org.id),
@@ -79,9 +73,8 @@ export function useProductRows(org: Organization, role: Role | undefined) {
   const products = productsQuery.data
   const { data: tierData, isLoading: tiersLoading } = useQueries({
     queries: (seesCosts ? [] : (products ?? [])).map((product) => ({
-      queryKey: ['quote-tiers', product.id, tierList],
-      queryFn: () => calculateQuoteTiers(product.id, tierList),
-      enabled: tierList.length > 0,
+      queryKey: ['quote-tiers', product.id],
+      queryFn: () => calculateQuoteTiers(product.id, [1]),
     })),
     combine: (results) => ({
       data: results.map((result) => result.data),
@@ -99,26 +92,17 @@ export function useProductRows(org: Organization, role: Role | undefined) {
     function pricingFor(product: ProductWithFilaments, index: number): Pricing {
       if (!seesCosts) {
         const result = tierData[index]
-        if (!result) return NO_PRICING
-        const prices = tierList.map((qty) =>
-          finiteOrNull(result.find((row) => row.quantity === qty)?.price),
-        )
-        return {
-          ...NO_PRICING,
-          price: prices[tierList.indexOf(defaultQty)] ?? null,
-          tierPrices: prices,
-        }
+        return { ...NO_PRICING, price: finiteOrNull(result?.[0]?.price) }
       }
       const profile = profiles.get(product.operation_profile_id)
       if (!profile) return NO_PRICING
       const calcProduct = toCalcProduct(product)
       const calcProfile = toCalcProfile(profile)
-      const current = quote(calcProduct, calcProfile, defaultQty)
+      const current = quote(calcProduct, calcProfile, 1)
       return {
         cost: finiteOrNull(current.unitCost),
         price: finiteOrNull(current.price),
         margin: finiteOrNull(current.profitPct),
-        tierPrices: tierList.map((qty) => finiteOrNull(quote(calcProduct, calcProfile, qty).price)),
       }
     }
 
@@ -133,20 +117,17 @@ export function useProductRows(org: Organization, role: Role | undefined) {
         margin: pricing.margin,
         profileName: profileNames.get(product.operation_profile_id) ?? '—',
         colors: product.filaments.map((filament) => filament.color_hex),
-        perPlate: product.max_per_plate ?? product.units_in_slice,
         sliceMinutes: product.slice_time_minutes ?? 0,
         cost: pricing.cost,
         price: pricing.price,
-        tierPrices: pricing.tierPrices,
       }
     })
-  }, [products, optionsQuery.data, profilesQuery.data, seesCosts, tierList, defaultQty, tierData])
+  }, [products, optionsQuery.data, profilesQuery.data, seesCosts, tierData])
 
   const pricingLoading = seesCosts ? profilesQuery.isLoading : tiersLoading
 
   return {
     rows,
-    tierList,
     seesCosts,
     isLoading: productsQuery.isLoading,
     isError: productsQuery.isError,

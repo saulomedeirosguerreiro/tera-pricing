@@ -1,17 +1,11 @@
 import { base } from './base'
-import { plate } from './plate'
 import { roundUp } from './roundUp'
-import type { CalcPlateResult, CalcProduct, CalcProfile, CalcQuoteResult } from './types'
-
-function sumPlates(plates: CalcPlateResult[], key: keyof CalcPlateResult): number {
-  return plates.reduce((acc, p) => acc + p[key], 0)
-}
+import type { CalcProduct, CalcProfile, CalcQuoteResult } from './types'
 
 /**
- * Full cost and price for an order of `quantity` units. Exact port of `Calc.quote` from the
- * original sketch (docs/esboco-original.html) — see docs/04-motor-de-calculo.md for the
- * field-by-field mapping from the sketch's camelCase settings to this schema's snake_case columns,
- * and for the hand-computed fixtures this function is tested against.
+ * Full cost and price for an order of `quantity` units. Every unit is priced on its own (no
+ * plate-sharing of waste/setup time across a batch): the per-unit cost is constant regardless of
+ * quantity, and `quantity` only scales the total and the lead-time estimate.
  */
 export function quote(
   product: CalcProduct,
@@ -20,31 +14,26 @@ export function quote(
 ): CalcQuoteResult {
   const b = base(product, profile)
   const Q = Math.max(1, Math.round(quantity))
-  const per = Math.max(1, Math.min(Math.round(product.max_per_plate ?? b.k), Q))
-  const full = Math.floor(Q / per)
-  const rest = Q % per
 
-  const plates: CalcPlateResult[] = []
-  for (let i = 0; i < full; i++) plates.push(plate(b, per, profile))
-  if (rest) plates.push(plate(b, rest, profile))
-  const sum = (key: keyof CalcPlateResult) => sumPlates(plates, key)
+  const minutes = b.prep + b.swapMin + b.unitMin
+  const hours = minutes / 60
 
-  const material = sum('material')
-  const waste = sum('waste')
-  const energy = sum('energy')
-  const machine = sum('machine')
-  const plateLabor = sum('labor')
-  const prod = material + waste + energy + machine + plateLabor
+  const material = b.partCost
+  const waste = b.wasteCost
+  const energy = ((hours * profile.printer_watts) / 1000) * profile.kwh_price
+  const machine =
+    hours *
+    (profile.printer_price / Math.max(1, profile.printer_life_hours) + profile.maintenance_hour)
+  const labor =
+    ((profile.plate_setup_min + profile.order_setup_min + product.post_processing_min) / 60) *
+    profile.labor_rate_hour
+  const packaging = product.packaging_cost
+
+  const prod = material + waste + energy + machine + labor
   const failRate = Math.min(0.9, Math.max(0, profile.fail_rate_pct / 100))
   const failure = (prod * failRate) / (1 - failRate)
 
-  const labor =
-    plateLabor +
-    ((Q * product.post_processing_min) / 60) * profile.labor_rate_hour +
-    (profile.order_setup_min / 60) * profile.labor_rate_hour
-  const packaging = Q * product.packaging_cost
-  const cost = material + waste + energy + machine + labor + packaging + failure
-  const unitCost = cost / Q
+  const unitCost = material + waste + energy + machine + labor + packaging + failure
 
   const deduct = (profile.tax_pct + profile.fees_pct + profile.commission_pct) / 100
   const errors: string[] = []
@@ -78,14 +67,10 @@ export function quote(
     )
   }
 
-  const hours = sum('minutes') / 60
-  const grams = sum('grams')
-  const wasteG = plates.length * b.wasteG
+  const grams = b.partG + b.wasteG
 
   return {
     Q,
-    per,
-    plates: plates.length,
     b,
     errors,
     warnings: b.warnings,
@@ -102,19 +87,19 @@ export function quote(
     profitGross,
     cascade,
     retail: roundUp(price * profile.reseller_markup, 1),
-    hours,
-    days: hours / (Math.max(1, profile.machines) * Math.max(1, profile.hours_per_day)),
-    grams,
-    wasteG,
-    wastePct: grams ? wasteG / grams : 0,
+    hours: hours * Q,
+    days: (hours * Q) / (Math.max(1, profile.machines) * Math.max(1, profile.hours_per_day)),
+    grams: grams * Q,
+    wasteG: b.wasteG * Q,
+    wastePct: grams ? b.wasteG / grams : 0,
     parts: {
-      material: material / Q,
-      waste: waste / Q,
-      energy: energy / Q,
-      machine: machine / Q,
-      labor: labor / Q,
-      packaging: packaging / Q,
-      failure: failure / Q,
+      material,
+      waste,
+      energy,
+      machine,
+      labor,
+      packaging,
+      failure,
       taxes: taxesU,
       guard: guardU,
       profit: profitU,

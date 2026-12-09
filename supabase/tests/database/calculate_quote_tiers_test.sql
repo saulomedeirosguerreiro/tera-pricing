@@ -1,6 +1,6 @@
 -- calculate_quote_tiers() pgTAP suite: cross-checks the SQL port of the pricing formula against
 -- the same golden fixture src/lib/calc/calc.test.ts asserts in TypeScript ("Modelo 5 cm" × 50 un,
--- supabase/seed.sql: unitCost≈12.615435, price=R$34,10, total=R$1.705,00) — the two
+-- supabase/seed.sql: unitCost≈41.821944, price=R$100,40, total=R$5.020,00) — the two
 -- implementations must agree, or an operator and an owner would see different suggested prices
 -- for the same product. Self-contained fixtures, rolled back at the end.
 -- Run with: supabase test db
@@ -31,9 +31,9 @@ insert into organization_members (organization_id, user_id, role) values
 insert into operation_profiles (id, organization_id, name) values
   ('cccccccc-cccc-cccc-cccc-cccccccc2001', 'cccccccc-cccc-cccc-cccc-cccccccc0001', 'Padrão');
 
-insert into products (id, organization_id, operation_profile_id, name, units_in_slice, max_per_plate, slice_time_raw, prep_time_raw, color_changes, post_processing_min, packaging_cost) values
+insert into products (id, organization_id, operation_profile_id, name, slice_time_raw, prep_time_raw, color_changes, post_processing_min, packaging_cost) values
   ('cccccccc-cccc-cccc-cccc-cccccccc3001', 'cccccccc-cccc-cccc-cccc-cccccccc0001', 'cccccccc-cccc-cccc-cccc-cccccccc2001',
-   'Modelo 5 cm', 1, 8, '4h53m', '7m16s', 134, 5, 1.50);
+   'Modelo 5 cm', '4h53m', '7m16s', 134, 5, 1.50);
 
 insert into product_filaments (product_id, position, color_hex, model_grams, support_grams, purge_grams, tower_grams) values
   ('cccccccc-cccc-cccc-cccc-cccccccc3001', 0, '#F2A33A', 3.82, 2.12, 24.45, 8.99),
@@ -49,18 +49,18 @@ set local role authenticated;
 
 select is(
   (select price from calculate_quote_tiers('cccccccc-cccc-cccc-cccc-cccccccc3001', array[50]) limit 1),
-  34.10::numeric,
-  'owner: price for 50 un matches the TS golden fixture (R$34,10)'
+  100.40::numeric,
+  'owner: price for 50 un matches the TS golden fixture (R$100,40)'
 );
 select is(
   (select total from calculate_quote_tiers('cccccccc-cccc-cccc-cccc-cccccccc3001', array[50]) limit 1),
-  1705.00::numeric,
-  'owner: total for 50 un matches the TS golden fixture (R$1.705,00)'
+  5020.00::numeric,
+  'owner: total for 50 un matches the TS golden fixture (R$5.020,00)'
 );
 select is(
-  (select plates from calculate_quote_tiers('cccccccc-cccc-cccc-cccc-cccccccc3001', array[50]) limit 1),
-  7,
-  'owner: 50 un split into 7 plates (6 full of 8 + 1 of 2), same as the TS engine'
+  (select price from calculate_quote_tiers('cccccccc-cccc-cccc-cccc-cccccccc3001', array[1]) limit 1),
+  100.40::numeric,
+  'owner: price per unit does not change with quantity (no more plate-batching)'
 );
 
 reset role;
@@ -73,7 +73,7 @@ set local role authenticated;
 select is((select count(*) from operation_profiles)::int, 0, 'operator cannot read operation_profiles at all (sanity check)');
 select is(
   (select price from calculate_quote_tiers('cccccccc-cccc-cccc-cccc-cccccccc3001', array[50]) limit 1),
-  34.10::numeric,
+  100.40::numeric,
   'operator: gets the exact same suggested price via the RPC, without ever reading cost/margin columns'
 );
 select is(

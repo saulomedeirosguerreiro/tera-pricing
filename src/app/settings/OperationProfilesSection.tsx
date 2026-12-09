@@ -292,8 +292,8 @@ function ProfileForm({ profile, onSaved }: { profile: OperationProfile; onSaved:
           {num('hours_per_day', 'Horas de produção por dia', '0.1')}
           {num('swap_seconds', 'Tempo por troca de cor (s)', '1')}
           {num('labor_rate_hour', 'Valor da sua hora (R$/h)', '0.01')}
-          {num('plate_setup_min', 'Preparo por mesa (min)', '1')}
-          {num('order_setup_min', 'Atendimento por pedido (min)', '1')}
+          {num('plate_setup_min', 'Preparo por impressão (min)', '1')}
+          {num('order_setup_min', 'Atendimento por peça (min)', '1')}
           {num('fail_rate_pct', 'Taxa de falha (%)', '0.1')}
         </div>
       </Card>

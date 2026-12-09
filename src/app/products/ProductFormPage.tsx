@@ -25,7 +25,7 @@ import { friendlyError } from '../../lib/errors'
 import { useOrg } from '../../lib/org/OrgProvider'
 import { productSchema, type ProductInput } from '../../lib/validation/products'
 import { FilamentsCard } from './FilamentsCard'
-import { asNullableNumber, asNumber, emptyFilament, MOBILE_INPUT } from './formShared'
+import { asNumber, emptyFilament, MOBILE_INPUT } from './formShared'
 import { ProductSimulator } from './ProductSimulator'
 
 const FORM_ID = 'product-panel-data'
@@ -78,8 +78,6 @@ function toFormValues(
     return {
       name: '',
       operation_profile_id: defaultProfileId,
-      units_in_slice: 1,
-      max_per_plate: null,
       slice_time_raw: '',
       prep_time_raw: '',
       color_changes: 0,
@@ -91,8 +89,6 @@ function toFormValues(
   return {
     name: existing.name,
     operation_profile_id: existing.operation_profile_id,
-    units_in_slice: existing.units_in_slice,
-    max_per_plate: existing.max_per_plate,
     slice_time_raw: existing.slice_time_raw,
     prep_time_raw: existing.prep_time_raw,
     color_changes: existing.color_changes,
@@ -278,28 +274,9 @@ function ProductForm({
           <Card className="p-4 lg:p-[22px]">
             <CardHeader
               title="Fatiamento"
-              subtitle="Copie os valores do fatiador (Bambu Studio / Orca) para uma mesa."
+              subtitle="Copie os valores do fatiador (Bambu Studio / Orca) para 1 peça."
             />
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">
-              <TextField
-                label="Unidades neste fatiamento"
-                type="number"
-                step="1"
-                inputMode="numeric"
-                className={MOBILE_INPUT}
-                error={errors.units_in_slice?.message}
-                {...register('units_in_slice', { setValueAs: asNumber })}
-              />
-              <TextField
-                label="Máximo por mesa"
-                type="number"
-                step="1"
-                inputMode="numeric"
-                className={MOBILE_INPUT}
-                hint="Vazio = unidades no fatiamento"
-                error={errors.max_per_plate?.message}
-                {...register('max_per_plate', { setValueAs: asNullableNumber })}
-              />
               <TextField
                 label="Tempo total"
                 placeholder="ex.: 4h53m"
@@ -358,7 +335,7 @@ function ProductForm({
           className={`lg:block ${tab === 'sim' ? 'block' : 'hidden'}`}
         >
           {existing ? (
-            <ProductSimulator product={existing} role={role} organization={org} />
+            <ProductSimulator product={existing} role={role} />
           ) : (
             <Card className="p-5 text-sm text-muted">
               Salve o produto para ver o simulador de preço.

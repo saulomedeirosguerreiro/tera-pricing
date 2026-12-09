@@ -79,12 +79,9 @@ function csvCell(text: string): string {
   return /[;"\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 
-/** CSV da tabela B2B para Excel pt-BR: separador ';', vírgula decimal e BOM UTF-8. */
-export function buildB2bCsv(
-  tierList: number[],
-  rows: { name: string; prices: (number | null)[] }[],
-): string {
-  const header = ['Produto', ...tierList.map((q) => `${q} un`)]
-  const lines = [header, ...rows.map((row) => [row.name, ...row.prices.map(csvNumber)])]
+/** CSV da lista de produtos para Excel pt-BR: separador ';', vírgula decimal e BOM UTF-8. */
+export function buildProductsCsv(rows: { name: string; price: number | null }[]): string {
+  const header = ['Produto', 'Preço unitário']
+  const lines = [header, ...rows.map((row) => [row.name, csvNumber(row.price)])]
   return '﻿' + lines.map((line) => line.map(csvCell).join(';')).join('\r\n')
 }

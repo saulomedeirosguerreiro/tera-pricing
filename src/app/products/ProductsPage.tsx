@@ -8,7 +8,7 @@ import { PageBody, PageHeader } from '../../components/ui/PageHeader'
 import { deleteProduct, duplicateProduct } from '../../lib/api/products'
 import { friendlyError } from '../../lib/errors'
 import {
-  buildB2bCsv,
+  buildProductsCsv,
   filterCounts,
   filterRows,
   paginate,
@@ -52,10 +52,7 @@ function ProductsList({
   role: NonNullable<ReturnType<typeof useOrg>['activeMembership']>['role']
 }) {
   const queryClient = useQueryClient()
-  const { rows, tierList, seesCosts, isLoading, isError, pricingLoading, refetch } = useProductRows(
-    org,
-    role,
-  )
+  const { rows, seesCosts, isLoading, isError, pricingLoading, refetch } = useProductRows(org, role)
   const [filter, setFilter] = useState<ProductFilter>('all')
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
@@ -86,11 +83,8 @@ function ProductsList({
 
   function handleExport() {
     if (!rows) return
-    const csv = buildB2bCsv(
-      tierList,
-      rows.map((row) => ({ name: row.name, prices: row.tierPrices })),
-    )
-    downloadCsv('tabela-b2b.csv', csv)
+    const csv = buildProductsCsv(rows.map((row) => ({ name: row.name, price: row.price })))
+    downloadCsv('produtos.csv', csv)
   }
 
   const allRows = rows ?? []
@@ -100,7 +94,7 @@ function ProductsList({
   const filters = (Object.keys(FILTER_LABELS) as ProductFilter[]).filter(
     (key) => key !== 'lowMargin' || seesCosts,
   )
-  const exportDisabled = !rows?.length || tierList.length === 0 || pricingLoading
+  const exportDisabled = !rows?.length || pricingLoading
 
   return (
     <PageBody>
@@ -120,7 +114,7 @@ function ProductsList({
               onClick={handleExport}
             >
               <Icon name="download" size={16} />
-              Exportar tabela B2B
+              Exportar produtos
             </Button>
             <Link
               to="/products/new"

@@ -6,8 +6,6 @@ import type { CalcProduct, CalcProfile, CalcQuoteResult } from '../calc'
  * como anuláveis; o `?? 0` é só rede de segurança de tipo, não um caso esperado em runtime. */
 export function toCalcProduct(product: ProductWithFilaments): CalcProduct {
   return {
-    units_in_slice: product.units_in_slice,
-    max_per_plate: product.max_per_plate,
     slice_time_minutes: product.slice_time_minutes ?? 0,
     prep_time_minutes: product.prep_time_minutes ?? 0,
     color_changes: product.color_changes,

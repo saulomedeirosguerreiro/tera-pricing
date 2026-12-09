@@ -144,7 +144,7 @@ export function FilamentsCard({
     <Card className="p-[22px]">
       <CardHeader
         title="Filamentos"
-        subtitle="Copie a linha de gramas de cada filamento em “Resultado do fatiamento”. Purga e torre são desperdício de troca de cor e não dividem entre as peças da mesma mesa."
+        subtitle="Copie a linha de gramas de cada filamento em “Resultado do fatiamento”, para 1 peça. Purga e torre são o desperdício de troca de cor dessa peça."
         action={
           <Button variant="secondary" size="sm" onClick={() => append(emptyFilament)}>
             <Icon name="plus" size={14} strokeWidth={2.2} />

@@ -10,8 +10,6 @@ export interface QuoteTierRow {
   price: number | null
   total: number | null
   retail: number | null
-  per_plate: number
-  plates: number
   hours: number
   days: number
   waste_pct: number

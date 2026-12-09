@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { normalizeSearch } from '../text'
-import { buildB2bCsv, filterCounts, filterRows, paginate, type FilterableRow } from './list'
+import { buildProductsCsv, filterCounts, filterRows, paginate, type FilterableRow } from './list'
 
 const rows: FilterableRow[] = [
   { name: 'Chaveiro', imagePath: 'a.png', colorCount: 2, margin: 0.38 },
@@ -30,10 +30,10 @@ describe('paginate', () => {
   })
 })
 
-describe('buildB2bCsv', () => {
+describe('buildProductsCsv', () => {
   it('usa BOM, ; e vírgula decimal', () => {
-    const csv = buildB2bCsv([1, 10], [{ name: 'Caixa; "grande"', prices: [24.9, null] }])
+    const csv = buildProductsCsv([{ name: 'Caixa; "grande"', price: 24.9 }])
     expect(csv.startsWith('﻿')).toBe(true)
-    expect(csv.split('\r\n')).toEqual(['﻿Produto;1 un;10 un', '"Caixa; ""grande""";24,90;'])
+    expect(csv.split('\r\n')).toEqual(['﻿Produto;Preço unitário', '"Caixa; ""grande""";24,90'])
   })
 })
