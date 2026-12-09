@@ -164,8 +164,11 @@ comment on function _compute_quote_for_item(uuid, numeric) is
   'Private: single-quantity twin of calculate_quote_tiers(), also returning the per-unit cost breakdown. No more plate-batching — the per-unit cost is constant regardless of quantity. Only add_quote_item() and calculate_quote_tiers() call it — never granted to authenticated directly.';
 
 -- 3. calculate_quote_tiers(): same delegation as before, just projecting the (now smaller) safe
--- column set.
-create or replace function calculate_quote_tiers(p_product_id uuid, p_quantities integer[])
+-- column set. Postgres can't CREATE OR REPLACE a function into a different RETURNS TABLE shape,
+-- so the old one is dropped first.
+drop function if exists calculate_quote_tiers(uuid, integer[]);
+
+create function calculate_quote_tiers(p_product_id uuid, p_quantities integer[])
 returns table (
   quantity integer,
   price numeric,
