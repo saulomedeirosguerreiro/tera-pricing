@@ -72,7 +72,7 @@ export function ExportMenu({
         aria-haspopup={single ? undefined : 'menu'}
         aria-expanded={single ? undefined : open}
         onClick={() => (single ? void run(single.value) : setOpen((value) => !value))}
-        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-line-soft bg-white px-4 text-sm font-medium whitespace-nowrap text-ink transition-colors hover:border-dash hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark disabled:cursor-not-allowed disabled:opacity-50"
+        className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-line-soft bg-white px-4 text-sm font-medium whitespace-nowrap text-ink transition-colors hover:border-dash hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Icon name="download" size={16} />
         {busy ? 'Gerando…' : single ? `${label} ${single.label}` : label}

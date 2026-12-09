@@ -57,6 +57,7 @@ body {
   display: none;
 }
 
-.pb-safe {
+/* Em camada de utilities: assim não anula outros paddings (pb-4 etc.) do mesmo elemento. */
+@utility pb-safe {
   padding-bottom: max(env(safe-area-inset-bottom), 0px);
 }

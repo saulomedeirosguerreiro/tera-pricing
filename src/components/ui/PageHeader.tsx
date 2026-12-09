@@ -18,7 +18,7 @@ export function PageHeader({
         </h1>
         {subtitle ? <p className="mt-1.5 text-sm text-muted">{subtitle}</p> : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="flex flex-wrap items-center gap-3">{actions}</div> : null}
     </div>
   )
 }
@@ -32,7 +32,9 @@ export function PageBody({
   width?: string
 }) {
   return (
-    <div className={`mx-auto w-full ${width} px-4 pt-5 pb-28 sm:px-8 sm:pt-7 lg:pb-10`}>
+    <div
+      className={`mx-auto w-full ${width} px-4 pt-5 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-8 sm:pt-7 lg:pb-10`}
+    >
       {children}
     </div>
   )

@@ -113,7 +113,7 @@ export function MobileMenu({
       }}
       className="m-0 h-full max-h-none w-full max-w-none bg-ink p-0 text-white open:flex open:flex-col lg:hidden [&:not([open])]:hidden"
     >
-      <div className="no-scrollbar flex flex-1 flex-col overflow-y-auto px-4 pt-3 pb-6">
+      <div className="no-scrollbar flex flex-1 flex-col overflow-y-auto px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
         <div className="mb-5 flex items-center justify-between">
           <span className="flex items-center gap-2.5">
             <TeraLogo size={40} />
