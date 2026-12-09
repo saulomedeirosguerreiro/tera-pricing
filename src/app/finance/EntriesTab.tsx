@@ -37,11 +37,14 @@ import {
   rangeOf,
   tdClass,
   thClass,
+  useCompanyName,
   useFinanceLookups,
   type FormMessage,
 } from './financeHelpers'
 import { AttachmentButton } from './attachments/Attachments'
 import { RecurrencesSheet } from './recurrence/RecurrencesSheet'
+import { ExportMenu } from './export/ExportMenu'
+import { entriesExport } from '../../lib/finance/export'
 import { useAttachments } from './attachments/attachmentHelpers'
 import { Message, PeriodFilter, RowAction, Stat, StatStrip } from './financeShared'
 
@@ -98,6 +101,7 @@ export function EntriesTab({ orgId }: { orgId: string }) {
   }
 
   const today = todayIso()
+  const company = useCompanyName()
   const range = rangeOf(period)
   const accounts = accountsQuery.data ?? []
   const categories = categoriesQuery.data ?? []
@@ -310,6 +314,28 @@ export function EntriesTab({ orgId }: { orgId: string }) {
           <PeriodFilter label="Vencimento" state={period} onChange={setPeriod} />
         </section>
         <div className="flex flex-wrap gap-2">
+          <ExportMenu
+            disabled={listed.length === 0}
+            build={() =>
+              entriesExport(listed, categories, {
+                company,
+                range,
+                today,
+                filters: [
+                  direction !== 'all'
+                    ? `Tipo: ${DIRECTION_OPTIONS.find((o) => o.value === direction)?.label}`
+                    : null,
+                  situation !== 'all'
+                    ? `Situação: ${SITUATION_OPTIONS.find((o) => o.value === situation)?.label}`
+                    : null,
+                  categoryId !== 'all'
+                    ? `Categoria: ${categories.find((c) => c.id === categoryId)?.name}`
+                    : null,
+                  search.trim() ? `Busca: ${search.trim()}` : null,
+                ].filter((f): f is string => f != null),
+              })
+            }
+          />
           <Button variant="secondary" onClick={() => setRecurrences(true)}>
             Recorrências
           </Button>

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { financeKeys, listAccounts, listCategories } from '../../lib/api/finance'
+import { useOrg } from '../../lib/org/OrgProvider'
 import { periodRange, type PeriodKey } from '../../lib/quotes/commissionReport'
 import { PAYMENT_METHOD_PRESETS } from '../../lib/quotes/paymentMethods'
 
@@ -26,6 +27,11 @@ export function useActiveAccounts(orgId: string | undefined, enabled: boolean) {
     enabled: !!orgId && enabled,
   })
   return (query.data ?? []).filter((account) => account.archived_at == null)
+}
+
+/** Nome da empresa ativa, para o cabeçalho dos relatórios exportados. */
+export function useCompanyName(): string {
+  return useOrg().activeMembership?.organization?.name ?? ''
 }
 
 /** Número -> texto do campo ("840,00"). */

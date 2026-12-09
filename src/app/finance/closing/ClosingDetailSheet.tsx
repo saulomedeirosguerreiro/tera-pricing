@@ -8,6 +8,7 @@ import { listClosingAccounts, reopenCashDay, type CashDay } from '../../../lib/a
 import {
   financeKeys,
   invalidateFinance,
+  type FinancialAccount,
   type FinancialCategory,
   type FinancialTransaction,
 } from '../../../lib/api/finance'
@@ -16,13 +17,16 @@ import { differenceLabel, reopenCount } from '../../../lib/finance/closing'
 import { money } from '../../../lib/format'
 import { formatDay } from '../../../lib/quotes/commissionReport'
 import { Message } from '../financeShared'
-import type { FormMessage } from '../financeHelpers'
+import { closingExport } from '../../../lib/finance/export'
+import { ExportMenu } from '../export/ExportMenu'
+import { methodLabel, useCompanyName, type FormMessage } from '../financeHelpers'
 import { DayMoves, DayTotals, Figure } from './DayMoves'
 
 type Props = {
   orgId: string
   day: CashDay
   days: CashDay[]
+  accounts: FinancialAccount[]
   categories: FinancialCategory[]
   transactions: FinancialTransaction[]
   onClose: () => void
@@ -34,8 +38,17 @@ function moment(value: string | null): string {
 }
 
 /** O retrato de um dia fechado, como foi guardado, e a reabertura. */
-export function ClosingDetailSheet({ orgId, day, days, categories, transactions, onClose }: Props) {
+export function ClosingDetailSheet({
+  orgId,
+  day,
+  days,
+  accounts,
+  categories,
+  transactions,
+  onClose,
+}: Props) {
   const queryClient = useQueryClient()
+  const company = useCompanyName()
   const snapshot = useQuery({
     queryKey: financeKeys.closingAccounts(day.closing_id),
     queryFn: () => listClosingAccounts(day.closing_id!),
@@ -85,6 +98,20 @@ export function ClosingDetailSheet({ orgId, day, days, categories, transactions,
             </>
           ) : (
             <>
+              <ExportMenu
+                formats={['pdf']}
+                label="Baixar"
+                disabled={!snapshot.isSuccess}
+                build={() =>
+                  closingExport(
+                    day,
+                    snapshot.data ?? [],
+                    dayMoves,
+                    { accounts, categories, methodLabel },
+                    company,
+                  )
+                }
+              />
               <Button variant="secondary" onClick={() => setReopening(true)}>
                 Reabrir caixa
               </Button>

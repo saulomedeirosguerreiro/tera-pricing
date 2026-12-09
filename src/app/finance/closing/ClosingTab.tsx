@@ -187,6 +187,7 @@ export function ClosingTab({ orgId }: { orgId: string }) {
           orgId={orgId}
           day={viewing}
           days={days}
+          accounts={accountsQuery.data ?? []}
           categories={categoriesQuery.data ?? []}
           transactions={transactionsQuery.data ?? []}
           onClose={() => setViewing(null)}

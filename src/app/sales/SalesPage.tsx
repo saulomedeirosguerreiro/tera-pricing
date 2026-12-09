@@ -36,6 +36,8 @@ import {
   type FormMessage,
 } from '../finance/financeHelpers'
 import { Message, MoneyField, PeriodFilter, Stat, StatStrip } from '../finance/financeShared'
+import { ExportMenu } from '../finance/export/ExportMenu'
+import { salesExport } from '../../lib/finance/export'
 import { SaleLedger } from './SaleLedger'
 
 type SituationFilter = 'all' | PaymentSituation | 'cancelled'
@@ -232,10 +234,28 @@ export default function SalesPage() {
         title="Vendas"
         subtitle="O que foi vendido e quanto disso já foi recebido"
         actions={
-          <Button onClick={() => setEditing('new')}>
-            <Icon name="plus" size={16} />
-            Venda avulsa
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <ExportMenu
+              disabled={listed.length === 0}
+              build={() =>
+                salesExport(listed, {
+                  company: org.name ?? '',
+                  range,
+                  today: todayIso(),
+                  filters: [
+                    situation !== 'all'
+                      ? `Situação: ${SITUATION_OPTIONS.find((o) => o.value === situation)?.label}`
+                      : null,
+                    search.trim() ? `Busca: ${search.trim()}` : null,
+                  ].filter((f): f is string => f != null),
+                })
+              }
+            />
+            <Button onClick={() => setEditing('new')}>
+              <Icon name="plus" size={16} />
+              Venda avulsa
+            </Button>
+          </div>
         }
       />
       <section

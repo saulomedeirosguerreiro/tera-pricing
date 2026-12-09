@@ -20,6 +20,8 @@ import {
   type FinancialTransaction,
 } from '../../lib/api/finance'
 import { uploadAttachments } from '../../lib/api/attachments'
+import { transactionsExport } from '../../lib/finance/export'
+import { ExportMenu } from './export/ExportMenu'
 import { listSales } from '../../lib/api/sales'
 import { friendlyError } from '../../lib/errors'
 import {
@@ -43,6 +45,7 @@ import {
   rangeOf,
   tdClass,
   thClass,
+  useCompanyName,
   useFinanceLookups,
   type FormMessage,
 } from './financeHelpers'
@@ -92,6 +95,7 @@ export function TransactionsTab({ orgId }: { orgId: string }) {
   const [message, setMessage] = useState<FormMessage>(null)
   const attachmentsQuery = useAttachments(orgId)
 
+  const company = useCompanyName()
   const range = rangeOf(period)
   const accounts = accountsQuery.data ?? []
   const categories = categoriesQuery.data ?? []
@@ -255,10 +259,39 @@ export function TransactionsTab({ orgId }: { orgId: string }) {
         >
           <PeriodFilter label="Data" state={period} onChange={setPeriod} />
         </section>
-        <Button onClick={() => setCreating(true)}>
-          <Icon name="plus" size={16} />
-          Novo lançamento
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <ExportMenu
+            disabled={listed.length === 0}
+            build={() =>
+              transactionsExport(
+                listed,
+                { accounts, categories, methodLabel },
+                {
+                  company,
+                  range,
+                  today: todayIso(),
+                  filters: [
+                    direction !== 'all'
+                      ? `Tipo: ${DIRECTION_OPTIONS.find((o) => o.value === direction)?.label}`
+                      : null,
+                    accountId !== 'all'
+                      ? `Conta: ${accounts.find((a) => a.id === accountId)?.name}`
+                      : null,
+                    categoryId !== 'all'
+                      ? `Categoria: ${categories.find((c) => c.id === categoryId)?.name}`
+                      : null,
+                    search.trim() ? `Busca: ${search.trim()}` : null,
+                  ].filter((f): f is string => f != null),
+                },
+                accountId !== 'all',
+              )
+            }
+          />
+          <Button onClick={() => setCreating(true)}>
+            <Icon name="plus" size={16} />
+            Novo lançamento
+          </Button>
+        </div>
       </div>
 
       <StatStrip>
