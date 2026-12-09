@@ -36,7 +36,14 @@ import { methodLabel, moneyText, type FormMessage } from './financeHelpers'
 import { AccountSelect, Message, MoneyField, PaymentMethodSelect, RowAction } from './financeShared'
 import { AttachmentList, StagedAttachments } from './attachments/Attachments'
 import { PlanEditor } from './PlanEditor'
+import { RecurrenceSheet } from './recurrence/RecurrenceSheet'
 import { usePlan } from './plan'
+
+type EntryMode = 'plan' | 'recurring'
+const MODE_OPTIONS: { value: EntryMode; label: string }[] = [
+  { value: 'plan', label: 'Única ou parcelada' },
+  { value: 'recurring', label: 'Recorrente' },
+]
 
 const DIRECTION_OPTIONS = [
   { value: 'payable' as const, label: 'A pagar' },
@@ -60,7 +67,10 @@ type NewEntrySheetProps = {
   onClose: () => void
 }
 
-/** Nova conta a pagar/receber, à vista ou parcelada, com ou sem venda. */
+/**
+ * Nova conta a pagar/receber: à vista ou parcelada, com ou sem venda — ou recorrente (aluguel,
+ * internet…), que troca o formulário pelo da recorrência.
+ */
 export function NewEntrySheet({
   orgId,
   accounts,
@@ -88,6 +98,7 @@ export function NewEntrySheet({
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [message, setMessage] = useState<FormMessage>(null)
   const [busy, setBusy] = useState(false)
+  const [mode, setMode] = useState<EntryMode>('plan')
   const receivable = header.direction === 'receivable'
   const sales = sale ? [sale] : (salesQuery.data ?? []).filter((s) => s.status === 'active')
   const set = <K extends keyof EntryHeaderFormValues>(key: K, value: EntryHeaderFormValues[K]) =>
@@ -116,6 +127,30 @@ export function NewEntrySheet({
     }
   }
 
+  // Recorrência não se liga a uma venda: a troca só aparece na conta avulsa.
+  const modeSwitch = sale ? null : (
+    <Segmented
+      label="Como a conta se repete"
+      options={MODE_OPTIONS}
+      value={mode}
+      onChange={setMode}
+      tone="light"
+      size="lg"
+      className="self-start max-sm:w-full"
+    />
+  )
+  if (mode === 'recurring') {
+    return (
+      <RecurrenceSheet
+        orgId={orgId}
+        accounts={accounts}
+        categories={categories}
+        header={modeSwitch}
+        onClose={onClose}
+      />
+    )
+  }
+
   return (
     <Sheet
       open
@@ -140,6 +175,7 @@ export function NewEntrySheet({
             Venda: <strong>{saleLabel(sale)}</strong>
           </p>
         ) : null}
+        {modeSwitch}
         {!(sale && direction) ? (
           <Segmented
             label="Tipo da conta"

@@ -62,6 +62,8 @@ const KNOWN_PATTERNS: [RegExp, string][] = [
     'Formato não aceito. Use PDF, JPG, PNG ou WebP.',
   ],
   [/exceeded the maximum allowed size|payload too large/i, 'Arquivo maior que 10 MB.'],
+  [/financial_recurrences_one_end/i, 'Escolha um só tipo de término: data ou número de vezes.'],
+  [/financial_recurrences_end_after_start/i, 'O término vem depois do primeiro vencimento.'],
   [/cash day is already closed/i, 'Esse dia já está fechado.'],
   [/cash day is not closed/i, 'Esse dia não está fechado.'],
   [/earlier days pending closing/i, 'Há dias anteriores sem fechamento: feche-os primeiro.'],

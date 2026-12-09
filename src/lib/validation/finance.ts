@@ -137,6 +137,63 @@ export const saleSchema = z.object({
 export type SaleFormValues = z.input<typeof saleSchema>
 export type SaleInput = z.output<typeof saleSchema>
 
+/**
+ * Recorrência. O término é uma escolha (`end_kind`); só o campo dela sai preenchido.
+ */
+export const recurrenceSchema = z
+  .object({
+    direction: z.enum(['receivable', 'payable']),
+    counterparty_name: optionalText,
+    description: z.string().trim().min(1, 'Descreva a conta (ex.: Aluguel).'),
+    amount: positiveMoney,
+    category_id: optionalId,
+    account_id: optionalId,
+    payment_method: optionalText,
+    frequency: z.enum([
+      'weekly',
+      'biweekly',
+      'monthly',
+      'bimonthly',
+      'quarterly',
+      'semiannual',
+      'yearly',
+    ]),
+    start_date: isoDate,
+    end_kind: z.enum(['never', 'date', 'count']),
+    end_date: z.string(),
+    max_occurrences: z.string(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.end_kind === 'date') {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value.end_date)) {
+        ctx.addIssue({ code: 'custom', path: ['end_date'], message: 'Informe até quando.' })
+      } else if (value.end_date < value.start_date) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['end_date'],
+          message: 'O término vem depois do primeiro vencimento.',
+        })
+      }
+    }
+    if (value.end_kind === 'count') {
+      const count = Number(value.max_occurrences)
+      if (!Number.isInteger(count) || count < 1 || count > 600) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['max_occurrences'],
+          message: 'Informe quantas vezes (1 a 600).',
+        })
+      }
+    }
+  })
+  .transform(({ end_kind, end_date, max_occurrences, ...rest }) => ({
+    ...rest,
+    end_date: end_kind === 'date' ? end_date : null,
+    max_occurrences: end_kind === 'count' ? Number(max_occurrences) : null,
+  }))
+export type RecurrenceFormValues = z.input<typeof recurrenceSchema>
+export type RecurrenceInput = z.output<typeof recurrenceSchema>
+
 /** Primeiro erro de cada campo, no formato que os formulários mostram. */
 export function fieldErrors(error: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {}

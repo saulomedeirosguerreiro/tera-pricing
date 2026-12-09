@@ -29,6 +29,7 @@ export const financeKeys = {
   sales: (orgId: string | undefined) => ['sales', orgId] as const,
   paymentStatus: (orgId: string | undefined) => ['quote-payment-status', orgId] as const,
   attachments: (orgId: string | undefined) => ['finance-attachments', orgId] as const,
+  recurrences: (orgId: string | undefined) => ['finance-recurrences', orgId] as const,
   cashDays: (orgId: string | undefined) => ['finance-cash-days', orgId] as const,
   closingAccounts: (closingId: string | null) => ['finance-closing-accounts', closingId] as const,
 }
@@ -44,6 +45,7 @@ export async function invalidateFinance(queryClient: QueryClient, orgId: string)
       financeKeys.paymentStatus(orgId),
       financeKeys.cashDays(orgId),
       financeKeys.attachments(orgId),
+      financeKeys.recurrences(orgId),
       ['quotes', orgId] as const,
     ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
   )

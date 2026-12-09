@@ -21,6 +21,10 @@ const api = vi.hoisted(() => ({
   createTransaction: vi.fn(),
   listCashDays: vi.fn(),
   listAttachments: vi.fn(),
+  listRecurrences: vi.fn(),
+  createRecurrence: vi.fn(),
+  setRecurrenceActive: vi.fn(),
+  generateRecurringEntries: vi.fn(),
   uploadAttachments: vi.fn(),
   listClosingAccounts: vi.fn(),
   closeCashDay: vi.fn(),
@@ -45,6 +49,14 @@ vi.mock('../../lib/api/attachments', async (orig) => ({
   ...(await orig<typeof import('../../lib/api/attachments')>()),
   listAttachments: api.listAttachments,
   uploadAttachments: api.uploadAttachments,
+}))
+vi.mock('../../lib/api/recurrences', () => ({
+  listRecurrences: api.listRecurrences,
+  createRecurrence: api.createRecurrence,
+  updateRecurrence: vi.fn(),
+  deleteRecurrence: vi.fn(),
+  setRecurrenceActive: api.setRecurrenceActive,
+  generateRecurringEntries: api.generateRecurringEntries,
 }))
 vi.mock('../../lib/api/cashClosings', () => ({
   listCashDays: api.listCashDays,
@@ -116,6 +128,10 @@ beforeEach(() => {
   ])
   api.settleEntry.mockResolvedValue('tx-new')
   api.listAttachments.mockResolvedValue([])
+  api.listRecurrences.mockResolvedValue([])
+  api.createRecurrence.mockResolvedValue(undefined)
+  api.setRecurrenceActive.mockResolvedValue(undefined)
+  api.generateRecurringEntries.mockResolvedValue(0)
   api.uploadAttachments.mockResolvedValue(0)
   api.createInstallments.mockResolvedValue(undefined)
   api.createTransaction.mockResolvedValue(undefined)
@@ -212,6 +228,90 @@ describe('FinancePage', () => {
       await within(sheet).findByText('Valor maior que o que está em aberto.'),
     ).toBeInTheDocument()
     expect(api.settleEntry).not.toHaveBeenCalled()
+  })
+})
+
+describe('Contas recorrentes', () => {
+  it('gera as contas que faltam ao abrir o financeiro, e não para o operador', async () => {
+    wrap(<FinancePage />)
+    await waitFor(() => expect(api.generateRecurringEntries).toHaveBeenCalledWith('org1'))
+    cleanup()
+    api.generateRecurringEntries.mockClear()
+    org.role = 'operator'
+    wrap(<FinancePage />)
+    expect(api.generateRecurringEntries).not.toHaveBeenCalled()
+  })
+
+  it('cria uma recorrência mensal a partir do Nova conta, com a prévia das datas', async () => {
+    wrap(<FinancePage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Nova conta' }))
+    await userEvent.click(
+      within(screen.getByRole('dialog', { name: 'Nova conta' })).getByRole('radio', {
+        name: 'Recorrente',
+      }),
+    )
+    const sheet = screen.getByRole('dialog', { name: 'Nova conta' })
+    await userEvent.type(within(sheet).getByLabelText('Descrição'), 'Aluguel')
+    await userEvent.type(within(sheet).getByLabelText('Valor de cada conta'), '1500')
+    const start = within(sheet).getByLabelText('Primeiro vencimento')
+    await userEvent.clear(start)
+    await userEvent.type(start, '2027-01-10')
+    expect(within(sheet).getByText('Mensal, todo dia 10')).toBeInTheDocument()
+    expect(within(sheet).getByText(/Próximas: 10\/01\/2027 · 10\/02\/2027/)).toBeInTheDocument()
+
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Criar recorrência' }))
+    await waitFor(() =>
+      expect(api.createRecurrence).toHaveBeenCalledWith(
+        'org1',
+        expect.objectContaining({
+          direction: 'payable',
+          description: 'Aluguel',
+          amount: 1500,
+          frequency: 'monthly',
+          start_date: '2027-01-10',
+          end_date: null,
+          max_occurrences: null,
+          account_id: 'acc1',
+        }),
+      ),
+    )
+  })
+
+  it('exige a quantidade quando o término é por número de vezes', async () => {
+    wrap(<FinancePage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Nova conta' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'Recorrente' }))
+    const sheet = screen.getByRole('dialog', { name: 'Nova conta' })
+    await userEvent.type(within(sheet).getByLabelText('Descrição'), 'Curso')
+    await userEvent.type(within(sheet).getByLabelText('Valor de cada conta'), '90')
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'Nº de vezes' }))
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Criar recorrência' }))
+    expect(await within(sheet).findByText('Informe quantas vezes (1 a 600).')).toBeInTheDocument()
+    expect(api.createRecurrence).not.toHaveBeenCalled()
+  })
+
+  it('lista as recorrências e pausa uma delas', async () => {
+    api.listRecurrences.mockResolvedValue([
+      {
+        id: 'r1',
+        direction: 'payable',
+        description: 'Internet',
+        counterparty_name: 'Provedor',
+        amount: 120,
+        frequency: 'monthly',
+        start_date: '2026-01-05',
+        end_date: null,
+        max_occurrences: null,
+        active: true,
+      },
+    ])
+    wrap(<FinancePage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Recorrências' }))
+    const sheet = screen.getByRole('dialog', { name: 'Contas recorrentes' })
+    expect(await within(sheet).findByText('Internet')).toBeInTheDocument()
+    expect(within(sheet).getByText(/Mensal, todo dia 5 · sem data para acabar/)).toBeInTheDocument()
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Pausar' }))
+    await waitFor(() => expect(api.setRecurrenceActive).toHaveBeenCalledWith('r1', false))
   })
 })
 

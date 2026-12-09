@@ -1,4 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
 import { useSearchParams } from 'react-router'
 import { EmptyState } from '../../components/EmptyState'
 import { canSeeCosts } from '../../components/layout/nav'
@@ -6,6 +7,7 @@ import { PageBody, PageHeader } from '../../components/ui/PageHeader'
 import { Tabs } from '../../components/ui/Tabs'
 import { listCashDays } from '../../lib/api/cashClosings'
 import { financeKeys } from '../../lib/api/finance'
+import { generateRecurringEntries } from '../../lib/api/recurrences'
 import { useOrg } from '../../lib/org/OrgProvider'
 import { AccountsTab } from './AccountsTab'
 import { ClosingTab } from './closing/ClosingTab'
@@ -24,6 +26,7 @@ const TABS: { value: TabKey; label: string }[] = [
 export default function FinancePage() {
   const { activeMembership } = useOrg()
   const [params, setParams] = useSearchParams()
+  const queryClient = useQueryClient()
   const org = activeMembership?.organization
   const manager = canSeeCosts(activeMembership?.role)
   const daysQuery = useQuery({
@@ -31,6 +34,26 @@ export default function FinancePage() {
     queryFn: () => listCashDays(org!.id),
     enabled: !!org && manager,
   })
+  // Contas recorrentes: cria o que falta até 60 dias à frente. Idempotente no banco; aqui roda
+  // uma vez por visita e só recarrega as contas se algo novo foi criado.
+  const orgId = manager ? org?.id : undefined
+  useEffect(() => {
+    if (!orgId) return
+    let cancelled = false
+    generateRecurringEntries(orgId)
+      .then((created) => {
+        if (created > 0 && !cancelled) {
+          void queryClient.invalidateQueries({ queryKey: financeKeys.entries(orgId) })
+        }
+      })
+      .catch(() => {
+        // Sem isso a tela continua funcionando; a geração tenta de novo na próxima visita.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [orgId, queryClient])
+
   if (!org) return null
 
   const requested = params.get('tab')

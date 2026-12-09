@@ -181,14 +181,14 @@ isOneToOne: false
                   ]
                 },"financial_entries": {
                   Row: {
-                    "account_id": string | null,"amount": number,"category_id": string | null,"commission_quote_id": string | null,"counterparty_name": string | null,"created_at": string,"created_by": string | null,"customer_id": string | null,"description": string | null,"direction": string,"due_date": string,"id": string,"installment_count": number | null,"installment_group": string | null,"installment_number": number | null,"organization_id": string,"origin": string,"paid_amount": number,"payment_method": string | null,"sale_id": string | null,"seller_id": string | null,"settled_on": string | null,"status": string,"updated_at": string
+                    "account_id": string | null,"amount": number,"category_id": string | null,"commission_quote_id": string | null,"counterparty_name": string | null,"created_at": string,"created_by": string | null,"customer_id": string | null,"description": string | null,"direction": string,"due_date": string,"id": string,"installment_count": number | null,"installment_group": string | null,"installment_number": number | null,"organization_id": string,"origin": string,"paid_amount": number,"payment_method": string | null,"recurrence_date": string | null,"recurrence_id": string | null,"sale_id": string | null,"seller_id": string | null,"settled_on": string | null,"status": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "account_id"?: string | null,"amount": number,"category_id"?: string | null,"commission_quote_id"?: string | null,"counterparty_name"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"description"?: string | null,"direction": string,"due_date": string,"id"?: string,"installment_count"?: number | null,"installment_group"?: string | null,"installment_number"?: number | null,"organization_id": string,"origin"?: string,"paid_amount"?: number,"payment_method"?: string | null,"sale_id"?: string | null,"seller_id"?: string | null,"settled_on"?: string | null,"status"?: string,"updated_at"?: string
+                    "account_id"?: string | null,"amount": number,"category_id"?: string | null,"commission_quote_id"?: string | null,"counterparty_name"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"description"?: string | null,"direction": string,"due_date": string,"id"?: string,"installment_count"?: number | null,"installment_group"?: string | null,"installment_number"?: number | null,"organization_id": string,"origin"?: string,"paid_amount"?: number,"payment_method"?: string | null,"recurrence_date"?: string | null,"recurrence_id"?: string | null,"sale_id"?: string | null,"seller_id"?: string | null,"settled_on"?: string | null,"status"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "account_id"?: string | null,"amount"?: number,"category_id"?: string | null,"commission_quote_id"?: string | null,"counterparty_name"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"description"?: string | null,"direction"?: string,"due_date"?: string,"id"?: string,"installment_count"?: number | null,"installment_group"?: string | null,"installment_number"?: number | null,"organization_id"?: string,"origin"?: string,"paid_amount"?: number,"payment_method"?: string | null,"sale_id"?: string | null,"seller_id"?: string | null,"settled_on"?: string | null,"status"?: string,"updated_at"?: string
+                    "account_id"?: string | null,"amount"?: number,"category_id"?: string | null,"commission_quote_id"?: string | null,"counterparty_name"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"description"?: string | null,"direction"?: string,"due_date"?: string,"id"?: string,"installment_count"?: number | null,"installment_group"?: string | null,"installment_number"?: number | null,"organization_id"?: string,"origin"?: string,"paid_amount"?: number,"payment_method"?: string | null,"recurrence_date"?: string | null,"recurrence_id"?: string | null,"sale_id"?: string | null,"seller_id"?: string | null,"settled_on"?: string | null,"status"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -228,6 +228,12 @@ isOneToOne: false
       referencedRelation: "organizations"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "financial_entries_recurrence_id_fkey"
+      columns: ["recurrence_id"]
+isOneToOne: false
+      referencedRelation: "financial_recurrences"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "financial_entries_sale_id_fkey"
       columns: ["sale_id"]
 isOneToOne: false
@@ -244,6 +250,76 @@ isOneToOne: false
       columns: ["seller_id"]
 isOneToOne: false
       referencedRelation: "sellers"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"financial_recurrence_skips": {
+                  Row: {
+                    "organization_id": string,"recurrence_date": string,"recurrence_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "organization_id": string,"recurrence_date": string,"recurrence_id": string
+                  }
+                  Update: {
+                    "organization_id"?: string,"recurrence_date"?: string,"recurrence_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "financial_recurrence_skips_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "financial_recurrence_skips_recurrence_id_fkey"
+      columns: ["recurrence_id"]
+isOneToOne: false
+      referencedRelation: "financial_recurrences"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"financial_recurrences": {
+                  Row: {
+                    "account_id": string | null,"active": boolean,"amount": number,"category_id": string | null,"counterparty_name": string | null,"created_at": string,"created_by": string | null,"customer_id": string | null,"description": string,"direction": string,"end_date": string | null,"frequency": string,"id": string,"max_occurrences": number | null,"organization_id": string,"payment_method": string | null,"start_date": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id"?: string | null,"active"?: boolean,"amount": number,"category_id"?: string | null,"counterparty_name"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"description": string,"direction": string,"end_date"?: string | null,"frequency": string,"id"?: string,"max_occurrences"?: number | null,"organization_id": string,"payment_method"?: string | null,"start_date": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "account_id"?: string | null,"active"?: boolean,"amount"?: number,"category_id"?: string | null,"counterparty_name"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"description"?: string,"direction"?: string,"end_date"?: string | null,"frequency"?: string,"id"?: string,"max_occurrences"?: number | null,"organization_id"?: string,"payment_method"?: string | null,"start_date"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "financial_recurrences_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "financial_account_balances"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "financial_recurrences_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "financial_accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "financial_recurrences_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "financial_categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "financial_recurrences_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "customers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "financial_recurrences_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
       referencedColumns: ["id"]
     }
                   ]
@@ -726,6 +802,15 @@ isOneToOne: false
 "_quote_total":
 { Args: { "p_discount_kind": string,"p_discount_value": number,"p_modeling_fixed": number,"p_modeling_hours": number,"p_modeling_mode": string,"p_modeling_on": boolean,"p_modeling_rate": number,"p_org_id": string,"p_quote_id": string }; Returns: number
                            },
+"_recurrence_date":
+{ Args: { "p_frequency": string,"p_n": number,"p_start": string }; Returns: string
+                           },
+"_recurrence_drop_future":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"_recurrence_generate":
+{ Args: { "p_id": string,"p_until": string }; Returns: number
+                           },
 "_seed_finance_defaults":
 { Args: { "p_org_id": string }; Returns: undefined
                            },
@@ -759,6 +844,9 @@ isOneToOne: false
                            },
 "create_transfer":
 { Args: { "p_amount": number,"p_date": string,"p_from_account_id": string,"p_note"?: string,"p_to_account_id": string }; Returns: string
+                           },
+"generate_recurring_entries":
+{ Args: { "p_organization_id": string,"p_until"?: string }; Returns: number
                            },
 "is_org_member":
 { Args: { "p_org_id": string,"p_roles"?: (string)[] }; Returns: boolean

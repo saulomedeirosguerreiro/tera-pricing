@@ -41,6 +41,7 @@ import {
   type FormMessage,
 } from './financeHelpers'
 import { AttachmentButton } from './attachments/Attachments'
+import { RecurrencesSheet } from './recurrence/RecurrencesSheet'
 import { useAttachments } from './attachments/attachmentHelpers'
 import { Message, PeriodFilter, RowAction, Stat, StatStrip } from './financeShared'
 
@@ -80,6 +81,7 @@ export function EntriesTab({ orgId }: { orgId: string }) {
   const [categoryId, setCategoryId] = useState('all')
   const [search, setSearch] = useState('')
   const [creating, setCreating] = useState(false)
+  const [recurrences, setRecurrences] = useState(false)
   const [settling, setSettling] = useState<FinancialEntry | null>(null)
   const [editing, setEditing] = useState<FinancialEntry | null>(null)
   const [message, setMessage] = useState<FormMessage>(null)
@@ -207,6 +209,7 @@ export function EntriesTab({ orgId }: { orgId: string }) {
                             {entry.installment_number}/{entry.installment_count}
                           </Badge>
                         ) : null}
+                        {entry.recurrence_id ? <Badge tone="blue">Recorrente</Badge> : null}
                       </span>
                       {entry.description ? (
                         <span className="mt-0.5 block text-[13px] text-muted">
@@ -306,10 +309,15 @@ export function EntriesTab({ orgId }: { orgId: string }) {
         >
           <PeriodFilter label="Vencimento" state={period} onChange={setPeriod} />
         </section>
-        <Button onClick={() => setCreating(true)}>
-          <Icon name="plus" size={16} />
-          Nova conta
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => setRecurrences(true)}>
+            Recorrências
+          </Button>
+          <Button onClick={() => setCreating(true)}>
+            <Icon name="plus" size={16} />
+            Nova conta
+          </Button>
+        </div>
       </div>
 
       <StatStrip>
@@ -380,6 +388,14 @@ export function EntriesTab({ orgId }: { orgId: string }) {
           accounts={accounts}
           categories={categories}
           onClose={() => setCreating(false)}
+        />
+      ) : null}
+      {recurrences ? (
+        <RecurrencesSheet
+          orgId={orgId}
+          accounts={accounts}
+          categories={categories}
+          onClose={() => setRecurrences(false)}
         />
       ) : null}
       {settling ? (
