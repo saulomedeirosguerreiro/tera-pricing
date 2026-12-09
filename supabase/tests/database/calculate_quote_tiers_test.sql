@@ -26,10 +26,13 @@ insert into organization_members (organization_id, user_id, role) values
   ('cccccccc-cccc-cccc-cccc-cccccccc0001', 'cccccccc-cccc-cccc-cccc-cccccccc1002', 'operator'),
   ('dddddddd-dddd-dddd-dddd-dddddddd0001', 'dddddddd-dddd-dddd-dddd-dddddddd1001', 'owner');
 
--- Left at column defaults on purpose: those defaults are DEFAULT_SETTINGS from index.html, same
--- as supabase/seed.sql and src/lib/calc/calc.test.ts's defaultProfile fixture.
-insert into operation_profiles (id, organization_id, name) values
-  ('cccccccc-cccc-cccc-cccc-cccccccc2001', 'cccccccc-cccc-cccc-cccc-cccccccc0001', 'Padrão');
+-- Explicit values on purpose: these are the settings the golden fixture (R$100,40 for "Modelo 5 cm"
+-- × 50 un, src/lib/calc/calc.test.ts) was computed with. The column defaults are only the starter
+-- numbers for new accounts and change over time (20261208000032) — the fixture must not follow them.
+insert into operation_profiles
+  (id, organization_id, name, printer_price, maintenance_hour, swap_seconds, labor_rate_hour, order_setup_min, guard_pct, profit_pct, margin_pct)
+values
+  ('cccccccc-cccc-cccc-cccc-cccccccc2001', 'cccccccc-cccc-cccc-cccc-cccccccc0001', 'Padrão', 8000, 0.40, 55, 30, 30, 20, 100, 35);
 
 insert into products (id, organization_id, operation_profile_id, name, slice_time_raw, prep_time_raw, color_changes, post_processing_min, packaging_cost) values
   ('cccccccc-cccc-cccc-cccc-cccccccc3001', 'cccccccc-cccc-cccc-cccc-cccccccc0001', 'cccccccc-cccc-cccc-cccc-cccccccc2001',

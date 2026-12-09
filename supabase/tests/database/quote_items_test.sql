@@ -27,9 +27,13 @@ insert into organization_members (organization_id, user_id, role) values
   ('eeeeeeee-eeee-eeee-eeee-eeeeeeee0001', 'eeeeeeee-eeee-eeee-eeee-eeeeeeee1002', 'operator'),
   ('ffffffff-ffff-ffff-ffff-ffffffff0001', 'ffffffff-ffff-ffff-ffff-ffffffff1001', 'owner');
 
--- Left at column defaults (DEFAULT_SETTINGS from index.html), same as the other test suites.
-insert into operation_profiles (id, organization_id, name) values
-  ('eeeeeeee-eeee-eeee-eeee-eeeeeeee2001', 'eeeeeeee-eeee-eeee-eeee-eeeeeeee0001', 'Padrão');
+-- Explicit values on purpose: these are the settings the golden fixture (R$100,40 for "Modelo 5 cm"
+-- × 50 un, src/lib/calc/calc.test.ts) was computed with. The column defaults are only the starter
+-- numbers for new accounts and change over time (20261208000032) — the fixture must not follow them.
+insert into operation_profiles
+  (id, organization_id, name, printer_price, maintenance_hour, swap_seconds, labor_rate_hour, order_setup_min, guard_pct, profit_pct, margin_pct)
+values
+  ('eeeeeeee-eeee-eeee-eeee-eeeeeeee2001', 'eeeeeeee-eeee-eeee-eeee-eeeeeeee0001', 'Padrão', 8000, 0.40, 55, 30, 30, 20, 100, 35);
 
 insert into products (id, organization_id, operation_profile_id, name, slice_time_raw, prep_time_raw, color_changes, post_processing_min, packaging_cost) values
   ('eeeeeeee-eeee-eeee-eeee-eeeeeeee3001', 'eeeeeeee-eeee-eeee-eeee-eeeeeeee0001', 'eeeeeeee-eeee-eeee-eeee-eeeeeeee2001',
