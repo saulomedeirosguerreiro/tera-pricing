@@ -19,6 +19,23 @@ export function oneDecimal(value: number): string {
   return oneDecimalFormatter.format(value)
 }
 
+/** Semente de rascunho de input pt-BR: 3.8 -> "3,80"; null/NaN -> "". */
+export function decimalText(value: number | null | undefined, digits = 2): string {
+  if (value == null || !Number.isFinite(value)) return ''
+  return value.toLocaleString('pt-BR', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  })
+}
+
+/** "1.234,50" / "1234,5" / "1234.5" -> número; vazio -> NaN. Inverso de decimalText. */
+export function parseMoneyInput(value: string): number {
+  const text = value.trim().replace(/\s|R\$/g, '')
+  if (text === '') return NaN
+  const normalized = text.includes(',') ? text.replace(/\./g, '').replace(',', '.') : text
+  return Number(normalized)
+}
+
 /** Minutes -> "4h53" / "45 min", same rule as the sketch's hm(). */
 export function minutesLabel(minutes: number): string {
   const hours = Math.floor(minutes / 60)

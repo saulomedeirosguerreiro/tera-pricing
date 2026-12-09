@@ -7,7 +7,7 @@ import { ImageDropzone } from '../../../components/ui/ImageDropzone'
 import { addQuickQuoteItem, uploadQuoteItemImage } from '../../../lib/api/quotes'
 import { friendlyError } from '../../../lib/errors'
 import { money } from '../../../lib/format'
-import { parseMoneyInput } from '../../../lib/quotes/quickItems'
+import { parseMoneyInput } from '../../../lib/format'
 import { quickItemSchema } from '../../../lib/validation/quotes'
 
 type DraftRow = {

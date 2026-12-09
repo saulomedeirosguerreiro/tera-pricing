@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import {
+  useController,
   useFieldArray,
   useWatch,
   type Control,
@@ -9,11 +10,12 @@ import {
   type UseFormSetValue,
 } from 'react-hook-form'
 import { Button } from '../../components/Button'
+import { DecimalInput } from '../../components/DecimalInput'
 import { Icon } from '../../components/icons'
 import { inputClass } from '../../components/TextField'
 import { Card, CardHeader } from '../../components/ui/Card'
 import type { ProductInput } from '../../lib/validation/products'
-import { asNullableNumber, emptyFilament, MOBILE_INPUT } from './formShared'
+import { emptyFilament, MOBILE_INPUT } from './formShared'
 
 const ROW_GRID =
   'grid grid-cols-2 gap-3 lg:grid-cols-[1.5fr_repeat(4,minmax(0,1fr))_1fr_36px] lg:items-center'
@@ -119,49 +121,36 @@ function FilamentsTotal({ control }: { control: Control<ProductInput> }) {
   )
 }
 
-function formatGrams(value: number): string {
-  return Number.isFinite(value) ? value.toFixed(2) : '0.00'
-}
-
-function parseGrams(value: string): number | null {
-  const normalized = value.trim().replace(',', '.')
-  if (normalized === '') return 0
-  const parsed = Number(normalized)
-  return Number.isFinite(parsed) ? parsed : null
-}
-
-/** Sempre mostra 2 casas decimais (3,45, não 3,4), aceitando vírgula ou ponto ao digitar. */
-function GramsCell({
+/** Zero (gramas) e null (R$/kg "padrão") aparecem como campo vazio, para digitar por cima. */
+function DecimalCell({
   control,
-  setValue,
   name,
+  label,
+  index,
+  emptyValue = 0,
+  placeholder,
   highlight,
 }: {
   control: Control<ProductInput>
-  setValue: UseFormSetValue<ProductInput>
   name: Path<ProductInput>
+  label: string
+  index: number
+  emptyValue?: number | null
+  placeholder: string
   highlight?: boolean
 }) {
-  const raw = (useWatch({ control, name }) as number | undefined) ?? 0
-  const [prevRaw, setPrevRaw] = useState(raw)
-  const [draft, setDraft] = useState(() => formatGrams(raw))
-  if (raw !== prevRaw) {
-    setPrevRaw(raw)
-    setDraft(formatGrams(raw))
-  }
-
+  const { field } = useController({ control, name })
   return (
-    <input
-      type="text"
-      inputMode="decimal"
+    <DecimalInput
+      ref={(el) => field.ref(el)}
+      name={field.name}
+      value={(field.value as number | null) ?? null}
+      onValueChange={field.onChange}
+      onBlur={field.onBlur}
+      emptyValue={emptyValue}
+      placeholder={placeholder}
+      aria-label={`${label} do filamento ${index + 1}`}
       className={`${CELL_INPUT} ${highlight ? 'bg-warn/10' : ''}`}
-      value={draft}
-      onChange={(e) => {
-        setDraft(e.target.value)
-        const parsed = parseGrams(e.target.value)
-        if (parsed != null) setValue(name, parsed, { shouldValidate: true, shouldDirty: true })
-      }}
-      onBlur={() => setDraft(formatGrams(raw))}
     />
   )
 }
@@ -222,45 +211,51 @@ export function FilamentsCard({
                   index={index}
                 />
                 <NumberCell label="Modelo (g)">
-                  <GramsCell
+                  <DecimalCell
                     control={control}
-                    setValue={setValue}
                     name={`filaments.${index}.model_grams`}
+                    label="Modelo (g)"
+                    index={index}
+                    placeholder="0,00"
                   />
                 </NumberCell>
                 <NumberCell label="Suporte (g)">
-                  <GramsCell
+                  <DecimalCell
                     control={control}
-                    setValue={setValue}
                     name={`filaments.${index}.support_grams`}
+                    label="Suporte (g)"
+                    index={index}
+                    placeholder="0,00"
                   />
                 </NumberCell>
                 <NumberCell label="Purga (g)">
-                  <GramsCell
+                  <DecimalCell
                     control={control}
-                    setValue={setValue}
                     name={`filaments.${index}.purge_grams`}
+                    label="Purga (g)"
+                    index={index}
+                    placeholder="0,00"
                     highlight
                   />
                 </NumberCell>
                 <NumberCell label="Torre (g)">
-                  <GramsCell
+                  <DecimalCell
                     control={control}
-                    setValue={setValue}
                     name={`filaments.${index}.tower_grams`}
+                    label="Torre (g)"
+                    index={index}
+                    placeholder="0,00"
                     highlight
                   />
                 </NumberCell>
                 <NumberCell label="R$/kg">
-                  <input
-                    className={CELL_INPUT}
-                    type="number"
-                    step="0.01"
-                    inputMode="decimal"
+                  <DecimalCell
+                    control={control}
+                    name={`filaments.${index}.price_per_kg`}
+                    label="R$/kg"
+                    index={index}
+                    emptyValue={null}
                     placeholder="padrão"
-                    {...register(`filaments.${index}.price_per_kg`, {
-                      setValueAs: asNullableNumber,
-                    })}
                   />
                 </NumberCell>
                 <button

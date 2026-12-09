@@ -14,7 +14,7 @@ import {
   toDiscount,
   type DiscountKind,
 } from '../../../lib/quotes/discount'
-import { parseMoneyInput } from '../../../lib/quotes/quickItems'
+import { parseMoneyInput } from '../../../lib/format'
 
 const KIND_OPTIONS = [
   { value: 'percent', label: '% Percentual' },

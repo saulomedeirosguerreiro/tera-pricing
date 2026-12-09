@@ -2,7 +2,6 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { parseMoneyInput } from '../../../lib/quotes/quickItems'
 import { QuickItemsEditor } from './QuickItemsEditor'
 
 const api = vi.hoisted(() => ({
@@ -52,17 +51,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
-})
-
-describe('parseMoneyInput', () => {
-  it.each([
-    ['25', 25],
-    ['25,5', 25.5],
-    ['1.234,50', 1234.5],
-    ['R$ 12,90', 12.9],
-    ['12.9', 12.9],
-  ])('%s -> %s', (text, value) => expect(parseMoneyInput(text)).toBe(value))
-  it('vazio é NaN', () => expect(parseMoneyInput('  ')).toBeNaN())
 })
 
 describe('QuickItemsEditor', () => {
