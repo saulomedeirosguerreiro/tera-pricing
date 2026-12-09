@@ -107,7 +107,7 @@ export default function QuotesPage() {
         <Icon name="zap" size={16} strokeWidth={2.2} className="text-warn" />
         Orçamento rápido
       </Button>
-      <Button onClick={() => void navigate('/quotes/new')}>
+      <Button onClick={() => void navigate('/quotes/new?mode=standard')}>
         <Icon name="plus" size={16} strokeWidth={2.2} />
         Novo orçamento
       </Button>

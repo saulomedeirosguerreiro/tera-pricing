@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
+import { NewQuoteChooser, type NewQuoteMode } from '../../app/quotes/NewQuoteChooser'
 import { Button } from '../Button'
 import { Icon } from '../icons'
 import { sectionFor } from './nav'
@@ -11,6 +13,7 @@ export function TopBar({ onSearch }: { onSearch: () => void }) {
   const section = sectionFor(pathname)
   const crumb = useCrumbValue()
   const isRoot = pathname === section.to
+  const [chooserOpen, setChooserOpen] = useState(false)
 
   return (
     <header className="sticky top-0 z-20 hidden items-center gap-4 border-b border-line-soft bg-white/95 px-8 py-3.5 backdrop-blur lg:flex">
@@ -83,12 +86,21 @@ export function TopBar({ onSearch }: { onSearch: () => void }) {
             <Icon name="zap" size={16} strokeWidth={2.2} className="text-warn" />
             Orçamento rápido
           </Button>
-          <Button onClick={() => void navigate('/quotes/new')}>
+          <Button onClick={() => setChooserOpen(true)}>
             <Icon name="plus" size={16} strokeWidth={2.2} />
             Novo orçamento
           </Button>
         </div>
       )}
+      {/* Fechar sem escolher só fecha: ao contrário do modal de /quotes/new, aqui dá para desistir. */}
+      <NewQuoteChooser
+        open={chooserOpen}
+        onChoose={(mode: NewQuoteMode) => {
+          setChooserOpen(false)
+          void navigate(`/quotes/new?mode=${mode}`)
+        }}
+        onClose={() => setChooserOpen(false)}
+      />
     </header>
   )
 }
