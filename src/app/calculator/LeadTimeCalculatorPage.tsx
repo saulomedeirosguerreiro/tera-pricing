@@ -11,6 +11,7 @@ import {
   type LeadTimeParams,
   type LeadTimeResult,
 } from '../../lib/calc/leadTime'
+import { parsePieceTime } from '../../lib/calc/pieceTime'
 import { minutesLabel } from '../../lib/format'
 import { useOrg } from '../../lib/org/OrgProvider'
 import { MOBILE_INPUT } from '../products/formShared'
@@ -90,7 +91,10 @@ export default function LeadTimeCalculatorPage() {
     [values],
   )
   const pieces = toNumber(values.pieces)
-  const hoursPerPiece = toNumber(values.hoursPerPiece)
+  // O tempo por peça vem como a pessoa escreve ("2h30m", "45m", "2,5"); o cálculo usa horas.
+  const minutesPerPiece = parsePieceTime(values.hoursPerPiece)
+  const hoursPerPiece = minutesPerPiece / 60
+  const invalidTime = Number.isNaN(minutesPerPiece)
   const today = useMemo(() => new Date(), [])
   const result = leadTime(pieces, hoursPerPiece, params, today)
 
@@ -138,14 +142,18 @@ export default function LeadTimeCalculatorPage() {
               {...register('pieces')}
             />
             <TextField
-              label="Horas por peça"
-              inputMode="decimal"
+              label="Tempo por peça"
               autoComplete="off"
-              placeholder="ex.: 2,5"
+              autoCapitalize="off"
+              spellCheck={false}
+              placeholder="ex.: 2h30m"
               className={MOBILE_INPUT}
               hint={
-                hoursPerPiece > 0 ? `= ${minutesLabel(hoursPerPiece * 60)} por peça` : undefined
+                minutesPerPiece > 0
+                  ? `= ${minutesLabel(minutesPerPiece)} por peça`
+                  : 'Aceita 2h30m, 45m ou 2,5 (horas)'
               }
+              error={invalidTime ? 'Use, por exemplo, 2h30m, 45m ou 2,5.' : undefined}
               {...register('hoursPerPiece')}
             />
           </div>
@@ -222,7 +230,7 @@ export default function LeadTimeCalculatorPage() {
               </span>
               <p className="text-sm text-muted">
                 {missingOrder
-                  ? 'Informe as peças e as horas por peça para ver o prazo.'
+                  ? 'Informe as peças e o tempo por peça para ver o prazo.'
                   : 'Confira os parâmetros: impressoras e horas por dia precisam ser maiores que zero.'}
               </p>
             </div>
