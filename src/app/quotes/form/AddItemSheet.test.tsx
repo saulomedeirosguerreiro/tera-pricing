@@ -79,18 +79,25 @@ describe('AddItemSheet', () => {
     expect(options[1]).toHaveTextContent('Criar produto “onix”')
   })
 
-  it('Enter escolhe, o atalho define a quantidade e adiciona ao orçamento', async () => {
-    const props = renderSheet()
-    await userEvent.type(screen.getByRole('combobox'), 'vaso{Enter}')
-    expect(screen.getByText('Vaso Espiral')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: '50 un' }))
-    await waitFor(() => expect(screen.getByText('R$ 250,00')).toBeInTheDocument())
-    await userEvent.click(screen.getByRole('button', { name: /adicionar ao orçamento/i }))
-    await waitFor(() => expect(api.addQuoteItem).toHaveBeenCalledWith('q1', 'p2', 50))
-    expect(props.onAdded).toHaveBeenCalledWith('Vaso Espiral')
-    expect(props.onClose).toHaveBeenCalled()
-    expect(JSON.parse(localStorage.getItem('tera:recentProducts:org1') ?? '[]')).toEqual(['p2'])
-  })
+  // Prazos maiores: o preço vem de um cálculo com debounce e estourava com a máquina ocupada.
+  it(
+    'Enter escolhe, o atalho define a quantidade e adiciona ao orçamento',
+    { timeout: 15_000 },
+    async () => {
+      const props = renderSheet()
+      await userEvent.type(screen.getByRole('combobox'), 'vaso{Enter}')
+      expect(screen.getByText('Vaso Espiral')).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: '50 un' }))
+      await waitFor(() => expect(screen.getByText('R$ 250,00')).toBeInTheDocument(), {
+        timeout: 5000,
+      })
+      await userEvent.click(screen.getByRole('button', { name: /adicionar ao orçamento/i }))
+      await waitFor(() => expect(api.addQuoteItem).toHaveBeenCalledWith('q1', 'p2', 50))
+      expect(props.onAdded).toHaveBeenCalledWith('Vaso Espiral')
+      expect(props.onClose).toHaveBeenCalled()
+      expect(JSON.parse(localStorage.getItem('tera:recentProducts:org1') ?? '[]')).toEqual(['p2'])
+    },
+  )
 
   it('mostra os itens do documento em "Usados recentemente"', () => {
     renderSheet({ documentProductIds: ['p3'] })

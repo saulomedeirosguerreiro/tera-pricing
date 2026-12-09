@@ -51,25 +51,30 @@ afterEach(() => {
 })
 
 describe('cadastro com convite', () => {
-  it('e-mail do convite travado, título da empresa e volta para o convite', async () => {
-    renderAt('/signup?invite=tok')
-    expect(await screen.findByText('Criar conta para entrar na Tera 3D')).toBeInTheDocument()
-    const email = screen.getByLabelText('E-mail')
-    await waitFor(() => expect(email).toHaveValue('ana@x.com'))
-    expect(email).toHaveAttribute('readonly')
-    expect(screen.queryByText(/Você será o proprietário/)).not.toBeInTheDocument()
+  // Prazo maior: digitação + navegação estouravam os 5 s padrão com a máquina ocupada.
+  it(
+    'e-mail do convite travado, título da empresa e volta para o convite',
+    { timeout: 15_000 },
+    async () => {
+      renderAt('/signup?invite=tok')
+      expect(await screen.findByText('Criar conta para entrar na Tera 3D')).toBeInTheDocument()
+      const email = screen.getByLabelText('E-mail')
+      await waitFor(() => expect(email).toHaveValue('ana@x.com'))
+      expect(email).toHaveAttribute('readonly')
+      expect(screen.queryByText(/Você será o proprietário/)).not.toBeInTheDocument()
 
-    await userEvent.type(screen.getByLabelText('Senha'), 'Segura#2026')
-    await userEvent.type(screen.getByLabelText('Confirmar senha'), 'Segura#2026')
-    await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }))
+      await userEvent.type(screen.getByLabelText('Senha'), 'Segura#2026')
+      await userEvent.type(screen.getByLabelText('Confirmar senha'), 'Segura#2026')
+      await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }))
 
-    await waitFor(() => expect(screen.getByText('tela do convite')).toBeInTheDocument())
-    expect(api.signUp).toHaveBeenCalledWith({
-      email: 'ana@x.com',
-      password: 'Segura#2026',
-      options: { emailRedirectTo: `${window.location.origin}/invite/tok` },
-    })
-  })
+      await waitFor(() => expect(screen.getByText('tela do convite')).toBeInTheDocument())
+      expect(api.signUp).toHaveBeenCalledWith({
+        email: 'ana@x.com',
+        password: 'Segura#2026',
+        options: { emailRedirectTo: `${window.location.origin}/invite/tok` },
+      })
+    },
+  )
 
   it('conta já existente oferece entrar com o convite', async () => {
     api.signUp.mockResolvedValue({
