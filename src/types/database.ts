@@ -127,6 +127,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"financial_attachments": {
+                  Row: {
+                    "created_at": string,"entry_id": string | null,"file_name": string,"id": string,"mime_type": string,"organization_id": string,"size_bytes": number,"storage_path": string,"transaction_id": string | null,"uploaded_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"entry_id"?: string | null,"file_name": string,"id"?: string,"mime_type": string,"organization_id": string,"size_bytes": number,"storage_path": string,"transaction_id"?: string | null,"uploaded_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"entry_id"?: string | null,"file_name"?: string,"id"?: string,"mime_type"?: string,"organization_id"?: string,"size_bytes"?: number,"storage_path"?: string,"transaction_id"?: string | null,"uploaded_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "financial_attachments_entry_id_fkey"
+      columns: ["entry_id"]
+isOneToOne: false
+      referencedRelation: "financial_entries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "financial_attachments_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "financial_attachments_transaction_id_fkey"
+      columns: ["transaction_id"]
+isOneToOne: false
+      referencedRelation: "financial_transactions"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"financial_categories": {
                   Row: {
                     "color": string,"created_at": string,"direction": string,"id": string,"name": string,"organization_id": string,"system_key": string | null,"updated_at": string

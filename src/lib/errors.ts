@@ -53,6 +53,15 @@ const KNOWN_PATTERNS: [RegExp, string][] = [
     'Há movimentações ligadas a esse registro: desfaça os pagamentos primeiro.',
   ],
   [/cash day (\S+) is closed/i, 'O caixa de $1 está fechado. Reabra o dia para alterar.'],
+  [
+    /attachment target not found|attachment path does not belong/i,
+    'Não foi possível anexar a esse registro.',
+  ],
+  [
+    /mime type .* is not supported|invalid_mime_type/i,
+    'Formato não aceito. Use PDF, JPG, PNG ou WebP.',
+  ],
+  [/exceeded the maximum allowed size|payload too large/i, 'Arquivo maior que 10 MB.'],
   [/cash day is already closed/i, 'Esse dia já está fechado.'],
   [/cash day is not closed/i, 'Esse dia não está fechado.'],
   [/earlier days pending closing/i, 'Há dias anteriores sem fechamento: feche-os primeiro.'],

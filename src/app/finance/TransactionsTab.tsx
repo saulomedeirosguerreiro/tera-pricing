@@ -19,6 +19,7 @@ import {
   type FinancialCategory,
   type FinancialTransaction,
 } from '../../lib/api/finance'
+import { uploadAttachments } from '../../lib/api/attachments'
 import { listSales } from '../../lib/api/sales'
 import { friendlyError } from '../../lib/errors'
 import {
@@ -45,6 +46,8 @@ import {
   useFinanceLookups,
   type FormMessage,
 } from './financeHelpers'
+import { AttachmentButton, AttachmentsSheet, StagedAttachments } from './attachments/Attachments'
+import { attachmentsOf, useAttachments } from './attachments/attachmentHelpers'
 import {
   AccountSelect,
   Message,
@@ -85,7 +88,9 @@ export function TransactionsTab({ orgId }: { orgId: string }) {
   const [categoryId, setCategoryId] = useState('all')
   const [search, setSearch] = useState('')
   const [creating, setCreating] = useState(false)
+  const [attaching, setAttaching] = useState<FinancialTransaction | null>(null)
   const [message, setMessage] = useState<FormMessage>(null)
+  const attachmentsQuery = useAttachments(orgId)
 
   const range = rangeOf(period)
   const accounts = accountsQuery.data ?? []
@@ -220,7 +225,13 @@ export function TransactionsTab({ orgId }: { orgId: string }) {
                     <td className={tdClass}>
                       <Badge tone={ORIGIN_TONE[origin]}>{TRANSACTION_ORIGIN_LABEL[origin]}</Badge>
                     </td>
-                    <td className={`${tdClass} text-right`}>
+                    <td className={`${tdClass} text-right whitespace-nowrap`}>
+                      <AttachmentButton
+                        count={
+                          attachmentsOf(attachmentsQuery.data, { transaction_id: tx.id }).length
+                        }
+                        onClick={() => setAttaching(tx)}
+                      />
                       <RowAction danger onClick={() => void remove(tx)}>
                         {origin === 'received' || origin === 'paid' ? 'Desfazer' : 'Excluir'}
                       </RowAction>
@@ -324,6 +335,14 @@ export function TransactionsTab({ orgId }: { orgId: string }) {
           onClose={() => setCreating(false)}
         />
       ) : null}
+      {attaching ? (
+        <AttachmentsSheet
+          orgId={orgId}
+          target={{ transaction_id: attaching.id }}
+          title={`${attaching.counterparty_name ?? attaching.description ?? 'Lançamento'} · ${formatDay(attaching.occurred_on)} · ${money(attaching.amount)}`}
+          onClose={() => setAttaching(null)}
+        />
+      ) : null}
     </div>
   )
 }
@@ -373,6 +392,7 @@ export function TransactionSheet({
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [message, setMessage] = useState<FormMessage>(null)
   const [busy, setBusy] = useState(false)
+  const [files, setFiles] = useState<File[]>([])
   const incoming = values.direction === 'in'
   const set = <K extends keyof TransactionFormValues>(key: K, value: TransactionFormValues[K]) =>
     setValues((prev) => ({ ...prev, [key]: value }))
@@ -384,8 +404,15 @@ export function TransactionSheet({
     setBusy(true)
     setMessage(null)
     try {
-      await createTransaction(orgId, parsed.data)
+      const transactionId = await createTransaction(orgId, parsed.data)
+      const failed = await uploadAttachments(orgId, { transaction_id: transactionId }, files)
       await invalidateFinance(queryClient, orgId)
+      if (failed > 0) {
+        // O lançamento já foi gravado: fecha o formulário para ele não ser criado duas vezes.
+        window.alert(
+          'O lançamento foi criado, mas o comprovante não pôde ser enviado. Anexe de novo pelo clipe da movimentação.',
+        )
+      }
       onClose()
     } catch (err) {
       setMessage({
@@ -509,6 +536,7 @@ export function TransactionSheet({
             onChange={(e) => set('notes', e.target.value)}
           />
         </div>
+        <StagedAttachments files={files} onChange={setFiles} />
         <Message message={message} />
       </div>
     </Sheet>

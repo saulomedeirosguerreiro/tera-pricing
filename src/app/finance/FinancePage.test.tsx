@@ -20,6 +20,8 @@ const api = vi.hoisted(() => ({
   createInstallments: vi.fn(),
   createTransaction: vi.fn(),
   listCashDays: vi.fn(),
+  listAttachments: vi.fn(),
+  uploadAttachments: vi.fn(),
   listClosingAccounts: vi.fn(),
   closeCashDay: vi.fn(),
   reopenCashDay: vi.fn(),
@@ -38,6 +40,11 @@ vi.mock('../../lib/api/finance', async (orig) => ({
   settleEntry: api.settleEntry,
   createInstallments: api.createInstallments,
   createTransaction: api.createTransaction,
+}))
+vi.mock('../../lib/api/attachments', async (orig) => ({
+  ...(await orig<typeof import('../../lib/api/attachments')>()),
+  listAttachments: api.listAttachments,
+  uploadAttachments: api.uploadAttachments,
 }))
 vi.mock('../../lib/api/cashClosings', () => ({
   listCashDays: api.listCashDays,
@@ -107,7 +114,9 @@ beforeEach(() => {
     entry({ id: 'e2', direction: 'payable', counterparty_name: 'Ana', amount: 168 }),
     entry({ id: 'e3', status: 'cancelled', amount: 999 }),
   ])
-  api.settleEntry.mockResolvedValue(undefined)
+  api.settleEntry.mockResolvedValue('tx-new')
+  api.listAttachments.mockResolvedValue([])
+  api.uploadAttachments.mockResolvedValue(0)
   api.createInstallments.mockResolvedValue(undefined)
   api.createTransaction.mockResolvedValue(undefined)
   api.listCashDays.mockResolvedValue([])
@@ -152,6 +161,43 @@ describe('FinancePage', () => {
         payment_method: null,
       }),
     )
+  })
+
+  it('o comprovante escolhido na baixa sobe para a movimentação criada', async () => {
+    wrap(<FinancePage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Receber' }))
+    const sheet = screen.getByRole('dialog', { name: 'Registrar recebimento' })
+    const file = new File(['pix'], 'comprovante.pdf', { type: 'application/pdf' })
+    await userEvent.upload(within(sheet).getByLabelText('Adicionar comprovante'), file)
+    expect(await within(sheet).findByText('comprovante.pdf')).toBeInTheDocument()
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() =>
+      expect(api.uploadAttachments).toHaveBeenCalledWith('org1', { transaction_id: 'tx-new' }, [
+        file,
+      ]),
+    )
+  })
+
+  it('recusa comprovante em formato não aceito', async () => {
+    wrap(<FinancePage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Receber' }))
+    const sheet = screen.getByRole('dialog', { name: 'Registrar recebimento' })
+    const file = new File(['x'], 'planilha.exe', { type: 'application/x-msdownload' })
+    await userEvent.upload(within(sheet).getByLabelText('Adicionar comprovante'), file, {
+      applyAccept: false,
+    })
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent('Formato não aceito')
+  })
+
+  it('mostra no clipe quantos comprovantes a conta e seus pagamentos têm', async () => {
+    api.listTransactions.mockResolvedValue([{ id: 'p1', entry_id: 'e1', occurred_on: today }])
+    api.listAttachments.mockResolvedValue([
+      { id: 'a1', entry_id: 'e1', transaction_id: null, file_name: 'boleto.pdf', size_bytes: 10 },
+      { id: 'a2', entry_id: null, transaction_id: 'p1', file_name: 'pix.png', size_bytes: 10 },
+      { id: 'a3', entry_id: 'outro', transaction_id: null, file_name: 'x.pdf', size_bytes: 10 },
+    ])
+    wrap(<FinancePage />)
+    expect(await screen.findByRole('button', { name: '2 comprovantes' })).toBeInTheDocument()
   })
 
   it('não deixa receber mais do que está em aberto', async () => {

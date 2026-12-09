@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { supabase } from '../supabase/client'
+import { attachmentPaths, removeAttachmentFiles } from './attachments'
 import type { Tables } from '../../types/database'
 import type {
   AccountInput,
@@ -27,6 +28,7 @@ export const financeKeys = {
   transactions: (orgId: string | undefined) => ['finance-transactions', orgId] as const,
   sales: (orgId: string | undefined) => ['sales', orgId] as const,
   paymentStatus: (orgId: string | undefined) => ['quote-payment-status', orgId] as const,
+  attachments: (orgId: string | undefined) => ['finance-attachments', orgId] as const,
   cashDays: (orgId: string | undefined) => ['finance-cash-days', orgId] as const,
   closingAccounts: (closingId: string | null) => ['finance-closing-accounts', closingId] as const,
 }
@@ -41,6 +43,7 @@ export async function invalidateFinance(queryClient: QueryClient, orgId: string)
       financeKeys.sales(orgId),
       financeKeys.paymentStatus(orgId),
       financeKeys.cashDays(orgId),
+      financeKeys.attachments(orgId),
       ['quotes', orgId] as const,
     ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
   )
@@ -144,8 +147,10 @@ export async function setEntryCancelled(id: string, cancelled: boolean): Promise
 }
 
 export async function deleteEntry(id: string): Promise<void> {
+  const files = await attachmentPaths({ entry_id: id })
   const { error } = await supabase.from('financial_entries').delete().eq('id', id)
   if (error) throw error
+  await removeAttachmentFiles(files)
 }
 
 // movimentações --------------------------------------------------------------------------------
@@ -160,35 +165,48 @@ export async function listTransactions(organizationId: string): Promise<Financia
   return data
 }
 
-/** Baixa (total ou parcial) de um título: a direção e a venda vêm do próprio título. */
+/**
+ * Baixa (total ou parcial) de um título: a direção e a venda vêm do próprio título. Devolve o id
+ * da movimentação criada (é nela que o comprovante é anexado).
+ */
 export async function settleEntry(
   entry: Pick<FinancialEntry, 'id' | 'organization_id' | 'direction' | 'description'>,
   input: SettlementInput,
-): Promise<void> {
-  const { error } = await supabase.from('financial_transactions').insert({
-    organization_id: entry.organization_id,
-    entry_id: entry.id,
-    direction: entry.direction === 'receivable' ? 'in' : 'out',
-    description: entry.description,
-    ...input,
-  })
+): Promise<string> {
+  const { data, error } = await supabase
+    .from('financial_transactions')
+    .insert({
+      organization_id: entry.organization_id,
+      entry_id: entry.id,
+      direction: entry.direction === 'receivable' ? 'in' : 'out',
+      description: entry.description,
+      ...input,
+    })
+    .select('id')
+    .single()
   if (error) throw error
+  return data.id
 }
 
 export async function createTransaction(
   organizationId: string,
   input: TransactionInput,
-): Promise<void> {
-  const { error } = await supabase
+): Promise<string> {
+  const { data, error } = await supabase
     .from('financial_transactions')
     .insert({ organization_id: organizationId, ...input })
+    .select('id')
+    .single()
   if (error) throw error
+  return data.id
 }
 
 /** Apaga a movimentação. Se era a baixa de um título, ele reabre; se era transferência, saem as duas pontas. */
 export async function deleteTransaction(id: string): Promise<void> {
+  const files = await attachmentPaths({ transaction_id: id })
   const { error } = await supabase.from('financial_transactions').delete().eq('id', id)
   if (error) throw error
+  await removeAttachmentFiles(files)
 }
 
 export async function createTransfer(input: TransferInput): Promise<void> {

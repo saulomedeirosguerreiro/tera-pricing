@@ -40,6 +40,8 @@ import {
   useFinanceLookups,
   type FormMessage,
 } from './financeHelpers'
+import { AttachmentButton } from './attachments/Attachments'
+import { useAttachments } from './attachments/attachmentHelpers'
 import { Message, PeriodFilter, RowAction, Stat, StatStrip } from './financeShared'
 
 type DirectionFilter = 'all' | 'payable' | 'receivable'
@@ -81,6 +83,17 @@ export function EntriesTab({ orgId }: { orgId: string }) {
   const [settling, setSettling] = useState<FinancialEntry | null>(null)
   const [editing, setEditing] = useState<FinancialEntry | null>(null)
   const [message, setMessage] = useState<FormMessage>(null)
+  const attachmentsQuery = useAttachments(orgId)
+
+  /** Documentos da conta mais os comprovantes dos pagamentos dela. */
+  const attachmentCount = (entryId: string) => {
+    const payments = new Set(
+      (transactionsQuery.data ?? []).filter((t) => t.entry_id === entryId).map((t) => t.id),
+    )
+    return (attachmentsQuery.data ?? []).filter(
+      (a) => a.entry_id === entryId || (a.transaction_id != null && payments.has(a.transaction_id)),
+    ).length
+  }
 
   const today = todayIso()
   const range = rangeOf(period)
@@ -246,6 +259,10 @@ export function EntriesTab({ orgId }: { orgId: string }) {
                           {receivable ? 'Receber' : 'Pagar'}
                         </RowAction>
                       ) : null}
+                      <AttachmentButton
+                        count={attachmentCount(entry.id)}
+                        onClick={() => setEditing(entry)}
+                      />
                       <RowAction onClick={() => setEditing(entry)}>Detalhes</RowAction>
                       {entry.origin !== 'commission' && entry.paid_amount === 0 ? (
                         <>

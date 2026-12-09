@@ -17,6 +17,7 @@ import {
   type FinancialTransaction,
 } from '../../lib/api/finance'
 import { listSales, type Sale } from '../../lib/api/sales'
+import { uploadAttachments } from '../../lib/api/attachments'
 import { friendlyError } from '../../lib/errors'
 import { entryOpenAmount } from '../../lib/finance/entries'
 import { money } from '../../lib/format'
@@ -33,6 +34,7 @@ import {
 } from '../../lib/validation/finance'
 import { methodLabel, moneyText, type FormMessage } from './financeHelpers'
 import { AccountSelect, Message, MoneyField, PaymentMethodSelect, RowAction } from './financeShared'
+import { AttachmentList, StagedAttachments } from './attachments/Attachments'
 import { PlanEditor } from './PlanEditor'
 import { usePlan } from './plan'
 
@@ -235,6 +237,7 @@ export function SettleSheet({ orgId, entry, accounts, onClose }: SettleSheetProp
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [message, setMessage] = useState<FormMessage>(null)
   const [busy, setBusy] = useState(false)
+  const [files, setFiles] = useState<File[]>([])
   const set = (key: keyof SettlementFormValues, value: string) =>
     setValues((prev) => ({ ...prev, [key]: value }))
 
@@ -245,8 +248,15 @@ export function SettleSheet({ orgId, entry, accounts, onClose }: SettleSheetProp
     setBusy(true)
     setMessage(null)
     try {
-      await settleEntry(entry, parsed.data)
+      const transactionId = await settleEntry(entry, parsed.data)
+      const failed = await uploadAttachments(orgId, { transaction_id: transactionId }, files)
       await invalidateFinance(queryClient, orgId)
+      if (failed > 0) {
+        // A baixa já foi gravada: fecha o formulário para ela não ser lançada duas vezes.
+        window.alert(
+          'O pagamento foi registrado, mas o comprovante não pôde ser enviado. Anexe de novo pelo clipe da movimentação.',
+        )
+      }
       onClose()
     } catch (err) {
       setMessage({ kind: 'error', text: friendlyError(err, 'Não foi possível registrar.') })
@@ -308,6 +318,7 @@ export function SettleSheet({ orgId, entry, accounts, onClose }: SettleSheetProp
             onChange={(e) => set('payment_method', e.target.value)}
           />
         </div>
+        <StagedAttachments files={files} onChange={setFiles} />
         <Message message={message} />
       </div>
     </Sheet>
@@ -478,7 +489,10 @@ export function EditEntrySheet({
           ) : (
             <ul className="divide-y divide-divider rounded-[10px] border border-line-soft">
               {payments.map((payment) => (
-                <li key={payment.id} className="flex items-center justify-between gap-3 px-3 py-2">
+                <li
+                  key={payment.id}
+                  className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2"
+                >
                   <span className="min-w-0 text-[13px]">
                     <span className="font-semibold text-ink">{money(payment.amount)}</span>
                     <span className="text-muted">
@@ -491,11 +505,19 @@ export function EditEntrySheet({
                   <RowAction danger disabled={busy} onClick={() => void undo(payment)}>
                     Desfazer
                   </RowAction>
+                  <div className="basis-full">
+                    <AttachmentList orgId={orgId} target={{ transaction_id: payment.id }} compact />
+                  </div>
                 </li>
               ))}
             </ul>
           )}
         </section>
+        <AttachmentList
+          orgId={orgId}
+          target={{ entry_id: entry.id }}
+          label="Documentos da conta (boleto, nota fiscal)"
+        />
         <Message message={message} />
       </div>
     </Sheet>
