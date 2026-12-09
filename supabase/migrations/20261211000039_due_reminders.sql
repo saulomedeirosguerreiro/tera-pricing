@@ -97,14 +97,14 @@ stable
 set search_path = pg_catalog
 as $$ select (now() at time zone 'America/Sao_Paulo')::date $$;
 
--- 1234.5 -> 'R$ 1.234,50'
+-- 1234.5 -> 'R$ 1.234,50' (non-breaking space: the value never wraps away from the R$)
 create or replace function _brl(p_value numeric)
 returns text
 language sql
 immutable
 set search_path = pg_catalog
 as $$
-  select 'R$ ' || translate(to_char(round(p_value, 2), 'FM999G999G999G990D00'), ',.', '.,')
+  select 'R$' || chr(160) || translate(to_char(round(p_value, 2), 'FM999G999G999G990D00'), ',.', '.,')
 $$;
 
 create or replace function _html(p_text text)

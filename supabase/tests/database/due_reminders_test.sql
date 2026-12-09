@@ -8,6 +8,12 @@ create extension if not exists pgtap;
 
 select * from no_plan();
 
+-- The job looks at every company: move whatever the local database already has due today out of
+-- the way, so only this file's data counts (rolled back with everything else).
+update financial_entries set due_date = due_date - 3650 where due_date between _due_today() - 1 and _due_today() + 1;
+update due_reminders set due_date = due_date - 3650 where due_date between _due_today() - 1 and _due_today() + 1;
+update reminder_emails set day = day - 3650 where day between _due_today() - 1 and _due_today() + 1;
+
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, email_change, email_change_token_new, recovery_token)
 values
   ('00000000-0000-0000-0000-000000000000', 'c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c31001', 'authenticated', 'authenticated', 'Owner-Rem@test.local', crypt('x', gen_salt('bf')), now(), '{}', '{}', now(), now(), '', '', '', ''),
@@ -49,17 +55,17 @@ select is((select count(*)::int from due_reminders where organization_id = 'c3c3
 
 select is((select count(*)::int from notifications where organization_id = 'c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c30001'), 4, 'two reminders × owner and admin');
 select is((select count(*)::int from notifications where user_id = 'c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c31003'), 0, 'operators get none');
-select is((select count(*)::int from notifications), 5, 'no duplicates after two runs (4 + 1 of the other org)');
+select is((select count(*)::int from notifications where organization_id in ('c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c30001', 'c4c4c4c4-c4c4-c4c4-c4c4-c4c4c4c40001')), 5, 'no duplicates after two runs (4 + 1 of the other org)');
 
 select is(
   (select title || ' | ' || body from notifications
    where user_id = 'c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c31001' and link like '%e001'),
-  'Conta a pagar vence hoje | Imobiliária <Sol> · Aluguel · Parcela 2/5 · R$ 1.500,00',
+  'Conta a pagar vence hoje | Imobiliária <Sol> · Aluguel · Parcela 2/5 · R$ 1.500,00',
   'payable notification text');
 select is(
   (select title || ' | ' || body || ' | ' || link from notifications
    where user_id = 'c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c31001' and link like '%e002'),
-  'Conta a receber vence hoje | Cliente A · R$ 600,00 | /finance?tab=entries&entry=c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3e002',
+  'Conta a receber vence hoje | Cliente A · R$ 600,00 | /finance?tab=entries&entry=c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c3e002',
   'receivable notification shows what is still open and links to the entry');
 
 -- moving the due date to another day makes a new reminder on that day, never on the same one
@@ -76,13 +82,13 @@ select is(reminder_email_recipients('c4c4c4c4-c4c4-c4c4-c4c4-c4c4c4c40001'), arr
 
 select is((build_reminder_email('c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c30001', _due_today())->>'count')::int, 2, 'summary counts the open entries');
 select is(build_reminder_email('c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c30001', _due_today())->>'subject', 'Vencimentos de hoje — Org Rem: 2 contas', 'subject');
-select ok(build_reminder_email('c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c30001', _due_today())->>'html' like '%A receber · R$ 600,00%A pagar · R$ 1.500,00%', 'html has both sections with totals, receivables first');
+select ok(build_reminder_email('c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c30001', _due_today())->>'html' like '%A receber · R$ 600,00%A pagar · R$ 1.500,00%', 'html has both sections with totals, receivables first');
 select ok(build_reminder_email('c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c30001', _due_today())->>'html' like '%Imobiliária &lt;Sol&gt;%', 'html escapes names');
-select ok(build_reminder_email('c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c30001', _due_today())->>'text' like '%- Imobiliária <Sol> · Aluguel · Parcela 2/5 · R$ 1.500,00%', 'plain-text version');
+select ok(build_reminder_email('c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c30001', _due_today())->>'text' like '%- Imobiliária <Sol> · Aluguel · Parcela 2/5 · R$ 1.500,00%', 'plain-text version');
 
 -- ---------------------------------------------------------------- sending
 select is(send_due_reminder_emails(null, (_due_today() + time '07:30') at time zone 'America/Sao_Paulo'), 0, 'nothing before 08:00');
-select is((select count(*)::int from reminder_emails), 0, 'not even a row');
+select is((select count(*)::int from reminder_emails where day = _due_today()), 0, 'not even a row');
 
 select is(send_due_reminder_emails(null, (_due_today() + time '08:05') at time zone 'America/Sao_Paulo'), 0, 'without the Vault key nothing is requested');
 select is(
@@ -101,7 +107,7 @@ select isnt((select request_id from reminder_emails where organization_id = 'c3c
 -- Resend answers: success for one org, error for the other
 insert into net._http_response (id, status_code, content, created)
 select request_id, case when organization_id = 'c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c30001' then 200 else 422 end, '{"message":"invalid"}', now()
-from reminder_emails;
+from reminder_emails where day = _due_today();
 select reconcile_reminder_emails();
 select is((select status from reminder_emails where organization_id = 'c3c3c3c3-c3c3-c3c3-c3c3-c3c3c3c30001'), 'sent', '2xx: sent');
 select is((select status from reminder_emails where organization_id = 'c4c4c4c4-c4c4-c4c4-c4c4-c4c4c4c40001'), 'failed', 'error: failed');
