@@ -14,7 +14,7 @@ import { tiers } from '../../../lib/calc/tiers'
 import { createCustomer, type Customer } from '../../../lib/api/customers'
 import type { Organization } from '../../../lib/api/organizations'
 import type { Seller } from '../../../lib/api/sellers'
-import { listProducts } from '../../../lib/api/products'
+import { listFilamentsForProducts, listProducts } from '../../../lib/api/products'
 import {
   deleteQuote,
   listQuoteItemCosts,
@@ -33,6 +33,7 @@ import { invalidateFinance } from '../../../lib/api/finance'
 import { commissionAmount } from '../../../lib/quotes/commission'
 import { commissionStatusOf, paidCommissionAlert } from '../../../lib/quotes/commissionReport'
 import { discountLabel, documentDiscountAmount, toDiscount } from '../../../lib/quotes/discount'
+import { materialSummary } from '../../../lib/quotes/materials'
 import { modelingTotal as calcModelingTotal } from '../../../lib/quotes/totals'
 import { buildWhatsappMessage, whatsappUrl } from '../../../lib/quotes/whatsapp'
 import {
@@ -48,6 +49,7 @@ import { useActiveAccounts } from '../../finance/financeHelpers'
 import { SalePanel } from './SalePanel'
 import { ConditionsCard } from './ConditionsCard'
 import { ItemsCard } from './ItemsCard'
+import { MaterialsPanel } from './MaterialsPanel'
 import { ModelingCard } from './ModelingCard'
 import { StatusStepper } from './StatusStepper'
 import { SummaryAside, type CostSummary } from './SummaryAside'
@@ -157,6 +159,17 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
     enabled: showCosts,
   })
   const itemList = useMemo(() => items ?? [], [items])
+  // Materiais para produção (só pedido, uso interno): filamento por cor dos produtos dos itens.
+  const isOrder = quote.doc_type === 'order'
+  const productIds = [
+    ...new Set(itemList.flatMap((item) => (item.product_id ? [item.product_id] : []))),
+  ].sort()
+  const { data: filaments, isLoading: filamentsLoading } = useQuery({
+    queryKey: ['quote-filaments', productIds],
+    queryFn: () => listFilamentsForProducts(productIds),
+    enabled: isOrder && items !== undefined,
+  })
+  const materials = filaments ? materialSummary(itemList, filaments) : null
   const { byItem, totals: timing } = useItemTiming(itemList)
   const tierList = useMemo(() => tiers(org.quantity_tiers), [org.quantity_tiers])
 
@@ -582,6 +595,9 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
               quote.doc_type === 'order' ? (
                 <SalePanel orgId={org.id} quoteId={quote.id} manager={showCosts} />
               ) : null
+            }
+            materials={
+              isOrder ? <MaterialsPanel summary={materials} loading={filamentsLoading} /> : null
             }
             productionTime={productionTime}
             costs={costs}

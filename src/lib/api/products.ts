@@ -16,6 +16,18 @@ export async function listProducts(organizationId: string): Promise<Product[]> {
   return data
 }
 
+/** Filamentos (cor e gramas por peça) de vários produtos — para o resumo de materiais do pedido. */
+export async function listFilamentsForProducts(productIds: string[]): Promise<ProductFilament[]> {
+  if (productIds.length === 0) return []
+  const { data, error } = await supabase
+    .from('product_filaments')
+    .select('*')
+    .in('product_id', productIds)
+    .order('position')
+  if (error) throw error
+  return data
+}
+
 export async function getProduct(id: string): Promise<ProductWithFilaments> {
   const [{ data: product, error: productError }, { data: filaments, error: filamentsError }] =
     await Promise.all([
