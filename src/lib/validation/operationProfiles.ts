@@ -46,7 +46,11 @@ export const companySettingsSchema = z.object({
   quantity_tiers: z.string().trim().min(1, 'Informe ao menos uma quantidade.'),
   doc_cnpj: z.string().trim(),
   doc_phone: z.string().trim(),
-  doc_email: z.string().trim(),
+  /** Sai nos orçamentos e recebe os lembretes de vencimento (migration 039). */
+  doc_email: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v), 'E-mail inválido.'),
   doc_city: z.string().trim(),
 })
 export type CompanySettingsInput = z.infer<typeof companySettingsSchema>

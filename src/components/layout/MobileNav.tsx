@@ -5,6 +5,9 @@ import { useOrg } from '../../lib/org/OrgProvider'
 import { supabase } from '../../lib/supabase/client'
 import { Icon, TeraLogo, type IconName } from '../icons'
 import { initials } from '../../lib/text'
+import { useNotifications } from '../../lib/notifications/useNotifications'
+import { unreadLabel } from '../../lib/notifications/time'
+import { UnreadBadge } from './NotificationBell'
 import { displayNameFromEmail, navItemsFor, ROLE_LABEL } from './nav'
 
 const TABS: { to: string; label: string; icon: IconName }[] = [
@@ -40,6 +43,7 @@ function TabLink({ to, label, icon }: { to: string; label: string; icon: IconNam
 
 /** Barra inferior do mobile (< lg): Início, Produtos, FAB "Novo orçamento", Clientes, Menu. */
 export function MobileTabBar({ onMenu, menuOpen }: { onMenu: () => void; menuOpen: boolean }) {
+  const { unread } = useNotifications()
   return (
     <nav
       aria-label="Principal"
@@ -63,9 +67,13 @@ export function MobileTabBar({ onMenu, menuOpen }: { onMenu: () => void; menuOpe
           type="button"
           onClick={onMenu}
           aria-expanded={menuOpen}
+          aria-label={unread > 0 ? `Menu, ${unread} notificações não lidas` : undefined}
           className="relative flex h-[52px] w-16 flex-col items-center justify-center gap-[3px] text-[11px] font-medium text-muted focus-visible:outline-2 focus-visible:outline-mint-dark"
         >
-          <Icon name="menu" size={24} strokeWidth={1.7} />
+          <span className="relative">
+            <Icon name="menu" size={24} strokeWidth={1.7} />
+            <UnreadBadge count={unread} className="-top-1.5 -right-2.5" />
+          </span>
           Menu
         </button>
       </div>
@@ -78,10 +86,12 @@ export function MobileMenu({
   open,
   onClose,
   onSearch,
+  onNotifications,
 }: {
   open: boolean
   onClose: () => void
   onSearch: () => void
+  onNotifications: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const { session } = useAuth()
@@ -89,6 +99,7 @@ export function MobileMenu({
   const org = activeMembership?.organization
   const role = activeMembership?.role
   const userName = displayNameFromEmail(session?.user.email)
+  const notifications = useNotifications()
 
   useEffect(() => {
     const dialog = ref.current
@@ -172,6 +183,26 @@ export function MobileMenu({
           <Icon name="search" size={20} />
           Buscar produtos, clientes, orçamentos…
         </button>
+
+        {notifications.enabled ? (
+          <button
+            type="button"
+            onClick={() => {
+              onClose()
+              onNotifications()
+            }}
+            className="mb-4 flex min-h-12 items-center gap-3 rounded-xl bg-white/8 px-3 text-left text-[15px] text-on-dark focus-visible:outline-2 focus-visible:outline-mint"
+          >
+            <Icon name="bell" size={20} />
+            <span className="flex-1">Notificações</span>
+            {notifications.unread > 0 ? (
+              <span className="rounded-full bg-bad px-2 py-0.5 text-xs font-bold text-white">
+                {unreadLabel(notifications.unread)}
+                <span className="sr-only"> não lidas</span>
+              </span>
+            ) : null}
+          </button>
+        ) : null}
 
         <p className="px-1 pb-1 text-[11px] font-semibold tracking-wider text-[#7f8bab] uppercase">
           Operação

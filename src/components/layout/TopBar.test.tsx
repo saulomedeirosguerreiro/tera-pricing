@@ -4,6 +4,9 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TopBar } from './TopBar'
 
+// O sino tem seus próprios testes (NotificationBell.test.tsx) e depende de org + react-query.
+vi.mock('./NotificationBell', () => ({ NotificationBell: () => null }))
+
 function renderAt(url = '/quotes') {
   const router = createMemoryRouter(
     [

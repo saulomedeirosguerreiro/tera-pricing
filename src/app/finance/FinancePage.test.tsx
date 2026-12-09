@@ -159,6 +159,14 @@ describe('FinancePage', () => {
     expect(api.listEntries).not.toHaveBeenCalled()
   })
 
+  it('abre a conta indicada no link do lembrete (?entry=)', async () => {
+    wrap(<FinancePage />, '/?tab=entries&entry=e2')
+    const sheet = await screen.findByRole('dialog', { name: 'Conta a pagar' })
+    expect(within(sheet).getByDisplayValue('Ana')).toBeInTheDocument()
+    await userEvent.click(within(sheet).getAllByRole('button', { name: 'Fechar' })[0])
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Conta a pagar' })).toBeNull())
+  })
+
   it('totais de contas a pagar e a receber (canceladas fora)', async () => {
     wrap(<FinancePage />)
     const totals = await screen.findByRole('region', { name: 'Totais' })

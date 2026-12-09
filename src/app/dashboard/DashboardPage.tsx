@@ -17,6 +17,7 @@ import { OccupancyCard } from './OccupancyCard'
 import { RecentQuotes } from './RecentQuotes'
 import { TopProducts } from './TopProducts'
 import { useDashboardData, type DashboardData } from './useDashboardData'
+import { NotificationBell } from '../../components/layout/NotificationBell'
 
 const DESKTOP_PERIODS: { value: PeriodKey; label: string }[] = [
   { value: '7d', label: '7 dias' },
@@ -89,6 +90,7 @@ export default function DashboardPage() {
               {title}
             </h1>
           </div>
+          <NotificationBell mode="sheet" tone="dark" />
         </div>
         <Segmented
           label="Período"

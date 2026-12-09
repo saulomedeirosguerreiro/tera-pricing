@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Button } from '../../components/Button'
 import { EmptyState, ErrorState, LoadingBlock } from '../../components/EmptyState'
 import { Icon } from '../../components/icons'
@@ -87,6 +87,11 @@ export function EntriesTab({ orgId }: { orgId: string }) {
   const [recurrences, setRecurrences] = useState(false)
   const [settling, setSettling] = useState<FinancialEntry | null>(null)
   const [editing, setEditing] = useState<FinancialEntry | null>(null)
+  // ?entry=<id>: vindo de um lembrete de vencimento, abre direto a conta.
+  const [params, setParams] = useSearchParams()
+  const linkedId = params.get('entry')
+  const linked = linkedId ? (entriesQuery.data?.find((e) => e.id === linkedId) ?? null) : null
+  const shown = editing ?? linked
   const [message, setMessage] = useState<FormMessage>(null)
   const attachmentsQuery = useAttachments(orgId)
 
@@ -434,14 +439,21 @@ export function EntriesTab({ orgId }: { orgId: string }) {
           onClose={() => setSettling(null)}
         />
       ) : null}
-      {editing ? (
+      {shown ? (
         <EditEntrySheet
           orgId={orgId}
-          entry={editing}
+          entry={shown}
           accounts={accounts}
           categories={categories}
-          payments={(transactionsQuery.data ?? []).filter((t) => t.entry_id === editing.id)}
-          onClose={() => setEditing(null)}
+          payments={(transactionsQuery.data ?? []).filter((t) => t.entry_id === shown.id)}
+          onClose={() => {
+            setEditing(null)
+            if (linkedId) {
+              const next = new URLSearchParams(params)
+              next.delete('entry')
+              setParams(next, { replace: true })
+            }
+          }}
         />
       ) : null}
     </div>

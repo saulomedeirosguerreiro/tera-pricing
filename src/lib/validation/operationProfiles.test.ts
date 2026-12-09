@@ -64,6 +64,24 @@ describe('companySettingsSchema', () => {
     expect(companySettingsSchema.safeParse({ ...valid, quantity_tiers: '' }).success).toBe(false)
   })
 
+  it('e-mail da empresa: vazio ou um e-mail válido (recebe os lembretes)', () => {
+    const base = {
+      name: 'Tera',
+      default_model_rate: 80,
+      default_commission_rate: 7,
+      quantity_tiers: '1',
+      doc_cnpj: '',
+      doc_phone: '',
+      doc_city: '',
+    }
+    for (const email of ['', 'financeiro@tera.com.br', '  a@b.co  ']) {
+      expect(companySettingsSchema.safeParse({ ...base, doc_email: email }).success).toBe(true)
+    }
+    for (const email of ['tera', 'a@b', 'a b@c.com']) {
+      expect(companySettingsSchema.safeParse({ ...base, doc_email: email }).success).toBe(false)
+    }
+  })
+
   it('comissão padrão do vendedor entre 5% e 10%', () => {
     const base = {
       name: 'Tera',

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { NewQuoteChooser, type NewQuoteMode } from '../../app/quotes/NewQuoteChooser'
 import { Button } from '../Button'
 import { Icon } from '../icons'
+import { NotificationBell } from './NotificationBell'
 import { sectionFor } from './nav'
 import { useCrumbValue } from './crumbContext'
 
@@ -76,6 +77,7 @@ export function TopBar({ onSearch }: { onSearch: () => void }) {
           Ctrl K
         </kbd>
       </button>
+      <NotificationBell />
       {pathname === '/quotes/new' ? null : (
         <div className="flex items-center gap-2">
           <Button

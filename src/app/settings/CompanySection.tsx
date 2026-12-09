@@ -70,7 +70,13 @@ export function CompanySection({
         <div className={GRID}>
           <TextField label="Nome da empresa" error={errors.name?.message} {...register('name')} />
           <TextField label="CNPJ" error={errors.doc_cnpj?.message} {...register('doc_cnpj')} />
-          <TextField label="E-mail" error={errors.doc_email?.message} {...register('doc_email')} />
+          <TextField
+            label="E-mail"
+            type="email"
+            hint="Sai nos orçamentos e recebe os lembretes de vencimento do financeiro."
+            error={errors.doc_email?.message}
+            {...register('doc_email')}
+          />
           <TextField
             label="Telefone / WhatsApp"
             error={errors.doc_phone?.message}

@@ -129,7 +129,39 @@ aberto, na data de vencimento). Os cálculos ficam em `src/lib/finance/cashflow.
 Entradas × saídas e saldo ficam em gráficos separados, cada um com a sua escala. Os gráficos usam
 Recharts, carregado só quando a aba abre, e cada um tem uma tabela equivalente para leitor de tela.
 
-## 11. Fora desta entrega
+## 11. Lembretes de vencimento
+
+Migration `20261211000039_due_reminders.sql`. Sem ação de ninguém: o `pg_cron` roda
+`run_due_reminders()` de hora em hora (minuto 5) e cada passo é idempotente.
+
+- **Lembrete** (`due_reminders`): um por conta em aberto (não cancelada, com saldo a pagar ou
+  receber) que vence hoje no horário de São Paulo. Chave única `(entry_id, due_date)`: rodar de
+  novo não duplica; mudar o vencimento gera o lembrete na nova data, nunca repete a mesma.
+- **Notificação no sistema** (`notifications`): uma por proprietário/admin para cada lembrete
+  (única por usuário + lembrete), com link para `/finance?tab=entries&entry=<id>`, que abre a
+  conta. Cada pessoa vê e marca só as suas (RLS; o app só pode mudar `read_at`). O sino fica na
+  barra do topo (desktop), no painel e no menu do celular; o contador é consultado a cada minuto
+  e ao voltar para a aba — não há push.
+- **E-mail** (`reminder_emails`): um resumo por empresa por dia, a partir das 08:00, com as contas
+  a receber e a pagar ainda em aberto e os totais. Vai para o e-mail da empresa (Configurações ›
+  Empresa) e, se estiver vazio ou inválido, para os proprietários. É enviado pela API do Resend
+  via `pg_net`; a resposta é conferida na rodada seguinte e um envio com erro é refeito até 3
+  vezes. Sem contas em aberto na hora do envio, o resumo é marcado como `skipped`.
+
+Configuração em produção (uma vez, no SQL editor do Supabase; a chave não fica no repositório):
+
+```sql
+select vault.create_secret('<RESEND_API_KEY>', 'resend_api_key');
+-- opcional: botão "Abrir o financeiro" no e-mail
+select vault.create_secret('https://<endereço do app>', 'app_url');
+```
+
+Sem a chave, as notificações internas funcionam normalmente e o e-mail fica `pending` com o
+motivo em `last_error`, sendo tentado de novo a cada hora. Para acompanhar:
+`select * from reminder_emails order by created_at desc;` e `select * from cron.job_run_details
+where jobid = (select jobid from cron.job where jobname = 'due-reminders') order by start_time desc;`.
+
+## 12. Fora desta entrega
 
 Cadastro de fornecedores (o título usa nome livre), gestão de categorias pela tela, conciliação
 bancária por extrato (OFX) e limpeza de anexos órfãos no Storage.

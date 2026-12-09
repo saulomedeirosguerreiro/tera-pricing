@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Outlet } from 'react-router'
 import { CommandPalette } from './layout/CommandPalette'
 import { MobileMenu, MobileTabBar } from './layout/MobileNav'
+import { NotificationsSheet } from './layout/NotificationBell'
 import { CrumbProvider } from './layout/PageCrumb'
 import { Sidebar } from './layout/Sidebar'
 import { TopBar } from './layout/TopBar'
@@ -10,6 +11,7 @@ import { TopBar } from './layout/TopBar'
 export function AppLayout() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [notificationsOpen, setNotificationsOpen] = useState(false)
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -44,7 +46,9 @@ export function AppLayout() {
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
         onSearch={() => setSearchOpen(true)}
+        onNotifications={() => setNotificationsOpen(true)}
       />
+      <NotificationsSheet open={notificationsOpen} onClose={() => setNotificationsOpen(false)} />
       <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
     </CrumbProvider>
   )
