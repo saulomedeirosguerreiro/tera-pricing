@@ -107,6 +107,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"due_reminders": {
+                  Row: {
+                    "created_at": string,"direction": string,"due_date": string,"entry_id": string,"id": string,"organization_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"direction": string,"due_date": string,"entry_id": string,"id"?: string,"organization_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"direction"?: string,"due_date"?: string,"entry_id"?: string,"id"?: string,"organization_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "due_reminders_entry_id_fkey"
+      columns: ["entry_id"]
+isOneToOne: false
+      referencedRelation: "financial_entries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "due_reminders_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"financial_accounts": {
                   Row: {
                     "archived_at": string | null,"color": string,"created_at": string,"description": string | null,"id": string,"is_default": boolean,"kind": string,"name": string,"opening_balance": number,"organization_id": string,"updated_at": string
@@ -405,6 +431,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"notifications": {
+                  Row: {
+                    "body": string,"created_at": string,"id": string,"kind": string,"link": string | null,"organization_id": string,"read_at": string | null,"reminder_id": string | null,"title": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string,"created_at"?: string,"id"?: string,"kind": string,"link"?: string | null,"organization_id": string,"read_at"?: string | null,"reminder_id"?: string | null,"title": string,"user_id": string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"id"?: string,"kind"?: string,"link"?: string | null,"organization_id"?: string,"read_at"?: string | null,"reminder_id"?: string | null,"title"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notifications_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notifications_reminder_id_fkey"
+      columns: ["reminder_id"]
+isOneToOne: false
+      referencedRelation: "due_reminders"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"operation_profiles": {
                   Row: {
                     "commission_pct": number,"created_at": string,"fail_rate_pct": number,"fees_pct": number,"filament_price_kg": number,"guard_pct": number,"hours_per_day": number,"id": string,"kwh_price": number,"labor_rate_hour": number,"machines": number,"maintenance_hour": number,"margin_pct": number,"name": string,"order_setup_min": number,"organization_id": string,"plate_setup_min": number,"price_mode": string,"printer_life_hours": number,"printer_price": number,"printer_watts": number,"profit_pct": number,"reseller_markup": number,"round_step": number,"swap_seconds": number,"tax_on_top": string,"tax_pct": number,"updated_at": string
@@ -586,6 +638,26 @@ isOneToOne: false
       columns: ["seller_id"]
 isOneToOne: false
       referencedRelation: "sellers"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"reminder_emails": {
+                  Row: {
+                    "attempts": number,"created_at": string,"day": string,"entry_count": number,"id": string,"last_error": string | null,"organization_id": string,"recipients": (string)[],"request_id": number | null,"requested_at": string | null,"sent_at": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"created_at"?: string,"day": string,"entry_count"?: number,"id"?: string,"last_error"?: string | null,"organization_id": string,"recipients"?: (string)[],"request_id"?: number | null,"requested_at"?: string | null,"sent_at"?: string | null,"status"?: string
+                  }
+                  Update: {
+                    "attempts"?: number,"created_at"?: string,"day"?: string,"entry_count"?: number,"id"?: string,"last_error"?: string | null,"organization_id"?: string,"recipients"?: (string)[],"request_id"?: number | null,"requested_at"?: string | null,"sent_at"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reminder_emails_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
       referencedColumns: ["id"]
     }
                   ]
@@ -776,6 +848,9 @@ isOneToOne: false
             "_apply_item_discount":
 { Args: { "p_kind": string,"p_list_total": number,"p_quantity": number,"p_value": number }; Returns: number
                            },
+"_brl":
+{ Args: { "p_value": number }; Returns: string
+                           },
 "_cash_close_one":
 { Args: { "p_counts": Json,"p_date": string,"p_notes": string,"p_org_id": string }; Returns: string
                            },
@@ -790,11 +865,20 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"_due_today":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"_entry_reminder_line":
+{ Args: { "p_count": number,"p_counterparty": string,"p_description": string,"p_number": number,"p_open": number }; Returns: string
+                           },
 "_finance_recalc_entry":
 { Args: { "p_entry_id": string }; Returns: undefined
                            },
 "_finance_sync_quote":
 { Args: { "p_released": boolean,"q": Omit<Database["public"]['Tables']["quotes"]['Row'], Database["public"]['Tables']["quotes"]['ComputedFields']> }; Returns: undefined
+                           },
+"_html":
+{ Args: { "p_text": string }; Returns: string
                            },
 "_is_org_manager":
 { Args: { "p_org_id": string }; Returns: boolean
@@ -814,6 +898,9 @@ isOneToOne: false
 "_seed_finance_defaults":
 { Args: { "p_org_id": string }; Returns: undefined
                            },
+"_vault_secret":
+{ Args: { "p_name": string }; Returns: string
+                           },
 "accept_invitation":
 { Args: { "p_token": string }; Returns: {
               "granted_role": string,"org_id": string
@@ -824,6 +911,9 @@ isOneToOne: false
                            },
 "add_quote_item":
 { Args: { "p_custom_total"?: number,"p_product_id": string,"p_quantity": number,"p_quote_id": string }; Returns: string
+                           },
+"build_reminder_email":
+{ Args: { "p_day": string,"p_organization_id": string }; Returns: Json
                            },
 "calculate_quote_tiers":
 { Args: { "p_product_id": string,"p_quantities": (number)[] }; Returns: {
@@ -844,6 +934,9 @@ isOneToOne: false
                            },
 "create_transfer":
 { Args: { "p_amount": number,"p_date": string,"p_from_account_id": string,"p_note"?: string,"p_to_account_id": string }; Returns: string
+                           },
+"generate_due_reminders":
+{ Args: { "p_day"?: string }; Returns: number
                            },
 "generate_recurring_entries":
 { Args: { "p_organization_id": string,"p_until"?: string }; Returns: number
@@ -870,8 +963,20 @@ isOneToOne: false
               "email": string,"org_name": string,"role": string,"status": string
             }[]
                            },
+"reconcile_reminder_emails":
+{ Args: { "p_now"?: string }; Returns: undefined
+                           },
+"reminder_email_recipients":
+{ Args: { "p_organization_id": string }; Returns: (string)[]
+                           },
 "reopen_cash_day":
 { Args: { "p_date": string,"p_organization_id": string,"p_reason": string }; Returns: number
+                           },
+"run_due_reminders":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"send_due_reminder_emails":
+{ Args: { "p_day"?: string,"p_now"?: string }; Returns: number
                            },
 "set_quote_item_discount":
 { Args: { "p_item_id": string,"p_kind": string,"p_value": number }; Returns: undefined
