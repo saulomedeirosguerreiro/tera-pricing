@@ -12,17 +12,19 @@ import { useOrg } from '../../lib/org/OrgProvider'
 import { AccountsTab } from './AccountsTab'
 import { ClosingTab } from './closing/ClosingTab'
 import { EntriesTab } from './EntriesTab'
+import { OverviewTab } from './overview/OverviewTab'
 import { TransactionsTab } from './TransactionsTab'
 
-type TabKey = 'entries' | 'transactions' | 'accounts' | 'closing'
+type TabKey = 'overview' | 'entries' | 'transactions' | 'accounts' | 'closing'
 const TABS: { value: TabKey; label: string }[] = [
+  { value: 'overview', label: 'Visão geral' },
   { value: 'entries', label: 'A pagar / receber' },
   { value: 'transactions', label: 'Movimentações' },
   { value: 'accounts', label: 'Contas & Caixas' },
   { value: 'closing', label: 'Fechamento' },
 ]
 
-/** Financeiro (proprietário e admin): títulos, movimentações, contas/caixas e fechamento. A aba fica na URL. */
+/** Financeiro (proprietário e admin): visão geral, títulos, movimentações, contas/caixas e fechamento. A aba fica na URL. */
 export default function FinancePage() {
   const { activeMembership } = useOrg()
   const [params, setParams] = useSearchParams()
@@ -57,7 +59,7 @@ export default function FinancePage() {
   if (!org) return null
 
   const requested = params.get('tab')
-  const tab: TabKey = TABS.some((t) => t.value === requested) ? (requested as TabKey) : 'entries'
+  const tab: TabKey = TABS.some((t) => t.value === requested) ? (requested as TabKey) : 'overview'
 
   const pendingDays = (daysQuery.data ?? []).filter((d) => d.status === 'pending').length
 
@@ -78,7 +80,7 @@ export default function FinancePage() {
     <PageBody>
       <PageHeader
         title="Financeiro"
-        subtitle="Contas a pagar e a receber, movimentações, saldo de cada conta e fechamento de caixa"
+        subtitle="Visão geral do caixa, contas a pagar e a receber, movimentações e fechamento"
       />
       <div className="mb-5">
         <Tabs
@@ -104,6 +106,12 @@ export default function FinancePage() {
         </p>
       ) : null}
       <div role="tabpanel" id={`finance-panel-${tab}`} aria-labelledby={`finance-tab-${tab}`}>
+        {tab === 'overview' ? (
+          <OverviewTab
+            orgId={org.id}
+            onOpenTab={(value) => setParams({ tab: value }, { replace: true })}
+          />
+        ) : null}
         {tab === 'entries' ? <EntriesTab orgId={org.id} /> : null}
         {tab === 'transactions' ? <TransactionsTab orgId={org.id} /> : null}
         {tab === 'accounts' ? <AccountsTab orgId={org.id} /> : null}

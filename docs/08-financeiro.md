@@ -68,8 +68,68 @@ de caixa para o passado.
 
 Testes: `supabase/tests/database/finance_test.sql`.
 
-## 6. Fora desta entrega
+## 6. Fechamento de caixa
 
-Recorrência, anexo de comprovante (o bucket atual é público — precisa de um privado), exportação
-PDF/Excel/CSV, fechamento de caixa, indicadores financeiros no Painel, cadastro de fornecedores (o
-título usa nome livre) e gestão de categorias pela tela.
+O fechamento é **por dia e por empresa**, cobrindo todas as contas. Não existe "abrir caixa": um dia
+com movimentação e sem fechamento já está **Em andamento** (hoje) ou **Pendente** (dia passado).
+
+- **Fechar** guarda um retrato por conta (saldo inicial, entradas, saídas, saldo esperado) e,
+  opcionalmente, o **saldo conferido**; a diferença exige observação. A diferença não vira
+  lançamento sozinha: a tela oferece "Lançar ajuste" (categoria "Ajuste de caixa").
+- **Dia fechado trava**: um gatilho recusa criar, alterar ou excluir movimentação naquela data
+  (baixa de título, transferência e comissão inclusive).
+- Fecha-se em ordem; havendo dias anteriores pendentes, a tela oferece fechar todos de uma vez.
+- **Reabrir** exige motivo, só dono/admin, e reabre também os dias fechados posteriores — os saldos
+  iniciais deles dependiam do dia reaberto.
+
+Banco: `…036_cash_closing.sql` (`cash_closings`, `cash_closing_accounts`, view
+`cash_day_summaries`, `close_cash_day`, `reopen_cash_day`). Testes: `cash_closing_test.sql`.
+
+## 7. Comprovantes
+
+Anexos (PDF, JPG, PNG, WEBP até 10 MB) em contas e em movimentações, no bucket **privado**
+`finance-docs`, caminho `<empresa>/<entry|transaction>/<id>/…`. Só dono/admin lê, por URL assinada
+de 60 s. Em dia fechado dá para anexar, mas não excluir. Banco: `…037_finance_attachments.sql`.
+
+Limitação conhecida: excluir uma **venda** ou os títulos futuros de uma recorrência apaga as linhas
+em cascata, mas pode deixar o arquivo órfão no Storage (excluir conta ou movimentação pela tela
+remove o arquivo).
+
+## 8. Contas recorrentes
+
+Um modelo (semanal a anual, com término "sem fim", "até a data" ou "N vezes") gera títulos normais
+para os **próximos 60 dias** e sempre mantém pelo menos o próximo. A geração é uma função
+idempotente chamada quando o Financeiro abre — não depende de agendador.
+
+- Dia 29–31 em mês curto cai no último dia do mês.
+- Editar o modelo refaz só os títulos futuros **em aberto e sem pagamento**; pausar remove esses.
+- Excluir um título gerado registra a data como "pulada": ele não renasce.
+
+Banco: `…038_finance_recurrences.sql`. Testes: `finance_recurrences_test.sql`.
+
+## 9. Exportação
+
+Contas a pagar/receber, movimentações e vendas exportam em **PDF, Excel e CSV**; o fechamento, em
+PDF. Cada tela monta um documento neutro (`src/lib/finance/export.ts`) com exatamente o que o filtro
+mostra, e os três formatos saem dele, gerados no navegador. O CSV traz só a tabela (`;`, vírgula
+decimal, BOM); o Excel leva números e datas de verdade; o PDF tem cabeçalho, resumo e total.
+
+## 10. Visão geral
+
+Primeira aba do Financeiro. Separa o **realizado** (movimentações) do **previsto** (contas em
+aberto, na data de vencimento). Os cálculos ficam em `src/lib/finance/cashflow.ts`:
+
+- indicadores do período com variação sobre o período anterior (mês cheio compara com mês cheio);
+- fluxo de caixa por dia, semana ou mês conforme o tamanho do período, sem transferências;
+- saldo dos últimos 30 dias e projeção de 30/60/90 dias — contas já vencidas contam a partir de
+  amanhã — com aviso da data em que o saldo previsto fica negativo;
+- ranking de categorias, saldo por conta, contas em aberto por faixa de atraso e listas de
+  vencimentos com "Receber/Pagar".
+
+Entradas × saídas e saldo ficam em gráficos separados, cada um com a sua escala. Os gráficos usam
+Recharts, carregado só quando a aba abre, e cada um tem uma tabela equivalente para leitor de tela.
+
+## 11. Fora desta entrega
+
+Cadastro de fornecedores (o título usa nome livre), gestão de categorias pela tela, conciliação
+bancária por extrato (OFX) e limpeza de anexos órfãos no Storage.

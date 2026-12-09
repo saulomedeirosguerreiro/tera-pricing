@@ -65,6 +65,11 @@ vi.mock('../../lib/api/cashClosings', () => ({
   reopenCashDay: api.reopenCashDay,
 }))
 vi.mock('../../lib/api/sales', () => ({ listSales: api.listSales }))
+// Recharts mede o contêiner, e o jsdom não tem layout: os gráficos viram marcadores.
+vi.mock('./overview/OverviewCharts', () => ({
+  CashFlowChart: () => <div data-testid="cash-flow-chart" />,
+  BalanceChart: () => <div data-testid="balance-chart" />,
+}))
 
 const today = todayIso()
 const entry = (over: Partial<FinancialEntry>): FinancialEntry =>
@@ -104,7 +109,8 @@ const sale = {
   payable_open_amount: 0,
 } as Sale
 
-function wrap(ui: React.ReactNode, path = '/') {
+// Os testes das abas antigas abrem direto em "A pagar / receber"; a Visão geral usa '/'.
+function wrap(ui: React.ReactNode, path = '/?tab=entries') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
@@ -498,5 +504,90 @@ describe('SaleLedger', () => {
     expect(header).toMatchObject({ direction: 'receivable', sale_id: 's1' })
     expect(rows.map((r) => r.amount)).toEqual([420, 420])
     expect(rows[0].due_date).toBe(today)
+  })
+})
+
+describe('Visão geral', () => {
+  it('é a primeira aba: saldo, período, em aberto e a tabela do fluxo', async () => {
+    api.listTransactions.mockResolvedValue([
+      {
+        id: 't1',
+        direction: 'in',
+        amount: 300,
+        occurred_on: today,
+        account_id: 'acc1',
+        category_id: 'c1',
+        transfer_id: null,
+        entry_id: 'e1',
+      },
+      {
+        id: 't2',
+        direction: 'out',
+        amount: 120,
+        occurred_on: today,
+        account_id: 'acc1',
+        category_id: null,
+        transfer_id: null,
+        entry_id: null,
+      },
+    ])
+    wrap(<FinancePage />, '/')
+    expect(screen.getByRole('tab', { name: 'Visão geral' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    const kpis = await screen.findByRole('region', { name: 'Indicadores' })
+    expect(within(kpis).getByText('Saldo em contas').nextSibling).toHaveTextContent('R$ 840,00')
+    expect(within(kpis).getByText('Entradas no período').nextSibling).toHaveTextContent('R$ 300,00')
+    expect(within(kpis).getByText('Saídas no período').nextSibling).toHaveTextContent('R$ 120,00')
+    expect(within(kpis).getByText('Resultado do período').nextSibling).toHaveTextContent(
+      'R$ 180,00',
+    )
+    const totals = screen.getByRole('region', { name: 'Totais' })
+    expect(within(totals).getByText('A receber em aberto').nextSibling).toHaveTextContent(
+      'R$ 540,00',
+    )
+    expect(within(totals).getByText('A pagar em aberto').nextSibling).toHaveTextContent('R$ 168,00')
+
+    // O gráfico tem uma tabela equivalente para leitor de tela.
+    const flow = screen.getByRole('table', { name: 'Fluxo de caixa por dia' })
+    const row = within(flow).getByRole('row', {
+      name: new RegExp(`^${today.slice(8)}/${today.slice(5, 7)} `),
+    })
+    expect(row).toHaveTextContent('R$ 300,00')
+    expect(row).toHaveTextContent('R$ 120,00')
+
+    expect(screen.getByText('Sem categoria')).toBeInTheDocument()
+    expect(await screen.findByTestId('cash-flow-chart')).toBeInTheDocument()
+  })
+
+  it('avisa quando a previsão deixa o saldo negativo', async () => {
+    api.listEntries.mockResolvedValue([
+      entry({ id: 'e9', direction: 'payable', counterparty_name: 'Imobiliária', amount: 5000 }),
+    ])
+    wrap(<FinancePage />, '/')
+    expect(await screen.findByText(/o saldo fica negativo em/)).toBeInTheDocument()
+    expect(screen.getByText(/Previsto em/).nextSibling).toHaveTextContent('-R$ 4.160,00')
+  })
+
+  it('recebe uma conta direto da lista de próximos vencimentos', async () => {
+    wrap(<FinancePage />, '/')
+    const soon = (await screen.findByRole('heading', { name: 'Próximos 7 dias' })).closest(
+      'section',
+    )!
+    await userEvent.click(within(soon).getByRole('button', { name: 'Receber' }))
+    const sheet = await screen.findByRole('dialog')
+    expect(within(sheet).getByLabelText(/Valor/)).toHaveValue('540,00')
+  })
+
+  it('sem nenhum lançamento, convida a começar', async () => {
+    api.listEntries.mockResolvedValue([])
+    wrap(<FinancePage />, '/')
+    expect(await screen.findByText('Ainda não há nada para mostrar')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Lançar movimentação' }))
+    expect(screen.getByRole('tab', { name: 'Movimentações' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
   })
 })
