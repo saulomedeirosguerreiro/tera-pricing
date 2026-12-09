@@ -159,14 +159,14 @@ isOneToOne: false
                   ]
                 },"products": {
                   Row: {
-                    "color_changes": number,"created_at": string,"id": string,"image_path": string | null,"max_per_plate": number | null,"name": string,"operation_profile_id": string,"organization_id": string,"packaging_cost": number,"post_processing_min": number,"prep_time_minutes": number | null,"prep_time_raw": string,"slice_time_minutes": number | null,"slice_time_raw": string,"units_in_slice": number,"updated_at": string
+                    "color_changes": number,"created_at": string,"id": string,"image_path": string | null,"name": string,"operation_profile_id": string,"organization_id": string,"packaging_cost": number,"post_processing_min": number,"prep_time_minutes": number | null,"prep_time_raw": string,"slice_time_minutes": number | null,"slice_time_raw": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "color_changes"?: number,"created_at"?: string,"id"?: string,"image_path"?: string | null,"max_per_plate"?: number | null,"name"?: string,"operation_profile_id": string,"organization_id": string,"packaging_cost"?: number,"post_processing_min"?: number,"prep_time_minutes"?: never,"prep_time_raw"?: string,"slice_time_minutes"?: never,"slice_time_raw"?: string,"units_in_slice"?: number,"updated_at"?: string
+                    "color_changes"?: number,"created_at"?: string,"id"?: string,"image_path"?: string | null,"name"?: string,"operation_profile_id": string,"organization_id": string,"packaging_cost"?: number,"post_processing_min"?: number,"prep_time_minutes"?: never,"prep_time_raw"?: string,"slice_time_minutes"?: never,"slice_time_raw"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "color_changes"?: number,"created_at"?: string,"id"?: string,"image_path"?: string | null,"max_per_plate"?: number | null,"name"?: string,"operation_profile_id"?: string,"organization_id"?: string,"packaging_cost"?: number,"post_processing_min"?: number,"prep_time_minutes"?: never,"prep_time_raw"?: string,"slice_time_minutes"?: never,"slice_time_raw"?: string,"units_in_slice"?: number,"updated_at"?: string
+                    "color_changes"?: number,"created_at"?: string,"id"?: string,"image_path"?: string | null,"name"?: string,"operation_profile_id"?: string,"organization_id"?: string,"packaging_cost"?: number,"post_processing_min"?: number,"prep_time_minutes"?: never,"prep_time_raw"?: string,"slice_time_minutes"?: never,"slice_time_raw"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -343,7 +343,7 @@ isOneToOne: false
                            },
 "calculate_quote_tiers":
 { Args: { "p_product_id": string,"p_quantities": (number)[] }; Returns: {
-              "days": number,"errors": (string)[],"hours": number,"per_plate": number,"plates": number,"price": number,"quantity": number,"retail": number,"total": number,"warnings": (string)[],"waste_pct": number
+              "days": number,"errors": (string)[],"hours": number,"price": number,"quantity": number,"retail": number,"total": number,"warnings": (string)[],"waste_pct": number
             }[]
                            },
 "create_invitation":
@@ -389,7 +389,7 @@ isOneToOne: false
           }
           CompositeTypes: {
             "quote_calc_result": {
-                        "quantity": number | null,"price": number | null,"total": number | null,"retail": number | null,"per_plate": number | null,"plates": number | null,"hours": number | null,"days": number | null,"waste_pct": number | null,"warnings": (string)[] | null,"errors": (string)[] | null,"unit_cost": number | null,"material": number | null,"waste": number | null,"energy": number | null,"machine": number | null,"labor": number | null,"packaging": number | null,"failure": number | null,"taxes": number | null,"guard": number | null,"profit": number | null
+                        "quantity": number | null,"price": number | null,"total": number | null,"retail": number | null,"hours": number | null,"days": number | null,"waste_pct": number | null,"warnings": (string)[] | null,"errors": (string)[] | null,"unit_cost": number | null,"material": number | null,"waste": number | null,"energy": number | null,"machine": number | null,"labor": number | null,"packaging": number | null,"failure": number | null,"taxes": number | null,"guard": number | null,"profit": number | null
                       }
           }
         }

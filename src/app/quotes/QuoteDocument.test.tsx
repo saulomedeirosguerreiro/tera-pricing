@@ -107,8 +107,6 @@ const products: Product[] = [
     operation_profile_id: 'profile1',
     name: 'Modelo 12 cm',
     image_path: null,
-    units_in_slice: 1,
-    max_per_plate: 2,
     slice_time_raw: '11h59m',
     slice_time_minutes: 719,
     prep_time_raw: '6m16s + 15m37s',
