@@ -43,7 +43,7 @@ export function NewQuoteChooser({
   onClose: () => void
 }) {
   return (
-    <Sheet open={open} onClose={onClose} title="Que tipo de orçamento?" placement="center">
+    <Sheet open={open} onClose={onClose} title="Que tipo de orçamento?" placement="center" fit>
       <p className="mb-4 text-sm text-muted">
         Vale para orçamentos e pedidos. Você escolhe o cliente na próxima tela.
       </p>
