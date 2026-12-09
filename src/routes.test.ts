@@ -25,6 +25,8 @@ describe('router', () => {
         '/onboarding',
         '/products',
         '/quotes',
+        '/sales',
+        '/finance',
         '/settings',
       ]),
     )

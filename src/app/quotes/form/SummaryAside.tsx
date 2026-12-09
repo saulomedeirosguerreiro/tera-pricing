@@ -16,6 +16,8 @@ type SummaryAsideProps = {
   total: number
   /** Bloco do vendedor e da comissão (CommissionPanel) — só no sistema, nunca no PDF/WhatsApp. */
   commission: ReactNode
+  /** Venda e recebimentos do pedido (SalePanel): extrato para proprietário/admin, selo para os demais. */
+  finance?: ReactNode
   productionTime: string
   costs: CostSummary | null
   notice: string | null
@@ -54,6 +56,7 @@ export function SummaryAside({
   discount,
   total,
   commission,
+  finance,
   productionTime,
   costs,
   notice,
@@ -93,6 +96,8 @@ export function SummaryAside({
           </div>
         )}
       </Card>
+
+      {finance}
 
       {costs ? (
         <section

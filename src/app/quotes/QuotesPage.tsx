@@ -5,7 +5,7 @@ import { Button } from '../../components/Button'
 import { EmptyState, ErrorState, LoadingBlock } from '../../components/EmptyState'
 import { Icon } from '../../components/icons'
 import { Avatar } from '../../components/ui/Avatar'
-import { QuickBadge, StatusBadge } from '../../components/ui/Badge'
+import { Badge, QuickBadge, StatusBadge } from '../../components/ui/Badge'
 import { Card } from '../../components/ui/Card'
 import { PageBody, PageHeader } from '../../components/ui/PageHeader'
 import { Segmented } from '../../components/ui/Segmented'
@@ -15,6 +15,13 @@ import {
   quoteNumber,
   type Quote,
 } from '../../lib/api/quotes'
+import { financeKeys } from '../../lib/api/finance'
+import { listQuotePaymentStatus } from '../../lib/api/sales'
+import {
+  PAYMENT_SITUATION_LABEL,
+  PAYMENT_SITUATION_TONE,
+  type PaymentSituation,
+} from '../../lib/finance/entries'
 import { money } from '../../lib/format'
 import { useOrg } from '../../lib/org/OrgProvider'
 import {
@@ -61,6 +68,13 @@ export default function QuotesPage() {
     queryKey: ['quote-item-totals', org?.id, quoteIds],
     queryFn: () => listQuoteItemTotalsByQuote(quoteIds),
     enabled: !!org && quoteIds.length > 0,
+  })
+
+  // Situação do pagamento dos pedidos aceitos (qualquer papel lê; sem valores).
+  const { data: paymentByQuote } = useQuery({
+    queryKey: financeKeys.paymentStatus(org?.id),
+    queryFn: listQuotePaymentStatus,
+    enabled: !!org,
   })
 
   const counts = useMemo(() => {
@@ -189,10 +203,19 @@ export default function QuotesPage() {
             </p>
           ) : (
             <>
-              <QuotesTable quotes={filtered} totalFor={totalFor} />
+              <QuotesTable
+                quotes={filtered}
+                totalFor={totalFor}
+                paymentOf={(q) => paymentByQuote?.get(q.id)}
+              />
               <ul className="divide-y divide-divider lg:hidden">
                 {filtered.map((quote) => (
-                  <QuoteCard key={quote.id} quote={quote} total={totalFor(quote)} />
+                  <QuoteCard
+                    key={quote.id}
+                    quote={quote}
+                    total={totalFor(quote)}
+                    payment={paymentByQuote?.get(quote.id)}
+                  />
                 ))}
               </ul>
             </>
@@ -230,17 +253,26 @@ function StatusChip({
   )
 }
 
+function PaymentBadge({ situation }: { situation: PaymentSituation | undefined }) {
+  if (!situation) return null
+  return (
+    <Badge tone={PAYMENT_SITUATION_TONE[situation]}>{PAYMENT_SITUATION_LABEL[situation]}</Badge>
+  )
+}
+
 function QuotesTable({
   quotes,
   totalFor,
+  paymentOf,
 }: {
   quotes: Quote[]
   totalFor: (quote: Quote) => number
+  paymentOf: (quote: Quote) => PaymentSituation | undefined
 }) {
   const navigate = useNavigate()
   return (
     <div className="hidden overflow-x-auto lg:block">
-      <table className="w-full min-w-[820px] border-collapse text-sm">
+      <table className="w-full min-w-[920px] border-collapse text-sm">
         <thead>
           <tr className="bg-subtle text-left text-xs text-muted">
             <th scope="col" className="px-4 py-[11px] font-semibold">
@@ -254,6 +286,9 @@ function QuotesTable({
             </th>
             <th scope="col" className="px-3 py-[11px] font-semibold">
               Situação
+            </th>
+            <th scope="col" className="px-3 py-[11px] font-semibold">
+              Pagamento
             </th>
             <th scope="col" className="px-3 py-[11px] font-semibold">
               Criado em
@@ -290,6 +325,9 @@ function QuotesTable({
               <td className="px-3 py-3">
                 <StatusBadge status={quote.status} />
               </td>
+              <td className="px-3 py-3">
+                <PaymentBadge situation={paymentOf(quote)} />
+              </td>
               <td className="px-3 py-3 text-muted">{formatDate(quote.created_at)}</td>
               <td className="px-4 py-3 text-right font-semibold text-ink">
                 {money(totalFor(quote))}
@@ -302,7 +340,15 @@ function QuotesTable({
   )
 }
 
-function QuoteCard({ quote, total }: { quote: Quote; total: number }) {
+function QuoteCard({
+  quote,
+  total,
+  payment,
+}: {
+  quote: Quote
+  total: number
+  payment: PaymentSituation | undefined
+}) {
   return (
     <li>
       <Link
@@ -323,7 +369,10 @@ function QuoteCard({ quote, total }: { quote: Quote; total: number }) {
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1">
           <span className="font-display text-[15px] font-bold text-ink">{money(total)}</span>
-          <StatusBadge status={quote.status} />
+          <span className="flex items-center gap-1">
+            <PaymentBadge situation={payment} />
+            <StatusBadge status={quote.status} />
+          </span>
         </span>
       </Link>
     </li>

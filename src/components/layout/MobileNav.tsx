@@ -5,7 +5,7 @@ import { useOrg } from '../../lib/org/OrgProvider'
 import { supabase } from '../../lib/supabase/client'
 import { Icon, TeraLogo, type IconName } from '../icons'
 import { initials } from '../../lib/text'
-import { displayNameFromEmail, NAV_ITEMS, ROLE_LABEL } from './nav'
+import { displayNameFromEmail, navItemsFor, ROLE_LABEL } from './nav'
 
 const TABS: { to: string; label: string; icon: IconName }[] = [
   { to: '/', label: 'Início', icon: 'dashboard' },
@@ -177,7 +177,7 @@ export function MobileMenu({
           Operação
         </p>
         <nav aria-label="Navegação principal" className="flex flex-col">
-          {NAV_ITEMS.map((item) => (
+          {navItemsFor(role).map((item) => (
             <NavLink
               key={item.to}
               to={item.to}

@@ -29,6 +29,7 @@ import { daysLabel, money } from '../../../lib/format'
 import { useOrg } from '../../../lib/org/OrgProvider'
 import { docTypeLabel, type QuoteStatus } from '../../../lib/quotes/status'
 import { markCommissionsPaid, undoCommissionPayment } from '../../../lib/api/commissions'
+import { invalidateFinance } from '../../../lib/api/finance'
 import { commissionAmount } from '../../../lib/quotes/commission'
 import { commissionStatusOf, paidCommissionAlert } from '../../../lib/quotes/commissionReport'
 import { discountLabel, documentDiscountAmount, toDiscount } from '../../../lib/quotes/discount'
@@ -43,6 +44,8 @@ import type { QuoteDocumentData } from '../QuoteDocument'
 import { downloadQuotePdf, quotePdfFilename, savePdf } from '../quotePdf'
 import { QuotePreviewSheet } from '../preview/QuotePreviewSheet'
 import { CommissionPanel } from './CommissionPanel'
+import { useActiveAccounts } from '../../finance/financeHelpers'
+import { SalePanel } from './SalePanel'
 import { ConditionsCard } from './ConditionsCard'
 import { ItemsCard } from './ItemsCard'
 import { ModelingCard } from './ModelingCard'
@@ -100,6 +103,7 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
   const queryClient = useQueryClient()
   const { activeMembership } = useOrg()
   const showCosts = canSeeCosts(activeMembership?.role)
+  const commissionAccounts = useActiveAccounts(org.id, showCosts)
   const number = quoteNumber(quote)
   usePageCrumb(number)
 
@@ -194,16 +198,18 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
 
   async function refreshQuote() {
     await queryClient.invalidateQueries({ queryKey: ['quote', quote.id] })
-    await queryClient.invalidateQueries({ queryKey: ['quotes', org.id] })
+    // Aceitar, cancelar ou mudar o total do pedido mexe na venda e na comissão a pagar.
+    await invalidateFinance(queryClient, org.id)
   }
 
   async function invalidateItems() {
     await queryClient.invalidateQueries({ queryKey: ['quote-items', quote.id] })
     await queryClient.invalidateQueries({ queryKey: ['quote-item-costs', quote.id] })
     await queryClient.invalidateQueries({ queryKey: ['quote-item-totals', org.id] })
+    await invalidateFinance(queryClient, org.id)
   }
 
-  async function payCommission(paidOn: string) {
+  async function payCommission(paidOn: string, accountId: string) {
     if (unsaved) {
       setError('Salve as alterações antes de registrar o pagamento da comissão.')
       return
@@ -211,7 +217,7 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
     setPaymentBusy(true)
     setError(null)
     try {
-      await markCommissionsPaid([quote.id], paidOn)
+      await markCommissionsPaid([quote.id], paidOn, accountId)
       await refreshQuote()
     } catch (err) {
       setError(friendlyError(err, 'Não foi possível registrar o pagamento.'))
@@ -357,7 +363,7 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
     if (!window.confirm(`Excluir o orçamento ${number}?`)) return
     try {
       await deleteQuote(quote.id)
-      await queryClient.invalidateQueries({ queryKey: ['quotes', org.id] })
+      await invalidateFinance(queryClient, org.id)
       void navigate('/quotes')
     } catch (err) {
       setError(friendlyError(err, 'Não foi possível excluir.'))
@@ -566,9 +572,15 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
                   isOrder={quote.doc_type === 'order'}
                   canPay={showCosts}
                   busy={paymentBusy}
-                  onPay={(paidOn) => void payCommission(paidOn)}
+                  accounts={commissionAccounts}
+                  onPay={(paidOn, accountId) => void payCommission(paidOn, accountId)}
                   onUndo={() => void undoPayment()}
                 />
+              ) : null
+            }
+            finance={
+              quote.doc_type === 'order' ? (
+                <SalePanel orgId={org.id} quoteId={quote.id} manager={showCosts} />
               ) : null
             }
             productionTime={productionTime}

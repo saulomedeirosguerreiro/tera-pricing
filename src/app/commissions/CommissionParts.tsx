@@ -4,6 +4,7 @@ import { Button } from '../../components/Button'
 import { Icon } from '../../components/icons'
 import { Badge } from '../../components/ui/Badge'
 import { Card, CardHeader } from '../../components/ui/Card'
+import type { FinancialAccount } from '../../lib/api/finance'
 import { quoteNumber, type Quote } from '../../lib/api/quotes'
 import { money } from '../../lib/format'
 import { commissionRateLabel } from '../../lib/quotes/commission'
@@ -404,8 +405,12 @@ type PayBarProps = {
   count: number
   amount: number
   paidOn: string
+  /** Contas ativas e a escolhida: de onde o pagamento sai. */
+  accounts: FinancialAccount[]
+  accountId: string
   busy: boolean
   onPaidOnChange: (value: string) => void
+  onAccountChange: (value: string) => void
   onPay: () => void
   onClear: () => void
 }
@@ -415,8 +420,11 @@ export function PayBar({
   count,
   amount,
   paidOn,
+  accounts,
+  accountId,
   busy,
   onPaidOnChange,
+  onAccountChange,
   onPay,
   onClear,
 }: PayBarProps) {
@@ -449,6 +457,22 @@ export function PayBar({
             className="h-11 rounded-lg border border-line-soft px-2 text-base text-ink lg:h-[38px] lg:text-sm"
           />
         </label>
+        {accounts.length > 0 ? (
+          <label className="flex flex-col gap-1 text-xs text-label">
+            Sai da conta
+            <select
+              value={accountId}
+              onChange={(e) => onAccountChange(e.target.value)}
+              className="h-11 rounded-lg border border-line-soft bg-white px-2 text-base text-ink lg:h-[38px] lg:text-sm"
+            >
+              {accounts.map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <Button className="!h-11 lg:!h-[38px]" disabled={busy || !paidOn} onClick={onPay}>
           <Icon name="check" size={16} />
           {busy ? 'Salvando…' : `Marcar ${count} como ${count === 1 ? 'paga' : 'pagas'}`}

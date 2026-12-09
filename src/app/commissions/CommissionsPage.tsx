@@ -6,6 +6,7 @@ import { SelectField } from '../../components/TextField'
 import { PageBody, PageHeader } from '../../components/ui/PageHeader'
 import { Segmented } from '../../components/ui/Segmented'
 import { markCommissionsPaid } from '../../lib/api/commissions'
+import { financeKeys, invalidateFinance, listAccounts } from '../../lib/api/finance'
 import { listQuoteItemTotalsByQuote, listQuotes, type Quote } from '../../lib/api/quotes'
 import { listSellers } from '../../lib/api/sellers'
 import { friendlyError } from '../../lib/errors'
@@ -53,6 +54,7 @@ export default function CommissionsPage() {
   const [status, setStatus] = useState<StatusFilter>('all')
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [paidOn, setPaidOn] = useState(todayIso)
+  const [accountId, setAccountId] = useState('')
   const [paying, setPaying] = useState(false)
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
 
@@ -66,6 +68,15 @@ export default function CommissionsPage() {
     queryFn: () => listSellers(org!.id),
     enabled: !!org,
   })
+
+  // De onde o pagamento sai: só quem pode pagar enxerga as contas.
+  const accountsQuery = useQuery({
+    queryKey: financeKeys.accounts(org?.id),
+    queryFn: () => listAccounts(org!.id),
+    enabled: !!org && canPay,
+  })
+  const payAccounts = (accountsQuery.data ?? []).filter((a) => a.archived_at == null)
+  const payFrom = accountId || (payAccounts.find((a) => a.is_default)?.id ?? '')
 
   const withCommission = useMemo(
     () => (quotesQuery.data ?? []).filter((q) => commissionStatusOf(q) != null),
@@ -149,13 +160,13 @@ export default function CommissionsPage() {
     setPaying(true)
     setMessage(null)
     try {
-      const count = await markCommissionsPaid(chosen, paidOn)
+      const count = await markCommissionsPaid(chosen, paidOn, payFrom)
       setSelected(new Set())
       setMessage({
         kind: 'ok',
         text: `${count} ${count === 1 ? 'comissão marcada como paga' : 'comissões marcadas como pagas'}.`,
       })
-      await queryClient.invalidateQueries({ queryKey: ['quotes', orgId] })
+      await invalidateFinance(queryClient, orgId)
     } catch (err) {
       setMessage({
         kind: 'error',
@@ -216,8 +227,11 @@ export default function CommissionsPage() {
             count={chosen.length}
             amount={chosenAmount}
             paidOn={paidOn}
+            accounts={payAccounts}
+            accountId={payFrom}
             busy={paying}
             onPaidOnChange={setPaidOn}
+            onAccountChange={setAccountId}
             onPay={() => void pay()}
             onClear={() => setSelected(new Set())}
           />

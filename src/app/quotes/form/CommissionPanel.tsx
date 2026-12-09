@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Button } from '../../../components/Button'
 import { Icon } from '../../../components/icons'
 import { Badge } from '../../../components/ui/Badge'
+import type { FinancialAccount } from '../../../lib/api/finance'
 import { money } from '../../../lib/format'
 import { commissionRateLabel } from '../../../lib/quotes/commission'
 import {
@@ -25,7 +26,9 @@ type CommissionPanelProps = {
   isOrder: boolean
   canPay: boolean
   busy: boolean
-  onPay: (paidOn: string) => void
+  /** Contas ativas: de onde o pagamento sai (vazio = conta padrão da empresa). */
+  accounts?: FinancialAccount[]
+  onPay: (paidOn: string, accountId: string) => void
   onUndo: () => void
 }
 
@@ -43,11 +46,14 @@ export function CommissionPanel({
   isOrder,
   canPay,
   busy,
+  accounts = [],
   onPay,
   onUndo,
 }: CommissionPanelProps) {
   const [paying, setPaying] = useState(false)
   const [paidOn, setPaidOn] = useState(todayIso)
+  const [accountId, setAccountId] = useState('')
+  const payFrom = accountId || (accounts.find((a) => a.is_default)?.id ?? '')
   const amount = status === 'paid' || status === 'cancelled' ? (storedAmount ?? 0) : liveAmount
 
   return (
@@ -111,6 +117,22 @@ export function CommissionPanel({
                 className="h-9 rounded-lg border border-line-soft px-2 text-sm text-ink max-sm:h-11 max-sm:text-base"
               />
             </label>
+            {accounts.length > 0 ? (
+              <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-label">
+                Sai da conta
+                <select
+                  value={payFrom}
+                  onChange={(e) => setAccountId(e.target.value)}
+                  className="h-9 rounded-lg border border-line-soft bg-white px-2 text-sm text-ink max-sm:h-11 max-sm:text-base"
+                >
+                  {accounts.map((account) => (
+                    <option key={account.id} value={account.id}>
+                      {account.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
             <Button
               size="sm"
               variant="secondary"
@@ -123,7 +145,7 @@ export function CommissionPanel({
               size="sm"
               className="max-sm:!h-11"
               disabled={busy || !paidOn}
-              onClick={() => onPay(paidOn)}
+              onClick={() => onPay(paidOn, payFrom)}
             >
               {busy ? 'Salvando…' : 'Confirmar'}
             </Button>

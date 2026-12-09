@@ -29,6 +29,15 @@ vi.mock('../../lib/api/quotes', async (orig) => ({
 }))
 vi.mock('../../lib/api/sellers', () => ({ listSellers: api.listSellers }))
 vi.mock('../../lib/api/commissions', () => ({ markCommissionsPaid: api.markCommissionsPaid }))
+vi.mock('../../lib/api/finance', () => ({
+  financeKeys: { accounts: (id: string) => ['finance-accounts', id] },
+  invalidateFinance: vi.fn().mockResolvedValue(undefined),
+  listAccounts: vi
+    .fn()
+    .mockResolvedValue([
+      { id: 'acc1', name: 'Caixa Principal', is_default: true, archived_at: null },
+    ]),
+}))
 
 let seq = 0
 const order = (over: Partial<Quote>) =>
@@ -120,7 +129,7 @@ describe('CommissionsPage', () => {
     expect(bar).toHaveTextContent('2 comissões selecionadas · R$ 140,00')
     await userEvent.click(within(bar).getByRole('button', { name: 'Marcar 2 como pagas' }))
     await waitFor(() =>
-      expect(api.markCommissionsPaid).toHaveBeenCalledWith(['q1', 'q2'], '2026-12-07'),
+      expect(api.markCommissionsPaid).toHaveBeenCalledWith(['q1', 'q2'], '2026-12-07', 'acc1'),
     )
     expect(await screen.findByText('2 comissões marcadas como pagas.')).toBeInTheDocument()
   })

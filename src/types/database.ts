@@ -43,6 +43,176 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"financial_accounts": {
+                  Row: {
+                    "archived_at": string | null,"color": string,"created_at": string,"description": string | null,"id": string,"is_default": boolean,"kind": string,"name": string,"opening_balance": number,"organization_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"color"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"is_default"?: boolean,"kind"?: string,"name": string,"opening_balance"?: number,"organization_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"color"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"is_default"?: boolean,"kind"?: string,"name"?: string,"opening_balance"?: number,"organization_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "financial_accounts_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"financial_categories": {
+                  Row: {
+                    "color": string,"created_at": string,"direction": string,"id": string,"name": string,"organization_id": string,"system_key": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "color"?: string,"created_at"?: string,"direction": string,"id"?: string,"name": string,"organization_id": string,"system_key"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "color"?: string,"created_at"?: string,"direction"?: string,"id"?: string,"name"?: string,"organization_id"?: string,"system_key"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "financial_categories_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"financial_entries": {
+                  Row: {
+                    "account_id": string | null,"amount": number,"category_id": string | null,"commission_quote_id": string | null,"counterparty_name": string | null,"created_at": string,"created_by": string | null,"customer_id": string | null,"description": string | null,"direction": string,"due_date": string,"id": string,"installment_count": number | null,"installment_group": string | null,"installment_number": number | null,"organization_id": string,"origin": string,"paid_amount": number,"payment_method": string | null,"sale_id": string | null,"seller_id": string | null,"settled_on": string | null,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id"?: string | null,"amount": number,"category_id"?: string | null,"commission_quote_id"?: string | null,"counterparty_name"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"description"?: string | null,"direction": string,"due_date": string,"id"?: string,"installment_count"?: number | null,"installment_group"?: string | null,"installment_number"?: number | null,"organization_id": string,"origin"?: string,"paid_amount"?: number,"payment_method"?: string | null,"sale_id"?: string | null,"seller_id"?: string | null,"settled_on"?: string | null,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "account_id"?: string | null,"amount"?: number,"category_id"?: string | null,"commission_quote_id"?: string | null,"counterparty_name"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"description"?: string | null,"direction"?: string,"due_date"?: string,"id"?: string,"installment_count"?: number | null,"installment_group"?: string | null,"installment_number"?: number | null,"organization_id"?: string,"origin"?: string,"paid_amount"?: number,"payment_method"?: string | null,"sale_id"?: string | null,"seller_id"?: string | null,"settled_on"?: string | null,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "financial_entries_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "financial_account_balances"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "financial_entries_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "financial_accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "financial_entries_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "financial_categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "financial_entries_commission_quote_id_fkey"
+      columns: ["commission_quote_id"]
+isOneToOne: true
+      referencedRelation: "quotes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "financial_entries_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "customers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "financial_entries_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "financial_entries_sale_id_fkey"
+      columns: ["sale_id"]
+isOneToOne: false
+      referencedRelation: "sale_summaries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "financial_entries_sale_id_fkey"
+      columns: ["sale_id"]
+isOneToOne: false
+      referencedRelation: "sales"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "financial_entries_seller_id_fkey"
+      columns: ["seller_id"]
+isOneToOne: false
+      referencedRelation: "sellers"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"financial_transactions": {
+                  Row: {
+                    "account_id": string,"amount": number,"category_id": string | null,"counterparty_name": string | null,"created_at": string,"created_by": string | null,"customer_id": string | null,"description": string | null,"direction": string,"document_number": string | null,"entry_id": string | null,"id": string,"notes": string | null,"occurred_on": string,"organization_id": string,"payment_method": string | null,"sale_id": string | null,"transfer_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id": string,"amount": number,"category_id"?: string | null,"counterparty_name"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"description"?: string | null,"direction": string,"document_number"?: string | null,"entry_id"?: string | null,"id"?: string,"notes"?: string | null,"occurred_on"?: string,"organization_id": string,"payment_method"?: string | null,"sale_id"?: string | null,"transfer_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "account_id"?: string,"amount"?: number,"category_id"?: string | null,"counterparty_name"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"description"?: string | null,"direction"?: string,"document_number"?: string | null,"entry_id"?: string | null,"id"?: string,"notes"?: string | null,"occurred_on"?: string,"organization_id"?: string,"payment_method"?: string | null,"sale_id"?: string | null,"transfer_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "financial_transactions_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "financial_account_balances"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "financial_transactions_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "financial_accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "financial_transactions_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "financial_categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "financial_transactions_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "customers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "financial_transactions_entry_id_fkey"
+      columns: ["entry_id"]
+isOneToOne: false
+      referencedRelation: "financial_entries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "financial_transactions_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "financial_transactions_sale_id_fkey"
+      columns: ["sale_id"]
+isOneToOne: false
+      referencedRelation: "sale_summaries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "financial_transactions_sale_id_fkey"
+      columns: ["sale_id"]
+isOneToOne: false
+      referencedRelation: "sales"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"invitations": {
                   Row: {
                     "accepted_at": string | null,"created_at": string,"created_by": string | null,"email": string,"expires_at": string,"id": string,"organization_id": string,"role": string,"token_hash": string
@@ -247,6 +417,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"sales": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"customer_id": string | null,"customer_name_snapshot": string,"description": string | null,"id": string,"order_number_snapshot": string | null,"organization_id": string,"quote_id": string | null,"seller_id": string | null,"sold_on": string,"status": string,"total_amount": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"customer_name_snapshot": string,"description"?: string | null,"id"?: string,"order_number_snapshot"?: string | null,"organization_id": string,"quote_id"?: string | null,"seller_id"?: string | null,"sold_on"?: string,"status"?: string,"total_amount": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"customer_name_snapshot"?: string,"description"?: string | null,"id"?: string,"order_number_snapshot"?: string | null,"organization_id"?: string,"quote_id"?: string | null,"seller_id"?: string | null,"sold_on"?: string,"status"?: string,"total_amount"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sales_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "customers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sales_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sales_quote_id_fkey"
+      columns: ["quote_id"]
+isOneToOne: true
+      referencedRelation: "quotes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sales_seller_id_fkey"
+      columns: ["seller_id"]
+isOneToOne: false
+      referencedRelation: "sellers"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"sellers": {
                   Row: {
                     "created_at": string,"default_commission_rate": number,"document": string | null,"email": string | null,"id": string,"image_path": string | null,"name": string,"organization_id": string,"phone": string | null,"pix_key": string | null,"updated_at": string,"user_id": string | null
@@ -270,7 +478,27 @@ isOneToOne: false
                 }
           }
           Views: {
-            "operation_profile_options": {
+            "financial_account_balances": {
+                  Row: {
+                    "archived_at": string | null,"balance": number | null,"color": string,"created_at": string,"description": string | null,"id": string,"is_default": boolean,"kind": string,"name": string,"opening_balance": number,"organization_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "archived_at"?: string | null,"balance"?: never,"color"?: string | null,"created_at"?: string | null,"description"?: string | null,"id"?: string | null,"is_default"?: boolean | null,"kind"?: string | null,"name"?: string | null,"opening_balance"?: number | null,"organization_id"?: string | null,"updated_at"?: string | null
+                         }
+                        Update: {
+                           "archived_at"?: string | null,"balance"?: never,"color"?: string | null,"created_at"?: string | null,"description"?: string | null,"id"?: string | null,"is_default"?: boolean | null,"kind"?: string | null,"name"?: string | null,"opening_balance"?: number | null,"organization_id"?: string | null,"updated_at"?: string | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "financial_accounts_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"operation_profile_options": {
                   Row: {
                     "id": string,"name": string,"organization_id": string
                   }
@@ -310,6 +538,58 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"quote_payment_status": {
+                  Row: {
+                    "payment_status": string | null,"quote_id": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "sales_quote_id_fkey"
+      columns: ["quote_id"]
+isOneToOne: true
+      referencedRelation: "quotes"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sale_summaries": {
+                  Row: {
+                    "costs_paid_amount": number | null,"created_at": string,"created_by": string | null,"customer_id": string | null,"customer_name_snapshot": string,"description": string | null,"id": string,"order_number_snapshot": string | null,"organization_id": string,"payable_open_amount": number | null,"quote_id": string | null,"receivable_open_amount": number | null,"received_amount": number | null,"seller_id": string | null,"sold_on": string,"status": string,"total_amount": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "costs_paid_amount"?: never,"created_at"?: string | null,"created_by"?: string | null,"customer_id"?: string | null,"customer_name_snapshot"?: string | null,"description"?: string | null,"id"?: string | null,"order_number_snapshot"?: string | null,"organization_id"?: string | null,"payable_open_amount"?: never,"quote_id"?: string | null,"receivable_open_amount"?: never,"received_amount"?: never,"seller_id"?: string | null,"sold_on"?: string | null,"status"?: string | null,"total_amount"?: number | null,"updated_at"?: string | null
+                         }
+                        Update: {
+                           "costs_paid_amount"?: never,"created_at"?: string | null,"created_by"?: string | null,"customer_id"?: string | null,"customer_name_snapshot"?: string | null,"description"?: string | null,"id"?: string | null,"order_number_snapshot"?: string | null,"organization_id"?: string | null,"payable_open_amount"?: never,"quote_id"?: string | null,"receivable_open_amount"?: never,"received_amount"?: never,"seller_id"?: string | null,"sold_on"?: string | null,"status"?: string | null,"total_amount"?: number | null,"updated_at"?: string | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "sales_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "customers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sales_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sales_quote_id_fkey"
+      columns: ["quote_id"]
+isOneToOne: true
+      referencedRelation: "quotes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sales_seller_id_fkey"
+      columns: ["seller_id"]
+isOneToOne: false
+      referencedRelation: "sellers"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Functions: {
@@ -324,11 +604,20 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"_finance_recalc_entry":
+{ Args: { "p_entry_id": string }; Returns: undefined
+                           },
+"_finance_sync_quote":
+{ Args: { "p_released": boolean,"q": Omit<Database["public"]['Tables']["quotes"]['Row'], Database["public"]['Tables']["quotes"]['ComputedFields']> }; Returns: undefined
+                           },
 "_is_org_manager":
 { Args: { "p_org_id": string }; Returns: boolean
                            },
 "_quote_total":
 { Args: { "p_discount_kind": string,"p_discount_value": number,"p_modeling_fixed": number,"p_modeling_hours": number,"p_modeling_mode": string,"p_modeling_on": boolean,"p_modeling_rate": number,"p_org_id": string,"p_quote_id": string }; Returns: number
+                           },
+"_seed_finance_defaults":
+{ Args: { "p_org_id": string }; Returns: undefined
                            },
 "accept_invitation":
 { Args: { "p_token": string }; Returns: {
@@ -346,11 +635,17 @@ isOneToOne: false
               "days": number,"errors": (string)[],"hours": number,"price": number,"quantity": number,"retail": number,"total": number,"warnings": (string)[],"waste_pct": number
             }[]
                            },
+"create_installments":
+{ Args: { "p_header": Json,"p_rows": Json }; Returns: string
+                           },
 "create_invitation":
 { Args: { "p_email": string,"p_org_id": string,"p_role": string,"p_ttl_hours"?: number }; Returns: string
                            },
 "create_organization_with_owner":
 { Args: { "p_name": string,"p_slug": string }; Returns: string
+                           },
+"create_transfer":
+{ Args: { "p_amount": number,"p_date": string,"p_from_account_id": string,"p_note"?: string,"p_to_account_id": string }; Returns: string
                            },
 "is_org_member":
 { Args: { "p_org_id": string,"p_roles"?: (string)[] }; Returns: boolean
@@ -361,7 +656,7 @@ isOneToOne: false
             }[]
                            },
 "mark_commissions_paid":
-{ Args: { "p_paid_on": string,"p_quote_ids": (string)[] }; Returns: number
+{ Args: { "p_account_id"?: string,"p_paid_on": string,"p_quote_ids": (string)[] }; Returns: number
                            },
 "next_quote_number":
 { Args: { "p_org_id": string,"p_year": number }; Returns: number

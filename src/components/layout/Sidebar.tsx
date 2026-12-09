@@ -9,7 +9,7 @@ import { useOrg } from '../../lib/org/OrgProvider'
 import { supabase } from '../../lib/supabase/client'
 import { Icon, TeraLogo } from '../icons'
 import { initials } from '../../lib/text'
-import { canSeeCosts, displayNameFromEmail, NAV_ITEMS, ROLE_LABEL } from './nav'
+import { canSeeCosts, displayNameFromEmail, navItemsFor, ROLE_LABEL } from './nav'
 
 const COLLAPSED_KEY = 'tera:sidebarCollapsed'
 
@@ -149,7 +149,7 @@ export function Sidebar() {
           )}
 
           <nav aria-label="Navegação principal" className="flex flex-col gap-1">
-            {NAV_ITEMS.map((item) => (
+            {navItemsFor(role).map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
