@@ -25,6 +25,7 @@ import { formatDay, todayIso } from '../../../lib/quotes/commissionReport'
 import { Message, MoneyField } from '../financeShared'
 import type { FormMessage } from '../financeHelpers'
 import { DayMoves, DayTotals, Figure } from './DayMoves'
+import { ActionRow } from '../../../components/ui/ActionRow'
 
 type Props = {
   orgId: string
@@ -155,14 +156,14 @@ export function CloseDaySheet({
       placement="center"
       wide
       footer={
-        <div className="flex justify-end gap-2">
+        <ActionRow>
           <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
           <Button disabled={busy || blocked} onClick={() => void finish()}>
             {busy ? 'Fechando…' : `Fechar ${formatDay(day)}`}
           </Button>
-        </div>
+        </ActionRow>
       }
     >
       <div className="flex flex-col gap-5">

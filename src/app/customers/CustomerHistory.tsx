@@ -24,7 +24,7 @@ export function CustomerHistory({
         <li key={quote.id} className="border-t border-divider first:border-t-0">
           <Link
             to={`/quotes/${quote.id}`}
-            className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-mint-dark"
+            className="flex flex-wrap items-center -mx-2 gap-x-3 gap-y-1 rounded-lg px-2 py-3 text-sm text-ink hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-mint-dark"
           >
             <span className="w-20 shrink-0 font-mono text-xs text-muted">{quoteNumber(quote)}</span>
             <span className="min-w-0 flex-1">{docTypeLabel(quote.doc_type)}</span>

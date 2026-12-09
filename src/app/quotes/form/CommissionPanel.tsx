@@ -107,8 +107,8 @@ export function CommissionPanel({
 
       {canPay && status === 'pending' ? (
         paying ? (
-          <div className="mt-1 flex flex-wrap items-end gap-2">
-            <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-label">
+          <div className="mt-1 flex flex-wrap items-end gap-3">
+            <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-xs text-label">
               Data do pagamento
               <input
                 type="date"
@@ -118,7 +118,7 @@ export function CommissionPanel({
               />
             </label>
             {accounts.length > 0 ? (
-              <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-label">
+              <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-xs text-label">
                 Sai da conta
                 <select
                   value={payFrom}

@@ -68,14 +68,14 @@ export function QuotePreviewSheet({
   }
 
   const footer = (
-    <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-end">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
       {unsaved ? (
         <p className="flex items-center gap-1.5 text-[13px] text-muted sm:mr-auto">
           <Icon name="alert" size={15} className="shrink-0" />
           Inclui alterações ainda não salvas.
         </p>
       ) : null}
-      <div className="flex gap-2.5">
+      <div className="flex gap-3">
         <Button variant="secondary" size="lg" className="flex-1 sm:flex-none" onClick={onClose}>
           Fechar
         </Button>

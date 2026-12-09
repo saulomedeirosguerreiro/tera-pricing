@@ -14,6 +14,7 @@ import {
 } from '../../lib/api/members'
 import { friendlyError } from '../../lib/errors'
 import { inviteSchema, type InviteInput } from '../../lib/validation/team'
+import { ActionRow } from '../../components/ui/ActionRow'
 
 const INVITE_FORM_ID = 'invite-form'
 
@@ -73,7 +74,7 @@ export function InviteSheet({
       fit
       title={shared ? 'Enviar convite' : 'Convidar pessoa'}
       footer={
-        <div className="flex justify-end gap-2">
+        <ActionRow>
           <Button variant="secondary" onClick={close} className="max-sm:h-11">
             Fechar
           </Button>
@@ -87,7 +88,7 @@ export function InviteSheet({
               {isSubmitting ? 'Gerando…' : 'Gerar convite'}
             </Button>
           )}
-        </div>
+        </ActionRow>
       }
     >
       {shared ? (

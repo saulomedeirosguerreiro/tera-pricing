@@ -261,33 +261,35 @@ export function EntriesTab({ orgId }: { orgId: string }) {
                       ) : null}
                     </td>
                     <td className={`${tdClass} text-right whitespace-nowrap`}>
-                      {open > 0 ? (
-                        <RowAction onClick={() => setSettling(entry)}>
-                          {receivable ? 'Receber' : 'Pagar'}
-                        </RowAction>
-                      ) : null}
-                      <AttachmentButton
-                        count={attachmentCount(entry.id)}
-                        onClick={() => setEditing(entry)}
-                      />
-                      <RowAction onClick={() => setEditing(entry)}>Detalhes</RowAction>
-                      {entry.origin !== 'commission' && entry.paid_amount === 0 ? (
-                        <>
-                          <RowAction
-                            onClick={() =>
-                              void run(
-                                () => setEntryCancelled(entry.id, entry.status === 'open'),
-                                'Não foi possível atualizar a conta.',
-                              )
-                            }
-                          >
-                            {entry.status === 'open' ? 'Cancelar' : 'Reabrir'}
+                      <div className="flex items-center justify-end gap-1">
+                        {open > 0 ? (
+                          <RowAction onClick={() => setSettling(entry)}>
+                            {receivable ? 'Receber' : 'Pagar'}
                           </RowAction>
-                          <RowAction danger onClick={() => remove(entry)}>
-                            Excluir
-                          </RowAction>
-                        </>
-                      ) : null}
+                        ) : null}
+                        <AttachmentButton
+                          count={attachmentCount(entry.id)}
+                          onClick={() => setEditing(entry)}
+                        />
+                        <RowAction onClick={() => setEditing(entry)}>Detalhes</RowAction>
+                        {entry.origin !== 'commission' && entry.paid_amount === 0 ? (
+                          <>
+                            <RowAction
+                              onClick={() =>
+                                void run(
+                                  () => setEntryCancelled(entry.id, entry.status === 'open'),
+                                  'Não foi possível atualizar a conta.',
+                                )
+                              }
+                            >
+                              {entry.status === 'open' ? 'Cancelar' : 'Reabrir'}
+                            </RowAction>
+                            <RowAction danger onClick={() => remove(entry)}>
+                              Excluir
+                            </RowAction>
+                          </>
+                        ) : null}
+                      </div>
                     </td>
                   </tr>
                 )
@@ -313,7 +315,7 @@ export function EntriesTab({ orgId }: { orgId: string }) {
         >
           <PeriodFilter label="Vencimento" state={period} onChange={setPeriod} />
         </section>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-3">
           <ExportMenu
             disabled={listed.length === 0}
             build={() =>

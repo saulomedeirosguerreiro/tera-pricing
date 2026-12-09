@@ -157,7 +157,7 @@ function DecimalCell({
 
 function NumberCell({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="flex flex-col gap-1 text-[13px] font-medium text-label">
+    <label className="flex flex-col gap-1.5 text-[13px] font-medium text-label">
       <span className="lg:sr-only">{label}</span>
       {children}
     </label>
@@ -178,7 +178,7 @@ export function FilamentsCard({
 }) {
   const { fields, append, remove } = useFieldArray({ control, name: 'filaments' })
   return (
-    <Card className="p-[22px]">
+    <Card className="p-4 sm:p-[22px]">
       <CardHeader
         title="Filamentos"
         subtitle="Copie a linha de gramas de cada filamento em “Resultado do fatiamento”, para 1 peça. Purga e torre são o desperdício de troca de cor dessa peça."

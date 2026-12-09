@@ -448,7 +448,7 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
           onChange={(value) => setValue('doc_type', value, { shouldDirty: true })}
           tone="light"
         />
-        <div className="hidden items-center gap-2 lg:flex">
+        <div className="hidden items-center gap-3 lg:flex">
           <Button variant="secondary" onClick={() => void openPreview()}>
             <Icon name="eye" size={16} />
             Pré-visualizar
@@ -597,7 +597,7 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
       </div>
 
       <div className="h-40 lg:hidden" aria-hidden="true" />
-      <div className="fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-20 border-t border-line-soft bg-white px-4 pt-3 pb-3 lg:hidden">
+      <div className="fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-20 border-t border-line-soft bg-white px-4 py-3 sm:px-8 lg:hidden">
         <div className="mb-2 flex items-baseline justify-between">
           <span className="flex items-center gap-2 text-[13px] text-muted">
             {quote.is_quick ? 'Total' : `Total · ${productionTime}`}
@@ -611,7 +611,7 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
             {money(total)}
           </span>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-3">
           <Button
             variant="secondary"
             size="lg"

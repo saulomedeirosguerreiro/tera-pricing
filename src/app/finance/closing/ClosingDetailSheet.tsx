@@ -21,6 +21,7 @@ import { closingExport } from '../../../lib/finance/export'
 import { ExportMenu } from '../export/ExportMenu'
 import { methodLabel, useCompanyName, type FormMessage } from '../financeHelpers'
 import { DayMoves, DayTotals, Figure } from './DayMoves'
+import { ActionRow } from '../../../components/ui/ActionRow'
 
 type Props = {
   orgId: string
@@ -86,7 +87,7 @@ export function ClosingDetailSheet({
       placement="center"
       wide
       footer={
-        <div className="flex justify-end gap-2">
+        <ActionRow>
           {reopening ? (
             <>
               <Button variant="secondary" onClick={() => setReopening(false)}>
@@ -118,7 +119,7 @@ export function ClosingDetailSheet({
               <Button onClick={onClose}>Fechar</Button>
             </>
           )}
-        </div>
+        </ActionRow>
       }
     >
       <div className="flex flex-col gap-5">

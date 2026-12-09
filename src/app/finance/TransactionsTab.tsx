@@ -61,6 +61,7 @@ import {
   Stat,
   StatStrip,
 } from './financeShared'
+import { ActionRow } from '../../components/ui/ActionRow'
 
 type DirectionFilter = 'all' | 'in' | 'out'
 const DIRECTION_OPTIONS: { value: DirectionFilter; label: string }[] = [
@@ -230,15 +231,17 @@ export function TransactionsTab({ orgId }: { orgId: string }) {
                       <Badge tone={ORIGIN_TONE[origin]}>{TRANSACTION_ORIGIN_LABEL[origin]}</Badge>
                     </td>
                     <td className={`${tdClass} text-right whitespace-nowrap`}>
-                      <AttachmentButton
-                        count={
-                          attachmentsOf(attachmentsQuery.data, { transaction_id: tx.id }).length
-                        }
-                        onClick={() => setAttaching(tx)}
-                      />
-                      <RowAction danger onClick={() => void remove(tx)}>
-                        {origin === 'received' || origin === 'paid' ? 'Desfazer' : 'Excluir'}
-                      </RowAction>
+                      <div className="flex items-center justify-end gap-1">
+                        <AttachmentButton
+                          count={
+                            attachmentsOf(attachmentsQuery.data, { transaction_id: tx.id }).length
+                          }
+                          onClick={() => setAttaching(tx)}
+                        />
+                        <RowAction danger onClick={() => void remove(tx)}>
+                          {origin === 'received' || origin === 'paid' ? 'Desfazer' : 'Excluir'}
+                        </RowAction>
+                      </div>
                     </td>
                   </tr>
                 )
@@ -259,7 +262,7 @@ export function TransactionsTab({ orgId }: { orgId: string }) {
         >
           <PeriodFilter label="Data" state={period} onChange={setPeriod} />
         </section>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-3">
           <ExportMenu
             disabled={listed.length === 0}
             build={() =>
@@ -464,14 +467,14 @@ export function TransactionSheet({
       title="Novo lançamento"
       placement="center"
       footer={
-        <div className="flex justify-end gap-2">
+        <ActionRow>
           <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
           <Button disabled={busy} onClick={() => void save()}>
             {busy ? 'Salvando…' : 'Criar lançamento'}
           </Button>
-        </div>
+        </ActionRow>
       }
     >
       <div className="flex flex-col gap-4">

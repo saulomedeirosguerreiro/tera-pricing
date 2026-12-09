@@ -80,7 +80,7 @@ export default function DashboardPage() {
 
   return (
     <PageBody>
-      <header className="-mx-4 -mt-5 rounded-b-3xl bg-ink px-4 pt-4 pb-16 text-white lg:hidden">
+      <header className="-mx-4 -mt-5 rounded-b-3xl bg-ink px-4 pt-4 pb-16 text-white sm:-mx-8 sm:-mt-7 sm:px-8 lg:hidden">
         <div className="flex items-center gap-3">
           <Avatar name={org.name} shape="rounded" size={44} />
           <div className="min-w-0 flex-1">

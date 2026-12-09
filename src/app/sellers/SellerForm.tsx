@@ -189,7 +189,7 @@ export function SellerForm({
         ) : null}
       </div>
 
-      <div className="grid gap-3.5 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <TextField
           label="Nome"
           autoComplete="off"
@@ -281,7 +281,7 @@ export function SellerForm({
         </p>
       ) : null}
 
-      <div className="mt-1 flex flex-wrap items-center justify-between gap-2.5 border-t border-divider pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-divider pt-4">
         {seller && onDelete ? (
           <Button variant="danger" onClick={onDelete} className="max-sm:h-11">
             Excluir vendedor
@@ -289,7 +289,7 @@ export function SellerForm({
         ) : (
           <span />
         )}
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-3">
           {saved ? (
             <span role="status" className="text-sm text-link">
               Salvo.

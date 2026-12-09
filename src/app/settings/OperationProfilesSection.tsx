@@ -154,7 +154,7 @@ export function OperationProfilesSection({
     <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-5">
       <section
         aria-label="Modelos"
-        className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:w-[260px] lg:shrink-0 lg:flex-col lg:overflow-visible lg:px-0"
+        className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-8 sm:px-8 lg:mx-0 lg:w-[260px] lg:shrink-0 lg:flex-col lg:overflow-visible lg:px-0"
       >
         {profiles.map((profile, index) => {
           const active = profile.id === selected.id
@@ -189,7 +189,7 @@ export function OperationProfilesSection({
             Crie um modelo para cada forma de produzir (outra impressora, outro filamento, outra
             margem). Cada produto escolhe o seu modelo na página dele.
           </p>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-3">
             <Button variant="secondary" size="sm" onClick={() => void handleDuplicate(selected)}>
               Duplicar
             </Button>
@@ -213,7 +213,7 @@ export function OperationProfilesSection({
   )
 }
 
-const GRID = 'grid gap-3.5 sm:grid-cols-[repeat(auto-fit,minmax(190px,1fr))]'
+const GRID = 'grid gap-4 sm:grid-cols-[repeat(auto-fit,minmax(190px,1fr))]'
 const NUM = 'text-base sm:text-sm'
 
 function ProfileForm({ profile, onSaved }: { profile: OperationProfile; onSaved: () => void }) {

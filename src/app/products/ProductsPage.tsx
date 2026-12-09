@@ -178,7 +178,7 @@ function ProductsList({
             <div
               role="group"
               aria-label="Filtros"
-              className="no-scrollbar -mr-4 flex gap-2 overflow-x-auto pr-4 lg:mr-0 lg:overflow-visible lg:pr-0"
+              className="no-scrollbar -mr-4 flex gap-2 overflow-x-auto pr-4 sm:-mr-8 sm:pr-8 lg:mr-0 lg:overflow-visible lg:pr-0"
             >
               {filters.map((key) => {
                 const active = key === filter
@@ -223,7 +223,7 @@ function ProductsList({
             <span aria-live="polite">
               Mostrando {current.from}–{current.to} de {current.total}
             </span>
-            <div className="flex gap-1.5">
+            <div className="flex gap-3">
               <Button
                 variant="secondary"
                 size="sm"

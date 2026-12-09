@@ -15,6 +15,7 @@ import {
   type DiscountKind,
 } from '../../../lib/quotes/discount'
 import { parseMoneyInput } from '../../../lib/format'
+import { ActionRow } from '../../../components/ui/ActionRow'
 
 const KIND_OPTIONS = [
   { value: 'percent', label: '% Percentual' },
@@ -78,7 +79,7 @@ export function ItemDiscountSheet({ item, onClose, onChanged }: ItemDiscountShee
       placement="center"
       fit
       footer={
-        <div className="flex w-full flex-wrap justify-end gap-2">
+        <ActionRow>
           {current ? (
             <Button variant="secondary" disabled={busy} onClick={() => void run(null)}>
               Remover desconto
@@ -87,7 +88,7 @@ export function ItemDiscountSheet({ item, onClose, onChanged }: ItemDiscountShee
           <Button disabled={busy || !!validation} onClick={apply}>
             {busy ? 'Aplicando…' : 'Aplicar desconto'}
           </Button>
-        </div>
+        </ActionRow>
       }
     >
       <form

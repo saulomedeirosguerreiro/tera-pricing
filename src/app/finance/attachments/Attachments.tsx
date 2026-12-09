@@ -16,6 +16,7 @@ import {
 import { financeKeys } from '../../../lib/api/finance'
 import { friendlyError } from '../../../lib/errors'
 import { attachmentsOf, fileSize, useAttachments } from './attachmentHelpers'
+import { ActionRow } from '../../../components/ui/ActionRow'
 
 const FORMATS = `PDF, JPG, PNG ou WebP · até ${ATTACHMENT_MAX_MB} MB cada`
 
@@ -292,9 +293,9 @@ export function AttachmentsSheet({
       placement="center"
       fit
       footer={
-        <div className="flex justify-end">
+        <ActionRow>
           <Button onClick={onClose}>Concluir</Button>
-        </div>
+        </ActionRow>
       }
     >
       <div className="flex flex-col gap-4">

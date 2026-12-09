@@ -12,7 +12,7 @@ import {
 } from '../../lib/validation/operationProfiles'
 import { TiersEditor } from './TiersEditor'
 
-const GRID = 'grid gap-3.5 sm:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]'
+const GRID = 'grid gap-4 sm:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]'
 
 /** owner/admin only, same gate as Branding — these fields print on every quote/PDF. */
 export function CompanySection({

@@ -26,6 +26,7 @@ import {
 } from '../../../lib/validation/finance'
 import { moneyText, type FormMessage } from '../financeHelpers'
 import { AccountSelect, Message, MoneyField, PaymentMethodSelect } from '../financeShared'
+import { ActionRow } from '../../../components/ui/ActionRow'
 
 const DIRECTION_OPTIONS = [
   { value: 'payable' as const, label: 'A pagar' },
@@ -150,14 +151,14 @@ export function RecurrenceSheet({
       placement="center"
       wide
       footer={
-        <div className="flex justify-end gap-2">
+        <ActionRow>
           <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
           <Button disabled={busy} onClick={() => void save()}>
             {busy ? 'Salvando…' : recurrence ? 'Salvar' : 'Criar recorrência'}
           </Button>
-        </div>
+        </ActionRow>
       }
     >
       <div className="flex flex-col gap-4">

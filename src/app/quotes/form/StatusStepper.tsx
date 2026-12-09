@@ -82,7 +82,7 @@ export function StatusStepper({ status, isOrder, busy, onChange }: StatusStepper
         })}
       </ol>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-divider pt-3">
+      <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-divider pt-3">
         {isOutcome ? (
           <div
             role="status"

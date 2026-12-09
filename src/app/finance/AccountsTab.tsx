@@ -30,6 +30,7 @@ import {
 } from '../../lib/validation/finance'
 import { AccountSelect, Message, MoneyField, RowAction, Stat, StatStrip } from './financeShared'
 import { tdClass, thClass, useFinanceLookups, type FormMessage } from './financeHelpers'
+import { ActionRow } from '../../components/ui/ActionRow'
 
 type Scope = 'active' | 'all' | 'archived'
 const SCOPE_OPTIONS: { value: Scope; label: string }[] = [
@@ -92,7 +93,7 @@ export function AccountsTab({ orgId }: { orgId: string }) {
           tone="light"
           size="lg"
         />
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-3">
           <Button
             variant="secondary"
             disabled={active.length < 2}
@@ -178,20 +179,22 @@ export function AccountsTab({ orgId }: { orgId: string }) {
                       </Badge>
                     </td>
                     <td className={`${tdClass} text-right whitespace-nowrap`}>
-                      <RowAction onClick={() => setEditing(account)}>Editar</RowAction>
-                      <RowAction
-                        onClick={() =>
-                          void run(
-                            () => setAccountArchived(account.id, account.archived_at == null),
-                            'Não foi possível atualizar a conta.',
-                          )
-                        }
-                      >
-                        {account.archived_at ? 'Reativar' : 'Arquivar'}
-                      </RowAction>
-                      <RowAction danger onClick={() => remove(account)}>
-                        Excluir
-                      </RowAction>
+                      <div className="flex items-center justify-end gap-1">
+                        <RowAction onClick={() => setEditing(account)}>Editar</RowAction>
+                        <RowAction
+                          onClick={() =>
+                            void run(
+                              () => setAccountArchived(account.id, account.archived_at == null),
+                              'Não foi possível atualizar a conta.',
+                            )
+                          }
+                        >
+                          {account.archived_at ? 'Reativar' : 'Arquivar'}
+                        </RowAction>
+                        <RowAction danger onClick={() => remove(account)}>
+                          Excluir
+                        </RowAction>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -270,14 +273,14 @@ function AccountSheet({
       placement="center"
       fit
       footer={
-        <div className="flex justify-end gap-2">
+        <ActionRow>
           <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
           <Button disabled={busy} onClick={() => void save()}>
             {busy ? 'Salvando…' : account ? 'Salvar' : 'Criar conta'}
           </Button>
-        </div>
+        </ActionRow>
       }
     >
       <div className="flex flex-col gap-4">
@@ -403,14 +406,14 @@ function TransferSheet({
       placement="center"
       fit
       footer={
-        <div className="flex justify-end gap-2">
+        <ActionRow>
           <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
           <Button disabled={busy} onClick={() => void save()}>
             {busy ? 'Salvando…' : 'Transferir'}
           </Button>
-        </div>
+        </ActionRow>
       }
     >
       <div className="flex flex-col gap-4">

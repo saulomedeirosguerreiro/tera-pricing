@@ -152,7 +152,7 @@ export function TeamSection({ orgId, canManage }: { orgId: string; canManage: bo
                 <span className="block truncate text-xs text-muted">{member.email}</span>
               </span>
               {canEdit(member) ? (
-                <span className="flex items-center gap-1.5 max-sm:w-full max-sm:pl-[50px]">
+                <span className="flex items-center gap-3 max-sm:w-full max-sm:pl-[50px]">
                   <select
                     aria-label={`Papel de ${member.email}`}
                     value={member.role}
@@ -212,7 +212,7 @@ export function TeamSection({ orgId, canManage }: { orgId: string; canManage: bo
                       <span className={expiry === 'Vencido' ? 'text-danger' : ''}>{expiry}</span>
                     </span>
                   </span>
-                  <span className="flex items-center gap-1.5 max-sm:w-full max-sm:pl-[50px]">
+                  <span className="flex items-center gap-3 max-sm:w-full max-sm:pl-[50px]">
                     <Button
                       variant="secondary"
                       size="sm"

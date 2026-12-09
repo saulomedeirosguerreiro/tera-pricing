@@ -61,7 +61,7 @@ function Section({
     <section aria-label={title} className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-[13px] font-semibold text-ink">{title}</h3>
-        <div className="flex flex-wrap gap-1.5">{actions}</div>
+        <div className="flex flex-wrap gap-3">{actions}</div>
       </div>
       {children}
     </section>

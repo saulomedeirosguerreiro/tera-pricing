@@ -38,6 +38,7 @@ import { AttachmentList, StagedAttachments } from './attachments/Attachments'
 import { PlanEditor } from './PlanEditor'
 import { RecurrenceSheet } from './recurrence/RecurrenceSheet'
 import { usePlan } from './plan'
+import { ActionRow } from '../../components/ui/ActionRow'
 
 type EntryMode = 'plan' | 'recurring'
 const MODE_OPTIONS: { value: EntryMode; label: string }[] = [
@@ -159,14 +160,14 @@ export function NewEntrySheet({
       placement="center"
       wide
       footer={
-        <div className="flex justify-end gap-2">
+        <ActionRow>
           <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
           <Button disabled={busy} onClick={() => void save()}>
             {busy ? 'Salvando…' : 'Salvar'}
           </Button>
-        </div>
+        </ActionRow>
       }
     >
       <div className="flex flex-col gap-4">
@@ -309,14 +310,14 @@ export function SettleSheet({ orgId, entry, accounts, onClose }: SettleSheetProp
       placement="center"
       fit
       footer={
-        <div className="flex justify-end gap-2">
+        <ActionRow>
           <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
           <Button disabled={busy} onClick={() => void save()}>
             {busy ? 'Salvando…' : 'Confirmar'}
           </Button>
-        </div>
+        </ActionRow>
       }
     >
       <div className="flex flex-col gap-4">
@@ -440,14 +441,14 @@ export function EditEntrySheet({
       onClose={onClose}
       title={receivable ? 'Conta a receber' : 'Conta a pagar'}
       footer={
-        <div className="flex justify-end gap-2">
+        <ActionRow>
           <Button variant="secondary" onClick={onClose}>
             Fechar
           </Button>
           <Button disabled={busy || entry.status === 'cancelled'} onClick={() => void save()}>
             {busy ? 'Salvando…' : 'Salvar'}
           </Button>
-        </div>
+        </ActionRow>
       }
     >
       <div className="flex flex-col gap-4">

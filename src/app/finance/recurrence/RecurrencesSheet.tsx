@@ -24,6 +24,7 @@ import { formatDay, todayIso } from '../../../lib/quotes/commissionReport'
 import type { FormMessage } from '../financeHelpers'
 import { Message, RowAction } from '../financeShared'
 import { RecurrenceSheet } from './RecurrenceSheet'
+import { ActionRow } from '../../../components/ui/ActionRow'
 
 type Props = {
   orgId: string
@@ -85,7 +86,7 @@ export function RecurrencesSheet({ orgId, accounts, categories, onClose }: Props
       placement="center"
       wide
       footer={
-        <div className="flex justify-between gap-2">
+        <ActionRow align="between">
           <Button variant="secondary" onClick={onClose}>
             Fechar
           </Button>
@@ -93,7 +94,7 @@ export function RecurrencesSheet({ orgId, accounts, categories, onClose }: Props
             <Icon name="plus" size={16} />
             Nova recorrência
           </Button>
-        </div>
+        </ActionRow>
       }
     >
       <div className="flex flex-col gap-3">
@@ -145,7 +146,7 @@ export function RecurrencesSheet({ orgId, accounts, categories, onClose }: Props
                     </Badge>
                   </div>
                 </div>
-                <div className="mt-1 -ml-2 flex flex-wrap">
+                <div className="mt-1 -ml-2 flex flex-wrap gap-1">
                   <RowAction onClick={() => setForm(recurrence)}>Editar</RowAction>
                   <RowAction
                     onClick={() =>

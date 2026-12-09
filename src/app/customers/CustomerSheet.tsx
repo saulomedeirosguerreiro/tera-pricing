@@ -27,7 +27,7 @@ function ContactActions({ contact }: { contact: string | null }) {
   if (email) actions.push({ href: `mailto:${email}`, label: 'E-mail', icon: 'mail' })
   if (actions.length === 0) return null
   return (
-    <div className="flex gap-2">
+    <div className="flex gap-3">
       {actions.map((action) => (
         <a
           key={action.label}

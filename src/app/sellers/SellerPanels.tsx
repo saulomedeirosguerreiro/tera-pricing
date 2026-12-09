@@ -72,7 +72,7 @@ function SellerActions({ seller }: { seller: Seller }) {
   if (email) links.push({ href: `mailto:${email}`, label: 'E-mail', icon: 'mail' })
   if (links.length === 0 && !seller.pix_key) return null
   return (
-    <div className="flex gap-2">
+    <div className="flex gap-3">
       {links.map((link) => (
         <a
           key={link.label}
@@ -170,7 +170,7 @@ export function SellerDetail(props: SellerPanelProps) {
       </Card>
 
       {seller ? (
-        <Card className="p-5">
+        <Card className="p-[22px]">
           <CardHeader title="Orçamentos e pedidos" as="h3" />
           <CustomerHistory
             quotes={props.quotes}

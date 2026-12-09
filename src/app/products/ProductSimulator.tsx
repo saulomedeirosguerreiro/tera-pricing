@@ -87,7 +87,7 @@ function SimulatorPanel({ view }: { view: SimulatorView }) {
   const { costs } = view
   return (
     <div aria-label="Simulador de preço" role="region" className="flex flex-col gap-4">
-      <section className="rounded-2xl bg-ink p-4 text-white lg:p-[22px]">
+      <section className="rounded-2xl bg-ink p-4 text-white sm:p-[22px]">
         <h2 className="text-[11px] font-semibold tracking-[.08em] text-on-dark-2 uppercase lg:text-xs">
           Preço unitário sugerido
         </h2>

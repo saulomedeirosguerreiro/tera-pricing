@@ -137,17 +137,18 @@ export function SellerCommissionTable({ rows, pixOf, canPay, onSelectPending }: 
                         {money(row.totals.pending)}
                       </td>
                       <td className="px-5 py-2 text-right whitespace-nowrap">
-                        {pix ? <CopyPix pix={pix} /> : null}
-                        {canPay && row.totals.pending > 0 ? (
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            className="ml-1"
-                            onClick={() => onSelectPending(row.sellerId)}
-                          >
-                            Selecionar a pagar
-                          </Button>
-                        ) : null}
+                        <div className="flex items-center justify-end gap-3">
+                          {pix ? <CopyPix pix={pix} /> : null}
+                          {canPay && row.totals.pending > 0 ? (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => onSelectPending(row.sellerId)}
+                            >
+                              Selecionar a pagar
+                            </Button>
+                          ) : null}
+                        </div>
                       </td>
                     </tr>
                   )
@@ -185,7 +186,7 @@ export function SellerCommissionTable({ rows, pixOf, canPay, onSelectPending }: 
                     </span>
                   </div>
                   {pix || (canPay && row.totals.pending > 0) ? (
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-3">
                       {pix ? <CopyPix pix={pix} /> : null}
                       {canPay && row.totals.pending > 0 ? (
                         <Button
@@ -432,7 +433,7 @@ export function PayBar({
     <div
       role="region"
       aria-label="Pagamento em lote"
-      className="fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-20 border-t border-line-soft bg-white px-4 py-3 shadow-[0_-4px_16px_rgba(10,22,51,.08)] lg:sticky lg:bottom-4 lg:rounded-[14px] lg:border lg:px-5"
+      className="fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-20 border-t border-line-soft bg-white px-4 py-3 shadow-[0_-4px_16px_rgba(10,22,51,.08)] sm:px-8 lg:sticky lg:bottom-4 lg:rounded-[14px] lg:border lg:px-5"
     >
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1">
@@ -448,7 +449,7 @@ export function PayBar({
             Limpar seleção
           </button>
         </div>
-        <label className="flex flex-col gap-1 text-xs text-label">
+        <label className="flex flex-col gap-1.5 text-xs text-label">
           Data do pagamento
           <input
             type="date"
@@ -458,7 +459,7 @@ export function PayBar({
           />
         </label>
         {accounts.length > 0 ? (
-          <label className="flex flex-col gap-1 text-xs text-label">
+          <label className="flex flex-col gap-1.5 text-xs text-label">
             Sai da conta
             <select
               value={accountId}

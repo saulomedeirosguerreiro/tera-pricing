@@ -39,6 +39,7 @@ import { Message, MoneyField, PeriodFilter, Stat, StatStrip } from '../finance/f
 import { ExportMenu } from '../finance/export/ExportMenu'
 import { salesExport } from '../../lib/finance/export'
 import { SaleLedger } from './SaleLedger'
+import { ActionRow } from '../../components/ui/ActionRow'
 
 type SituationFilter = 'all' | PaymentSituation | 'cancelled'
 const SITUATION_OPTIONS: { value: SituationFilter; label: string }[] = [
@@ -234,7 +235,7 @@ export default function SalesPage() {
         title="Vendas"
         subtitle="O que foi vendido e quanto disso já foi recebido"
         actions={
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-3">
             <ExportMenu
               disabled={listed.length === 0}
               build={() =>
@@ -318,7 +319,7 @@ export default function SalesPage() {
                   : 'Venda avulsa'}
                 {selected.description ? ` · ${selected.description}` : ''}
               </p>
-              <span className="flex items-center gap-2">
+              <span className="flex flex-wrap items-center gap-3">
                 <SaleBadge sale={selected} />
                 {selected.quote_id ? (
                   <Link
@@ -420,14 +421,14 @@ function SaleSheet({
       placement="center"
       fit
       footer={
-        <div className="flex justify-end gap-2">
+        <ActionRow>
           <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
           <Button disabled={busy} onClick={() => void save()}>
             {busy ? 'Salvando…' : 'Salvar'}
           </Button>
-        </div>
+        </ActionRow>
       }
     >
       <div className="flex flex-col gap-4">

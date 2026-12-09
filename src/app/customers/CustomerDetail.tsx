@@ -59,7 +59,7 @@ export function CustomerDetail({
       </Card>
 
       {customer ? (
-        <Card className="p-5">
+        <Card className="p-[22px]">
           <CardHeader title="Histórico de orçamentos" as="h3" />
           <CustomerHistory quotes={quotes} totalOf={totalOf} />
         </Card>

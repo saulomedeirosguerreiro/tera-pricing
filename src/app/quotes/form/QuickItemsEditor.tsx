@@ -290,7 +290,7 @@ export function QuickItemsEditor({
                   <Icon name="trash" size={16} />
                 </button>
                 <div className="col-span-3 grid grid-cols-[minmax(0,1fr)_88px] gap-2.5 lg:contents">
-                  <label className="flex flex-col gap-1 text-xs text-muted lg:block">
+                  <label className="flex flex-col gap-1.5 text-xs text-muted lg:block">
                     <span className="lg:sr-only">Preço por unidade</span>
                     <span className="relative block">
                       <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted">
@@ -308,7 +308,7 @@ export function QuickItemsEditor({
                       />
                     </span>
                   </label>
-                  <label className="flex flex-col gap-1 text-xs text-muted lg:block">
+                  <label className="flex flex-col gap-1.5 text-xs text-muted lg:block">
                     <span className="lg:sr-only">Quantidade</span>
                     <input
                       aria-label={`Quantidade do item ${n}`}

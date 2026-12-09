@@ -198,7 +198,7 @@ function ProductForm({
       <PageHeader
         title={existing?.name ?? 'Novo produto'}
         actions={
-          <div className="hidden items-center gap-2 lg:flex">
+          <div className="hidden items-center gap-3 lg:flex">
             <Button variant="secondary" onClick={cancel}>
               Cancelar
             </Button>
@@ -231,7 +231,7 @@ function ProductForm({
           noValidate
           className={`flex-col gap-4 lg:flex ${tab === 'data' ? 'flex' : 'hidden'}`}
         >
-          <Card className="flex flex-col gap-5 p-4 lg:flex-row lg:p-[22px]">
+          <Card className="flex flex-col gap-5 p-4 sm:p-[22px] lg:flex-row">
             <ImageDrop
               existing={existing}
               uploading={uploading}
@@ -271,7 +271,7 @@ function ProductForm({
             </div>
           </Card>
 
-          <Card className="p-4 lg:p-[22px]">
+          <Card className="p-4 sm:p-[22px]">
             <CardHeader
               title="Fatiamento"
               subtitle="Copie os valores do fatiador (Bambu Studio / Orca) para 1 peça."
@@ -342,7 +342,7 @@ function ProductForm({
       </div>
 
       <div className="h-20 lg:hidden" />
-      <div className="fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-20 flex gap-2 border-t border-line-soft bg-white px-4 py-3 lg:hidden">
+      <div className="fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-20 flex gap-3 border-t border-line-soft bg-white px-4 py-3 sm:px-8 lg:hidden">
         <Button variant="secondary" size="lg" className="flex-1" onClick={cancel}>
           Cancelar
         </Button>
