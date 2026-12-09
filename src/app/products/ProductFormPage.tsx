@@ -315,13 +315,6 @@ function ProductForm({
             </div>
           </Card>
 
-          <FilamentsCard
-            control={control}
-            register={register}
-            setValue={setValue}
-            errors={errors}
-          />
-
           {error ? (
             <p role="alert" className="text-sm text-bad">
               {error}
@@ -342,6 +335,10 @@ function ProductForm({
             </Card>
           )}
         </aside>
+      </div>
+
+      <div className={`mt-6 lg:block ${tab === 'data' ? 'block' : 'hidden'}`}>
+        <FilamentsCard control={control} register={register} setValue={setValue} errors={errors} />
       </div>
 
       <div className="h-20 lg:hidden" />

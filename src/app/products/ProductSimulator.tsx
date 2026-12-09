@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
 import { LoadingBlock } from '../../components/EmptyState'
 import { Icon } from '../../components/icons'
 import { Card, CardHeader } from '../../components/ui/Card'
@@ -25,7 +24,6 @@ type SimulatorView = {
   costs: { unitCost: number; profitU: number; breakEven: number; segments: PartSegment[] } | null
   /** Só operador. */
   retail: number | null
-  wastePct: number
 }
 
 /** Simulador de preço da página do produto. owner/admin leem operation_profiles (RLS permite) e
@@ -62,7 +60,6 @@ function OwnerSimulator({ product }: { product: ProductWithFilaments }) {
       segments: buildPartSegments(result.parts),
     },
     retail: null,
-    wastePct: result.wastePct,
   }
   return <SimulatorPanel view={view} />
 }
@@ -82,7 +79,6 @@ function OperatorSimulator({ productId }: { productId: string }) {
     messages: current ? [...current.errors, ...current.warnings] : [],
     costs: null,
     retail: current?.retail ?? null,
-    wastePct: current?.waste_pct ?? 0,
   }
   return <SimulatorPanel view={view} />
 }
@@ -119,10 +115,7 @@ function SimulatorPanel({ view }: { view: SimulatorView }) {
 
       {costs ? <PartsCard segments={costs.segments} /> : null}
 
-      <WasteNotice messages={view.messages}>
-        <strong>{percent(view.wastePct)}</strong> do filamento vira purga e torre (desperdício de
-        troca de cor).
-      </WasteNotice>
+      {view.messages.length > 0 ? <MessagesNotice messages={view.messages} /> : null}
     </div>
   )
 }
@@ -178,26 +171,17 @@ function PartsCard({ segments }: { segments: PartSegment[] }) {
   )
 }
 
-function WasteNotice({ messages, children }: { messages: string[]; children: ReactNode }) {
-  const warn = messages.length > 0
+function MessagesNotice({ messages }: { messages: string[] }) {
   return (
     <section
-      aria-label="Desperdício de filamento"
-      className={`flex items-start gap-3 rounded-[14px] border px-4 py-4 lg:px-[18px] ${warn ? 'border-[#f6d9b8] bg-[#fff8f0] text-[#5a2a09]' : 'border-line-soft bg-white text-muted'}`}
+      aria-label="Avisos do cálculo"
+      className="flex items-start gap-3 rounded-[14px] border border-[#f6d9b8] bg-[#fff8f0] px-4 py-4 text-[#5a2a09] lg:px-[18px]"
     >
-      <Icon
-        name="alert"
-        size={20}
-        className={`mt-px shrink-0 ${warn ? 'text-warn-dark' : 'text-muted'}`}
-      />
+      <Icon name="alert" size={20} className="mt-px shrink-0 text-warn-dark" />
       <div className="space-y-1.5 text-[13px] leading-normal">
         {messages.map((message) => (
           <p key={message}>{message}</p>
         ))}
-        <p>
-          <span className="font-semibold">Desperdício de filamento: </span>
-          {children}
-        </p>
       </div>
     </section>
   )
