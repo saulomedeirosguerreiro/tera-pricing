@@ -27,6 +27,8 @@ export const financeKeys = {
   transactions: (orgId: string | undefined) => ['finance-transactions', orgId] as const,
   sales: (orgId: string | undefined) => ['sales', orgId] as const,
   paymentStatus: (orgId: string | undefined) => ['quote-payment-status', orgId] as const,
+  cashDays: (orgId: string | undefined) => ['finance-cash-days', orgId] as const,
+  closingAccounts: (closingId: string | null) => ['finance-closing-accounts', closingId] as const,
 }
 
 /** Uma baixa mexe em saldo, título, venda, situação do pedido e comissão: recarrega tudo. */
@@ -38,6 +40,7 @@ export async function invalidateFinance(queryClient: QueryClient, orgId: string)
       financeKeys.transactions(orgId),
       financeKeys.sales(orgId),
       financeKeys.paymentStatus(orgId),
+      financeKeys.cashDays(orgId),
       ['quotes', orgId] as const,
     ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
   )

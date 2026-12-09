@@ -52,6 +52,14 @@ const KNOWN_PATTERNS: [RegExp, string][] = [
     /financial_transactions.*foreign key|foreign key.*financial_transactions/i,
     'Há movimentações ligadas a esse registro: desfaça os pagamentos primeiro.',
   ],
+  [/cash day (\S+) is closed/i, 'O caixa de $1 está fechado. Reabra o dia para alterar.'],
+  [/cash day is already closed/i, 'Esse dia já está fechado.'],
+  [/cash day is not closed/i, 'Esse dia não está fechado.'],
+  [/earlier days pending closing/i, 'Há dias anteriores sem fechamento: feche-os primeiro.'],
+  [/cannot close a future day/i, 'Não dá para fechar um dia que ainda não chegou.'],
+  [/note is required when the counted balance differs/i, 'Explique a diferença na observação.'],
+  [/reason is required to reopen/i, 'Informe o motivo da reabertura.'],
+  [/not allowed to close the cash day/i, 'Só proprietário ou admin fecha e reabre o caixa.'],
   [/idx_financial_categories_name|idx_financial_accounts/i, 'Já existe um registro com esse nome.'],
   [/row-level security/i, 'Você não tem permissão para fazer essa ação.'],
   [/failed to fetch|network/i, 'Falha de conexão. Verifique sua internet e tente de novo.'],
@@ -63,6 +71,10 @@ const KNOWN_PATTERNS: [RegExp, string][] = [
 export function friendlyError(err: unknown, fallback: string): string {
   const message = err instanceof Error ? err.message : null
   if (!message) return fallback
-  const match = KNOWN_PATTERNS.find(([pattern]) => pattern.test(message))
-  return match ? match[1] : fallback
+  for (const [pattern, text] of KNOWN_PATTERNS) {
+    const found = pattern.exec(message)
+    // `$1` in the text is the first capture of the pattern (e.g. the day of a closed cash day).
+    if (found) return text.replace('$1', found[1] ?? '')
+  }
+  return fallback
 }

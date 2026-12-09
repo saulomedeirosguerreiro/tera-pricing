@@ -41,7 +41,7 @@ select is(
 select is(
   (select count(*)::int from financial_categories
    where organization_id = 'f1f1f1f1-f1f1-f1f1-f1f1-f1f1f1f10001'),
-  8, 'and the basic categories'
+  10, 'and the basic categories'
 );
 
 create temp view _acc as

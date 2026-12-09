@@ -1,31 +1,44 @@
+import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 import { EmptyState } from '../../components/EmptyState'
 import { canSeeCosts } from '../../components/layout/nav'
 import { PageBody, PageHeader } from '../../components/ui/PageHeader'
 import { Tabs } from '../../components/ui/Tabs'
+import { listCashDays } from '../../lib/api/cashClosings'
+import { financeKeys } from '../../lib/api/finance'
 import { useOrg } from '../../lib/org/OrgProvider'
 import { AccountsTab } from './AccountsTab'
+import { ClosingTab } from './closing/ClosingTab'
 import { EntriesTab } from './EntriesTab'
 import { TransactionsTab } from './TransactionsTab'
 
-type TabKey = 'entries' | 'transactions' | 'accounts'
+type TabKey = 'entries' | 'transactions' | 'accounts' | 'closing'
 const TABS: { value: TabKey; label: string }[] = [
   { value: 'entries', label: 'A pagar / receber' },
   { value: 'transactions', label: 'Movimentações' },
   { value: 'accounts', label: 'Contas & Caixas' },
+  { value: 'closing', label: 'Fechamento' },
 ]
 
-/** Financeiro (proprietário e admin): títulos, movimentações e contas/caixas. A aba fica na URL. */
+/** Financeiro (proprietário e admin): títulos, movimentações, contas/caixas e fechamento. A aba fica na URL. */
 export default function FinancePage() {
   const { activeMembership } = useOrg()
   const [params, setParams] = useSearchParams()
   const org = activeMembership?.organization
+  const manager = canSeeCosts(activeMembership?.role)
+  const daysQuery = useQuery({
+    queryKey: financeKeys.cashDays(org?.id),
+    queryFn: () => listCashDays(org!.id),
+    enabled: !!org && manager,
+  })
   if (!org) return null
 
   const requested = params.get('tab')
   const tab: TabKey = TABS.some((t) => t.value === requested) ? (requested as TabKey) : 'entries'
 
-  if (!canSeeCosts(activeMembership?.role)) {
+  const pendingDays = (daysQuery.data ?? []).filter((d) => d.status === 'pending').length
+
+  if (!manager) {
     return (
       <PageBody>
         <PageHeader title="Financeiro" />
@@ -42,7 +55,7 @@ export default function FinancePage() {
     <PageBody>
       <PageHeader
         title="Financeiro"
-        subtitle="Contas a pagar e a receber, movimentações e saldo de cada conta"
+        subtitle="Contas a pagar e a receber, movimentações, saldo de cada conta e fechamento de caixa"
       />
       <div className="mb-5">
         <Tabs
@@ -53,10 +66,25 @@ export default function FinancePage() {
           idPrefix="finance"
         />
       </div>
+      {pendingDays > 0 && tab !== 'closing' ? (
+        <p className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-[#f3c98b] bg-[#fff7ea] px-4 py-3 text-sm text-[#7a4a06]">
+          {pendingDays === 1
+            ? 'Há 1 dia com movimentação sem fechamento de caixa.'
+            : `Há ${pendingDays} dias com movimentação sem fechamento de caixa.`}
+          <button
+            type="button"
+            className="font-semibold underline focus-visible:outline-2 focus-visible:outline-mint-dark"
+            onClick={() => setParams({ tab: 'closing' }, { replace: true })}
+          >
+            Fechar agora
+          </button>
+        </p>
+      ) : null}
       <div role="tabpanel" id={`finance-panel-${tab}`} aria-labelledby={`finance-tab-${tab}`}>
         {tab === 'entries' ? <EntriesTab orgId={org.id} /> : null}
         {tab === 'transactions' ? <TransactionsTab orgId={org.id} /> : null}
         {tab === 'accounts' ? <AccountsTab orgId={org.id} /> : null}
+        {tab === 'closing' ? <ClosingTab orgId={org.id} /> : null}
       </div>
     </PageBody>
   )

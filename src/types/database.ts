@@ -23,7 +23,71 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "customers": {
+            "cash_closing_accounts": {
+                  Row: {
+                    "account_id": string | null,"account_name": string,"closing_id": string,"counted_balance": number | null,"difference": number | null,"expected_balance": number,"id": string,"note": string | null,"opening_balance": number,"organization_id": string,"total_in": number,"total_out": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id"?: string | null,"account_name": string,"closing_id": string,"counted_balance"?: number | null,"difference"?: never,"expected_balance": number,"id"?: string,"note"?: string | null,"opening_balance": number,"organization_id": string,"total_in"?: number,"total_out"?: number
+                  }
+                  Update: {
+                    "account_id"?: string | null,"account_name"?: string,"closing_id"?: string,"counted_balance"?: number | null,"difference"?: never,"expected_balance"?: number,"id"?: string,"note"?: string | null,"opening_balance"?: number,"organization_id"?: string,"total_in"?: number,"total_out"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cash_closing_accounts_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "financial_account_balances"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cash_closing_accounts_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "financial_accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cash_closing_accounts_closing_id_fkey"
+      columns: ["closing_id"]
+isOneToOne: false
+      referencedRelation: "cash_closings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cash_closing_accounts_closing_id_fkey"
+      columns: ["closing_id"]
+isOneToOne: false
+      referencedRelation: "cash_day_summaries"
+      referencedColumns: ["closing_id"]
+    },{
+      foreignKeyName: "cash_closing_accounts_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"cash_closings": {
+                  Row: {
+                    "closed_at": string,"closed_by": string | null,"closing_date": string,"created_at": string,"id": string,"notes": string | null,"organization_id": string,"reopen_reason": string | null,"reopened_at": string | null,"reopened_by": string | null,"status": string,"total_in": number,"total_out": number,"transaction_count": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closed_at"?: string,"closed_by"?: string | null,"closing_date": string,"created_at"?: string,"id"?: string,"notes"?: string | null,"organization_id": string,"reopen_reason"?: string | null,"reopened_at"?: string | null,"reopened_by"?: string | null,"status"?: string,"total_in"?: number,"total_out"?: number,"transaction_count"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "closed_at"?: string,"closed_by"?: string | null,"closing_date"?: string,"created_at"?: string,"id"?: string,"notes"?: string | null,"organization_id"?: string,"reopen_reason"?: string | null,"reopened_at"?: string | null,"reopened_by"?: string | null,"status"?: string,"total_in"?: number,"total_out"?: number,"transaction_count"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cash_closings_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"customers": {
                   Row: {
                     "contact": string | null,"created_at": string,"id": string,"image_path": string | null,"name": string,"organization_id": string,"updated_at": string
                   }
@@ -478,7 +542,15 @@ isOneToOne: false
                 }
           }
           Views: {
-            "financial_account_balances": {
+            "cash_day_summaries": {
+                  Row: {
+                    "closed_at": string | null,"closing_id": string | null,"day": string | null,"notes": string | null,"organization_id": string | null,"reopen_reason": string | null,"reopened_at": string | null,"status": string | null,"total_in": number | null,"total_out": number | null,"transaction_count": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"financial_account_balances": {
                   Row: {
                     "archived_at": string | null,"balance": number | null,"color": string,"created_at": string,"description": string | null,"id": string,"is_default": boolean,"kind": string,"name": string,"opening_balance": number,"organization_id": string,"updated_at": string
                   }
@@ -596,6 +668,12 @@ isOneToOne: false
             "_apply_item_discount":
 { Args: { "p_kind": string,"p_list_total": number,"p_quantity": number,"p_value": number }; Returns: number
                            },
+"_cash_close_one":
+{ Args: { "p_counts": Json,"p_date": string,"p_notes": string,"p_org_id": string }; Returns: string
+                           },
+"_cash_day_is_closed":
+{ Args: { "p_day": string,"p_org_id": string }; Returns: boolean
+                           },
 "_compute_quote_for_item":
 { Args: { "p_product_id": string,"p_quantity": number }; Returns: Database["public"]['CompositeTypes']["quote_calc_result"]
                           SetofOptions: {
@@ -635,6 +713,9 @@ isOneToOne: false
               "days": number,"errors": (string)[],"hours": number,"price": number,"quantity": number,"retail": number,"total": number,"warnings": (string)[],"waste_pct": number
             }[]
                            },
+"close_cash_day":
+{ Args: { "p_close_earlier"?: boolean,"p_counts"?: Json,"p_date": string,"p_notes"?: string,"p_organization_id": string }; Returns: string
+                           },
 "create_installments":
 { Args: { "p_header": Json,"p_rows": Json }; Returns: string
                            },
@@ -668,6 +749,9 @@ isOneToOne: false
 { Args: { "p_token": string }; Returns: {
               "email": string,"org_name": string,"role": string,"status": string
             }[]
+                           },
+"reopen_cash_day":
+{ Args: { "p_date": string,"p_organization_id": string,"p_reason": string }; Returns: number
                            },
 "set_quote_item_discount":
 { Args: { "p_item_id": string,"p_kind": string,"p_value": number }; Returns: undefined

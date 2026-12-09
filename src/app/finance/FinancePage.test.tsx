@@ -18,6 +18,11 @@ const api = vi.hoisted(() => ({
   listSales: vi.fn(),
   settleEntry: vi.fn(),
   createInstallments: vi.fn(),
+  createTransaction: vi.fn(),
+  listCashDays: vi.fn(),
+  listClosingAccounts: vi.fn(),
+  closeCashDay: vi.fn(),
+  reopenCashDay: vi.fn(),
 }))
 
 vi.mock('../../lib/org/OrgProvider', () => ({
@@ -32,6 +37,13 @@ vi.mock('../../lib/api/finance', async (orig) => ({
   listTransactions: api.listTransactions,
   settleEntry: api.settleEntry,
   createInstallments: api.createInstallments,
+  createTransaction: api.createTransaction,
+}))
+vi.mock('../../lib/api/cashClosings', () => ({
+  listCashDays: api.listCashDays,
+  listClosingAccounts: api.listClosingAccounts,
+  closeCashDay: api.closeCashDay,
+  reopenCashDay: api.reopenCashDay,
 }))
 vi.mock('../../lib/api/sales', () => ({ listSales: api.listSales }))
 
@@ -73,11 +85,11 @@ const sale = {
   payable_open_amount: 0,
 } as Sale
 
-function wrap(ui: React.ReactNode) {
+function wrap(ui: React.ReactNode, path = '/') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter>{ui}</MemoryRouter>
+      <MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>
     </QueryClientProvider>,
   )
 }
@@ -97,6 +109,11 @@ beforeEach(() => {
   ])
   api.settleEntry.mockResolvedValue(undefined)
   api.createInstallments.mockResolvedValue(undefined)
+  api.createTransaction.mockResolvedValue(undefined)
+  api.listCashDays.mockResolvedValue([])
+  api.listClosingAccounts.mockResolvedValue([])
+  api.closeCashDay.mockResolvedValue(undefined)
+  api.reopenCashDay.mockResolvedValue(undefined)
 })
 afterEach(() => {
   cleanup()
@@ -149,6 +166,164 @@ describe('FinancePage', () => {
       await within(sheet).findByText('Valor maior que o que está em aberto.'),
     ).toBeInTheDocument()
     expect(api.settleEntry).not.toHaveBeenCalled()
+  })
+})
+
+const cashDay = (day: string, status: string, over: object = {}) => ({
+  day,
+  total_in: 300,
+  total_out: 120,
+  transaction_count: 2,
+  status,
+  closing_id: status === 'closed' ? `closing-${day}` : null,
+  closed_at: status === 'closed' ? `${day}T21:00:00Z` : null,
+  notes: null,
+  reopened_at: null,
+  reopen_reason: null,
+  ...over,
+})
+const move = (id: string, direction: string, amount: number, occurred_on: string) => ({
+  id,
+  organization_id: 'org1',
+  account_id: 'acc1',
+  direction,
+  amount,
+  occurred_on,
+  description: id,
+  category_id: null,
+  entry_id: null,
+  transfer_id: null,
+  counterparty_name: null,
+  payment_method: null,
+})
+
+describe('Fechamento de caixa', () => {
+  beforeEach(() => {
+    api.listAccounts.mockResolvedValue([
+      {
+        id: 'acc1',
+        name: 'Caixa Principal',
+        is_default: true,
+        archived_at: null,
+        created_at: '2026-01-01T12:00:00Z',
+        opening_balance: 100,
+        balance: 780,
+      },
+    ])
+    api.listCategories.mockResolvedValue([
+      { id: 'adj-out', name: 'Ajuste de caixa', direction: 'out', system_key: 'adjustment_out' },
+    ])
+    api.listTransactions.mockResolvedValue([
+      move('t1', 'in', 500, '2026-12-01'),
+      move('t2', 'in', 300, '2026-12-02'),
+      move('t3', 'out', 120, '2026-12-02'),
+    ])
+    api.listCashDays.mockResolvedValue([
+      cashDay('2026-12-02', 'pending'),
+      cashDay('2026-12-01', 'closed', { total_in: 500, total_out: 0, transaction_count: 1 }),
+    ])
+  })
+
+  it('avisa em qualquer aba que há dias sem fechamento', async () => {
+    wrap(<FinancePage />)
+    expect(await screen.findByText(/Há 1 dia com movimentação sem fechamento/)).toBeInTheDocument()
+  })
+
+  it('fecha o dia pendente com o saldo conferido e o motivo da diferença', async () => {
+    wrap(<FinancePage />, '/?tab=closing')
+    await userEvent.click(await screen.findByRole('button', { name: 'Fechar caixa' }))
+    const sheet = screen.getByRole('dialog', { name: 'Fechar caixa' })
+    expect(within(sheet).getByLabelText('Dia')).toHaveValue('2026-12-02')
+    expect(within(sheet).getByText('Saldo esperado').nextSibling).toHaveTextContent('R$ 780,00')
+
+    await userEvent.type(within(sheet).getByLabelText('Saldo conferido'), '770')
+    expect(within(sheet).getByText('Falta de R$ 10,00')).toBeInTheDocument()
+
+    await userEvent.click(within(sheet).getByRole('button', { name: /^Fechar 02\/12/ }))
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent('explique na observação')
+    expect(api.closeCashDay).not.toHaveBeenCalled()
+
+    await userEvent.type(within(sheet).getByLabelText('Motivo da diferença'), 'Troco a mais')
+    await userEvent.click(within(sheet).getByRole('button', { name: /^Fechar 02\/12/ }))
+    await waitFor(() =>
+      expect(api.closeCashDay).toHaveBeenCalledWith(
+        'org1',
+        '2026-12-02',
+        [{ account_id: 'acc1', counted_balance: 770, note: 'Troco a mais' }],
+        '',
+        false,
+      ),
+    )
+  })
+
+  it('a diferença pode virar um lançamento de ajuste', async () => {
+    wrap(<FinancePage />, '/?tab=closing')
+    await userEvent.click(await screen.findByRole('button', { name: 'Fechar caixa' }))
+    const sheet = screen.getByRole('dialog', { name: 'Fechar caixa' })
+    await userEvent.type(within(sheet).getByLabelText('Saldo conferido'), '770')
+    await userEvent.click(within(sheet).getByRole('button', { name: /Lançar ajuste/ }))
+    await waitFor(() =>
+      expect(api.createTransaction).toHaveBeenCalledWith(
+        'org1',
+        expect.objectContaining({
+          direction: 'out',
+          amount: 10,
+          occurred_on: '2026-12-02',
+          account_id: 'acc1',
+          category_id: 'adj-out',
+        }),
+      ),
+    )
+  })
+
+  it('exige fechar junto os dias pendentes anteriores', async () => {
+    api.listCashDays.mockResolvedValue([
+      cashDay('2026-12-03', 'pending'),
+      cashDay('2026-12-02', 'pending'),
+    ])
+    wrap(<FinancePage />, '/?tab=closing')
+    const row = (await screen.findByText('03/12/2026')).closest('tr')!
+    await userEvent.click(within(row).getByRole('button', { name: 'Fechar' }))
+    const sheet = screen.getByRole('dialog', { name: 'Fechar caixa' })
+    const confirm = within(sheet).getByRole('button', { name: /^Fechar 03\/12/ })
+    expect(confirm).toBeDisabled()
+    await userEvent.click(within(sheet).getByRole('checkbox'))
+    await userEvent.click(confirm)
+    await waitFor(() =>
+      expect(api.closeCashDay).toHaveBeenCalledWith('org1', '2026-12-03', [], '', true),
+    )
+  })
+
+  it('reabre um dia fechado só com motivo', async () => {
+    api.listClosingAccounts.mockResolvedValue([
+      {
+        id: 'ca1',
+        account_id: 'acc1',
+        account_name: 'Caixa Principal',
+        opening_balance: 100,
+        total_in: 500,
+        total_out: 0,
+        expected_balance: 600,
+        counted_balance: 600,
+        difference: 0,
+        note: null,
+      },
+    ])
+    wrap(<FinancePage />, '/?tab=closing')
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver' }))
+    const sheet = screen.getByRole('dialog', { name: 'Fechamento de 01/12/2026' })
+    expect(await within(sheet).findByText(/confere/)).toBeInTheDocument()
+
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Reabrir caixa' }))
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Confirmar reabertura' }))
+    expect(await within(sheet).findByRole('alert')).toHaveTextContent('Informe o motivo')
+    expect(api.reopenCashDay).not.toHaveBeenCalled()
+
+    await userEvent.type(within(sheet).getByLabelText('Motivo da reabertura'), 'Valor errado')
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Confirmar reabertura' }))
+    await waitFor(() =>
+      expect(api.reopenCashDay).toHaveBeenCalledWith('org1', '2026-12-01', 'Valor errado'),
+    )
   })
 })
 
