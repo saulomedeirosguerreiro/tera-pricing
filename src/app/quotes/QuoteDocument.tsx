@@ -50,6 +50,13 @@ export function clientInitials(name: string): string {
     .join('')
 }
 
+// Neutros das etiquetas de pagamento e do cartão de observações: cinza claro no fundo e cinza
+// escuro no texto (contraste perto de 8:1), em vez da cor de destaque da marca.
+const NEUTRAL_BADGE = '#EEF0F5'
+const NEUTRAL_CARD = '#F6F7FB'
+const NEUTRAL_TEXT = '#3A4358'
+const NEUTRAL_DOT = '#B4BBCB'
+
 function tint(hex: string, alphaHex: string): string {
   return `${hex}${alphaHex}`
 }
@@ -587,10 +594,13 @@ export function QuoteDocument({
               {quote.payment_methods.map((methodValue) => (
                 <View
                   key={methodValue}
-                  style={[styles.methodBadge, { backgroundColor: tint(accent, '26') }]}
+                  style={[styles.methodBadge, { backgroundColor: NEUTRAL_BADGE }]}
                 >
-                  <PaymentMethodIcon kind={paymentMethodIconKind(methodValue)} color={primary} />
-                  <Text style={[styles.methodLabel, { color: primary }]}>
+                  <PaymentMethodIcon
+                    kind={paymentMethodIconKind(methodValue)}
+                    color={NEUTRAL_TEXT}
+                  />
+                  <Text style={[styles.methodLabel, { color: NEUTRAL_TEXT }]}>
                     {paymentMethodLabel(methodValue)}
                   </Text>
                 </View>
@@ -600,12 +610,12 @@ export function QuoteDocument({
         ) : null}
 
         {quote.notes ? (
-          <View style={[styles.notesCard, { backgroundColor: tint(accent, '14') }]}>
+          <View style={[styles.notesCard, { backgroundColor: NEUTRAL_CARD }]}>
             <View style={styles.notesHeaderRow}>
-              <View style={[styles.notesIcon, { backgroundColor: accent }]} />
+              <View style={[styles.notesIcon, { backgroundColor: NEUTRAL_DOT }]} />
               <Text style={styles.eyebrow}>Observações</Text>
             </View>
-            <Text style={{ color: '#22305A' }}>{quote.notes}</Text>
+            <Text style={{ color: NEUTRAL_TEXT }}>{quote.notes}</Text>
           </View>
         ) : null}
 
