@@ -178,6 +178,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     gap: 4,
   },
+  // A caixa do texto reserva espaço para a perna do "p" embaixo, então centrar as duas caixas
+  // deixa as letras altas e o ícone baixo. As margens opostas sobem o ícone sem mexer na altura
+  // da linha: ele para entre o meio das maiúsculas e o meio das minúsculas, onde o olho espera.
+  methodIcon: { marginTop: -2.2, marginBottom: 2.2 },
   methodLabel: { fontFamily: 'Helvetica-Bold', fontSize: 9 },
   notesCard: { borderRadius: 10, padding: 12 },
   notesHeaderRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 4, gap: 6 },
@@ -187,6 +191,9 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
+    // Mesmo acerto do methodIcon; aqui o texto é todo maiúsculo, então o alvo é o meio delas.
+    marginTop: -3.2,
+    marginBottom: 3.2,
   },
   footer: {
     position: 'absolute',
@@ -607,10 +614,12 @@ export function QuoteDocument({
                   key={methodValue}
                   style={[styles.methodBadge, { backgroundColor: NEUTRAL_BADGE }]}
                 >
-                  <PaymentMethodIcon
-                    kind={paymentMethodIconKind(methodValue)}
-                    color={NEUTRAL_TEXT}
-                  />
+                  <View style={styles.methodIcon}>
+                    <PaymentMethodIcon
+                      kind={paymentMethodIconKind(methodValue)}
+                      color={NEUTRAL_TEXT}
+                    />
+                  </View>
                   <Text style={[styles.methodLabel, { color: NEUTRAL_TEXT }]}>
                     {paymentMethodLabel(methodValue)}
                   </Text>
