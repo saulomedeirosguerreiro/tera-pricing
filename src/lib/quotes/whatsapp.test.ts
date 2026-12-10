@@ -57,6 +57,14 @@ describe('buildWhatsappMessage', () => {
     expect(text).toMatch(/\*Total: R\$\s6\.000,00\*/)
   })
 
+  it('frete cobrado aparece antes do total; frete grátis vira uma linha própria', () => {
+    const charged = buildWhatsappMessage({ ...base, freight: 80, total: 1990 })
+    expect(charged).toMatch(/Frete: R\$\s80,00\n\*Total: R\$\s1\.990,00\*/)
+    expect(buildWhatsappMessage({ ...base, freight: 'free' })).toContain('Frete grátis\n*Total:')
+    expect(buildWhatsappMessage(base)).not.toContain('Frete')
+    expect(buildWhatsappMessage({ ...base, freight: 0 })).not.toContain('Frete')
+  })
+
   it('usa o rótulo de pedido', () => {
     expect(buildWhatsappMessage({ ...base, docLabel: 'Pedido' })).toContain('Segue o Pedido Nº')
   })

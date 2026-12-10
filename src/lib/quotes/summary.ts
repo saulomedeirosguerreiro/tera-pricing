@@ -1,4 +1,4 @@
-import { quoteDiscount, quoteTotal, type ModelingInput } from './totals'
+import { freightAmount, quoteDiscount, quoteTotal, type ModelingInput } from './totals'
 import type { Quote } from '../api/quotes'
 
 /** How many quotes/orders fall in each status — drives the Dashboard's status chips. */
@@ -42,6 +42,7 @@ export function ordersTotalForMonth(
           modelingInput(q),
           defaultModelRate,
           quoteDiscount(q),
+          freightAmount(q),
         ),
       0,
     )

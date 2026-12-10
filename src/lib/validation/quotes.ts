@@ -31,6 +31,9 @@ export const quoteFormSchema = z
     /** Desconto do documento (itens + modelagem). null/null = sem desconto. */
     discount_kind: z.enum(['percent', 'amount']).nullable(),
     discount_value: z.number().min(0, 'Não pode ser negativo.').nullable(),
+    /** Frete: a combinar, grátis ou cobrado. O valor só existe (e é obrigatório) no cobrado. */
+    freight_mode: z.enum(['tbd', 'free', 'charged']),
+    freight_value: z.number().min(0, 'Não pode ser negativo.').nullable(),
     /** Prazo de entrega (dias úteis), digitado à mão. null = não exibe. Sem prazo mínimo. */
     delivery_days: z
       .number()
@@ -53,6 +56,13 @@ export const quoteFormSchema = z
         code: 'custom',
         path: ['commission_rate'],
         message: `Informe a comissão (${COMMISSION_MIN}% a ${COMMISSION_MAX}%).`,
+      })
+    }
+    if (value.freight_mode === 'charged' && !((value.freight_value ?? 0) > 0)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['freight_value'],
+        message: 'Informe o valor do frete.',
       })
     }
     // Tipo escolhido sem valor = sem desconto (o editor salva null/null).

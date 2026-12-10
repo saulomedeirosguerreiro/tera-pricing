@@ -20,6 +20,8 @@ export type WhatsappMessageInput = {
   }[]
   /** Desconto do documento: rótulo ("10%" ou "R$ 20,00") e quanto saiu do subtotal. */
   discount?: { label: string; amount: number } | null
+  /** Frete: valor cobrado (já somado em `total`) ou "free" para frete grátis. */
+  freight?: number | 'free' | null
   total: number
   validityDays: number
   paymentMethods: string[]
@@ -47,6 +49,10 @@ export function buildWhatsappMessage(input: WhatsappMessageInput): string {
   }
   if (input.discount && input.discount.amount > 0) {
     lines.push(`Desconto (${input.discount.label}): −${money(input.discount.amount)}`)
+  }
+  if (input.freight === 'free') lines.push('Frete grátis')
+  else if (input.freight != null && input.freight > 0) {
+    lines.push(`Frete: ${money(input.freight)}`)
   }
   lines.push(`*Total: ${money(input.total)}*`)
   if (input.validityDays > 0) lines.push(`Validade: ${input.validityDays} dias`)

@@ -22,6 +22,8 @@ const validQuote = {
   seller_id: null,
   delivery_days: null,
   has_artwork: false,
+  freight_mode: 'tbd' as const,
+  freight_value: null,
   commission_rate: null,
 }
 
@@ -60,6 +62,15 @@ describe('quoteFormSchema', () => {
       quoteFormSchema.safeParse({ ...ok, discount_kind: 'amount' as const, discount_value: 500 })
         .success,
     ).toBe(true)
+  })
+
+  it('frete com valor exige um valor maior que zero; grátis e a combinar não', () => {
+    const parse = (extra: object) => quoteFormSchema.safeParse({ ...validQuote, ...extra })
+    expect(parse({ freight_mode: 'free' }).success).toBe(true)
+    expect(parse({ freight_mode: 'charged', freight_value: 80 }).success).toBe(true)
+    expect(parse({ freight_mode: 'charged', freight_value: null }).success).toBe(false)
+    expect(parse({ freight_mode: 'charged', freight_value: 0 }).success).toBe(false)
+    expect(parse({ freight_mode: 'pickup' }).success).toBe(false)
   })
 
   it('accepts a valid quote header', () => {

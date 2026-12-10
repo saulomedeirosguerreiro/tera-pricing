@@ -4,6 +4,7 @@ import { Icon } from '../../../components/icons'
 import { Card, CardHeader } from '../../../components/ui/Card'
 import { money, percent } from '../../../lib/format'
 import type { CostSummary } from '../../../lib/quotes/costSummary'
+import type { FreightMode } from '../../../lib/quotes/totals'
 import { DocumentDiscountRow } from './DocumentDiscountRow'
 
 type SummaryAsideProps = {
@@ -14,6 +15,8 @@ type SummaryAsideProps = {
   modelingTotal: number | null
   /** Desconto do documento (itens + modelagem), editado aqui e salvo com o formulário. */
   discount: ComponentProps<typeof DocumentDiscountRow>
+  /** Frete do documento: o cobrado soma no total, depois do desconto; o grátis só aparece. */
+  freight?: { mode: FreightMode; amount: number }
   total: number
   /** Bloco do vendedor e da comissão (CommissionPanel) — só no sistema, nunca no PDF/WhatsApp. */
   commission: ReactNode
@@ -58,6 +61,7 @@ export function SummaryAside({
   giftsTotal = 0,
   modelingTotal,
   discount,
+  freight,
   total,
   commission,
   finance,
@@ -82,6 +86,13 @@ export function SummaryAside({
           </Row>
           {modelingTotal != null ? <Row label="Modelagem 3D">{money(modelingTotal)}</Row> : null}
           <DocumentDiscountRow {...discount} />
+          {freight?.mode === 'charged' ? <Row label="Frete">{money(freight.amount)}</Row> : null}
+          {freight?.mode === 'free' ? (
+            <div className="flex justify-between gap-3">
+              <span className="text-muted">Frete</span>
+              <span className="font-medium text-link-hover">Grátis</span>
+            </div>
+          ) : null}
           {giftsTotal > 0 ? (
             <div className="flex justify-between gap-3">
               <span className="text-muted">Brindes (não cobrado)</span>

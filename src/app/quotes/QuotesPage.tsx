@@ -31,7 +31,7 @@ import {
   docTypeLabel,
   type QuoteStatus,
 } from '../../lib/quotes/status'
-import { quoteDiscount, quoteTotal } from '../../lib/quotes/totals'
+import { freightAmount, quoteDiscount, quoteTotal } from '../../lib/quotes/totals'
 import { normalizeSearch } from '../../lib/text'
 
 type StatusFilter = QuoteStatus | 'all'
@@ -119,6 +119,7 @@ export default function QuotesPage() {
       },
       defaultModelRate,
       quoteDiscount(quote),
+      freightAmount(quote),
     )
   }
 

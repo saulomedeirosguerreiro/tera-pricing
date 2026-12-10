@@ -34,11 +34,12 @@ import {
   type WeekPoint,
 } from '../../lib/dashboard/metrics'
 import { useOrg } from '../../lib/org/OrgProvider'
-import { quoteDiscount, quoteTotal } from '../../lib/quotes/totals'
+import { freightAmount, quoteDiscount, quoteTotal } from '../../lib/quotes/totals'
 
 const RECENT_COUNT = 5
 
-function totalFor(quote: Quote, itemTotals: number[], defaultModelRate: number): number {
+/** Total sem o frete: o que conta para a margem (o frete é repasse, não receita). */
+function netTotalFor(quote: Quote, itemTotals: number[], defaultModelRate: number): number {
   return quoteTotal(
     itemTotals,
     {
@@ -51,6 +52,10 @@ function totalFor(quote: Quote, itemTotals: number[], defaultModelRate: number):
     defaultModelRate,
     quoteDiscount(quote),
   )
+}
+
+function totalFor(quote: Quote, itemTotals: number[], defaultModelRate: number): number {
+  return netTotalFor(quote, itemTotals, defaultModelRate) + freightAmount(quote)
 }
 
 async function fetchTiers(
@@ -136,15 +141,16 @@ export function useDashboardData(period: PeriodKey, now: Date): DashboardData {
     const factors: Record<string, number> = {}
     for (const q of quotes) {
       if (!quoteDiscount(q)) continue
-      const subtotal = totalFor(
+      const itemTotals = byQuote[q.id] ?? []
+      const subtotal = netTotalFor(
         { ...q, discount_kind: null, discount_value: null },
-        byQuote[q.id] ?? [],
+        itemTotals,
         defaultModelRate,
       )
-      if (subtotal > 0) factors[q.id] = totals[q.id] / subtotal
+      if (subtotal > 0) factors[q.id] = netTotalFor(q, itemTotals, defaultModelRate) / subtotal
     }
     return factors
-  }, [quotes, itemTotalsQuery.data, defaultModelRate, totals])
+  }, [quotes, itemTotalsQuery.data, defaultModelRate])
 
   const days = PERIOD_DAYS[period]
   const currentDocs = useMemo(

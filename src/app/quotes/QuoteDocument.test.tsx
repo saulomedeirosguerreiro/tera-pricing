@@ -71,6 +71,8 @@ const quote: Quote = {
   seller_id: null,
   delivery_days: null,
   has_artwork: false,
+  freight_mode: 'tbd',
+  freight_value: null,
   commission_status: null,
   commission_base: null,
   commission_amount: null,

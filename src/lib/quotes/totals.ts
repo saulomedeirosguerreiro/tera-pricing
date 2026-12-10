@@ -23,16 +23,36 @@ export function modelingTotal(modeling: ModelingInput, defaultModelRate: number)
   return modeling.hours * rate
 }
 
-/** Total do documento: itens (já com o desconto de cada item) + modelagem − desconto do documento. */
+/** Frete do documento: a combinar (nada definido), grátis ou cobrado (freight_value). */
+export type FreightMode = 'tbd' | 'free' | 'charged'
+
+export function freightMode(value: string | null | undefined): FreightMode {
+  return value === 'free' || value === 'charged' ? value : 'tbd'
+}
+
+/** Quanto de frete entra no total: só o frete cobrado. Espelha _quote_freight() do banco. */
+export function freightAmount(quote: {
+  freight_mode: string | null
+  freight_value: number | null
+}): number {
+  return freightMode(quote.freight_mode) === 'charged' ? (quote.freight_value ?? 0) : 0
+}
+
+/**
+ * Total do documento: itens (já com o desconto de cada item) + modelagem − desconto do documento
+ * + frete. O frete entra depois do desconto (o percentual não incide sobre ele) e não faz parte da
+ * base da comissão nem da margem: para essas contas, chame sem `freight`.
+ */
 export function quoteTotal(
   itemTotals: number[],
   modeling: ModelingInput,
   defaultModelRate: number,
   discount: Discount = null,
+  freight = 0,
 ): number {
   const itemsSum = itemTotals.reduce((sum, total) => sum + total, 0)
   const subtotal = itemsSum + modelingTotal(modeling, defaultModelRate)
-  return subtotal - documentDiscountAmount(subtotal, discount)
+  return subtotal - documentDiscountAmount(subtotal, discount) + freight
 }
 
 /** O desconto do documento guardado na linha de quotes. */

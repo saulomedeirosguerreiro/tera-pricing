@@ -23,7 +23,7 @@ import {
   type CommissionStatus,
   type PeriodKey,
 } from '../../lib/quotes/commissionReport'
-import { totalOfQuote } from '../customers/customerStats'
+import { commissionBaseOfQuote } from '../customers/customerStats'
 import { CommissionKpis, CommissionOrders, PayBar, SellerCommissionTable } from './CommissionParts'
 
 const PERIOD_OPTIONS: { value: PeriodKey; label: string }[] = [
@@ -120,7 +120,7 @@ export default function CommissionsPage() {
       ? paidCommissionAlert(
           quote,
           commissionAmount(
-            totalOfQuote(quote, itemTotals, org.default_model_rate),
+            commissionBaseOfQuote(quote, itemTotals, org.default_model_rate),
             quote.commission_rate,
           ),
         )

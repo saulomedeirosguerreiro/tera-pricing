@@ -185,8 +185,35 @@ para qualquer item, não só acessórios. `isGift()` e `giftsValue()` ficam em
   cartão fecha com "Economia total" (brindes + descontos nos itens + desconto do pedido). Sem
   nenhuma vantagem o cartão não aparece. O orçamento não tem caixa de resumo: não mostra total nem contagem de
   itens e unidades (as quantidades já estão na tabela, e somá-las misturava unidades vendidas com
-  brindes); o cartão de vantagens fica sozinho à esquerda, com 60% da largura. O verde do cartão é fixo, não a cor da marca.
+  brindes); o cartão de vantagens ocupa a largura toda. O verde do cartão é fixo, não a cor da marca.
 - **WhatsApp:** o item sai com o valor riscado e "Brinde", mais a linha "Brindes (cortesia, não
   cobrado)".
 - **Margem:** brinde de produto impresso mantém o custo com receita zero, então reduz o lucro do
   documento. Brinde de acessório não tem custo e não afeta a margem.
+
+### Frete
+
+`quotes.freight_mode` (migration `20261214000042_quote_freight.sql`): `tbd` (a combinar, o
+padrão), `free` (grátis) ou `charged` (com valor, em `quotes.freight_value`; o check do banco só
+aceita valor nesse modo).
+
+- **Conta:** `total = (itens + modelagem − desconto) + frete`. O frete entra depois do desconto (o
+  percentual não incide sobre ele) e é repasse de custo: fica fora da comissão e da margem.
+  No app, `quoteTotal(..., discount, freight)` com `freightAmount(quote)`
+  (`src/lib/quotes/totals.ts`); quem calcula comissão ou margem chama sem o frete
+  (`commissionBaseOfQuote()`, `netTotal` no `QuoteEditor`). No banco, `_quote_total()` não mudou
+  (é a base da comissão) e a venda vale `_quote_total() + _quote_freight()`
+  (`_finance_sync_quote`). Os dois lados têm teste espelhado (`totals.test.ts` e
+  `quote_freight_test.sql`).
+- **Tela:** bloco "Entrega" do card "Cliente e condições" (`ConditionsCard.tsx`): Frete (A combinar
+  | Grátis | Com valor), valor em R$, "Detalhes da entrega" (`delivery_terms`) e o prazo. Ao
+  escolher Grátis ou Com valor, o texto padrão da empresa que fala de frete ("Retirada ou frete a
+  combinar") é limpo para não contradizer; voltando para A combinar com o campo vazio, ele volta.
+  Texto escrito à mão nunca é apagado (`deliveryTermsForFreight()` em `src/lib/quotes/delivery.ts`).
+  O resumo lateral mostra a linha "Frete".
+- **PDF:** Pagamento, Entrega e Validade são cartões cinza. O cartão "Entrega" reúne tudo: "Frete
+  grátis" ou "Frete: R$ …", os detalhes da entrega e a frase do prazo. Documento salvo antes de o
+  frete existir não mostra o padrão "frete a combinar" junto de um frete definido
+  (`deliveryDetails()`). Frete grátis também entra no cartão de vantagens, sem valor (não soma na
+  "Economia total"). No pedido, a conta mostra Subtotal, Desconto, Frete e Total.
+- **WhatsApp:** linha "Frete: R$ …" ou "Frete grátis" antes do total.

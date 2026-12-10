@@ -42,7 +42,7 @@ import {
 } from '../../../lib/quotes/discount'
 import { productKind } from '../../../lib/validation/products'
 import { materialSummary } from '../../../lib/quotes/materials'
-import { modelingTotal as calcModelingTotal } from '../../../lib/quotes/totals'
+import { freightMode, modelingTotal as calcModelingTotal } from '../../../lib/quotes/totals'
 import { buildWhatsappMessage, whatsappUrl } from '../../../lib/quotes/whatsapp'
 import {
   newCustomerNameSchema,
@@ -93,6 +93,8 @@ function toFormValues(quote: Quote): QuoteFormInput {
         ? quote.discount_kind
         : null,
     discount_value: quote.discount_value,
+    freight_mode: freightMode(quote.freight_mode),
+    freight_value: quote.freight_value ?? null,
     seller_id: quote.seller_id,
     delivery_days: quote.delivery_days,
     has_artwork: quote.has_artwork,
@@ -152,6 +154,8 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
   const sellerId = watch('seller_id')
   const commissionRate = watch('commission_rate')
   const discountValue = watch('discount_value')
+  const freightKind = watch('freight_mode')
+  const freightValue = watch('freight_value')
 
   const { data: items } = useQuery({
     queryKey: ['quote-items', quote.id],
@@ -208,12 +212,15 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
   const subtotal = itemsSubtotal + (modelingValue ?? 0)
   const discount = toDiscount(discountKind, discountValue)
   const discountAmount = documentDiscountAmount(subtotal, discount)
-  const total = subtotal - discountAmount
+  // Frete cobrado: soma no total depois do desconto; fica fora da comissão e da margem.
+  const freight = freightKind === 'charged' ? finite(freightValue ?? 0) : 0
+  const netTotal = subtotal - discountAmount
+  const total = netTotal + freight
   const sellerName = sellerId
     ? (sellers.find((s) => s.id === sellerId)?.name ??
       (sellerId === quote.seller_id ? quote.seller_name_snapshot : null))
     : null
-  const liveCommission = commissionAmount(total, commissionRate)
+  const liveCommission = commissionAmount(netTotal, commissionRate)
   const productionDays = timing.days + (modeling.on ? finite(modeling.days) : 0)
   const productionTime =
     itemList.length === 0 && !modeling.on ? '—' : daysLabel(productionDays, timing.hours)
@@ -221,8 +228,8 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
   const costs: CostSummary | null = useMemo(() => {
     // Orçamento rápido: itens digitados não têm custo — sem custo, margem seria falsa (100%).
     if (!showCosts || !costRows || quote.is_quick) return null
-    return costSummary(costRows, subtotal, total)
-  }, [showCosts, costRows, subtotal, total, quote.is_quick])
+    return costSummary(costRows, subtotal, netTotal)
+  }, [showCosts, costRows, subtotal, netTotal, quote.is_quick])
 
   async function refreshQuote() {
     await queryClient.invalidateQueries({ queryKey: ['quote', quote.id] })
@@ -450,6 +457,7 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
         }
       }),
       discount: discount ? { label: discountLabel(discount), amount: discountAmount } : null,
+      freight: freightKind === 'free' ? 'free' : freight,
       total,
       validityDays: quote.validity_days,
       paymentMethods: quote.payment_methods,
@@ -537,6 +545,7 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
                 className="flex flex-col gap-4"
               >
                 <ConditionsCard
+                  defaultDeliveryTerms={org.default_delivery_terms}
                   customer={{
                     customers,
                     choice: customerChoice,
@@ -607,6 +616,7 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
                 setValue('discount_value', value, { shouldDirty: true })
               },
             }}
+            freight={{ mode: freightKind, amount: freight }}
             total={total}
             commission={
               sellerId && sellerName ? (

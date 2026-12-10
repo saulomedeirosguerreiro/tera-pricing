@@ -1,7 +1,12 @@
 import type { Customer } from '../../lib/api/customers'
 import type { Quote } from '../../lib/api/quotes'
 import { money } from '../../lib/format'
-import { quoteDiscount, quoteTotal, type ModelingInput } from '../../lib/quotes/totals'
+import {
+  freightAmount,
+  quoteDiscount,
+  quoteTotal,
+  type ModelingInput,
+} from '../../lib/quotes/totals'
 
 export function quoteModeling(quote: Quote): ModelingInput {
   return {
@@ -34,7 +39,17 @@ export function totalOfQuote(
     quoteModeling(quote),
     defaultModelRate,
     quoteDiscount(quote),
+    freightAmount(quote),
   )
+}
+
+/** Base da comissão: o total do documento sem o frete (como commission_base no banco). */
+export function commissionBaseOfQuote(
+  quote: Quote,
+  itemTotalsByQuote: Record<string, number[]>,
+  defaultModelRate: number,
+): number {
+  return totalOfQuote(quote, itemTotalsByQuote, defaultModelRate) - freightAmount(quote)
 }
 
 export function acceptedTotal(

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { Quote } from '../../lib/api/quotes'
-import { acceptedTotal, countLabel, quotesByCustomer } from './customerStats'
+import {
+  acceptedTotal,
+  commissionBaseOfQuote,
+  countLabel,
+  quotesByCustomer,
+  totalOfQuote,
+} from './customerStats'
 
 function makeQuote(partial: Partial<Quote>): Quote {
   return {
@@ -42,6 +48,14 @@ describe('customerStats', () => {
     ]
     const totals = { a: [100, 20], b: [10], c: [999] }
     expect(acceptedTotal(quotes, totals, 80)).toBe(180)
+  })
+
+  it('o frete cobrado entra no total do documento, mas não na base da comissão', () => {
+    const quote = makeQuote({ id: 'a', freight_mode: 'charged', freight_value: 80 })
+    expect(totalOfQuote(quote, { a: [1000] }, 80)).toBe(1080)
+    expect(commissionBaseOfQuote(quote, { a: [1000] }, 80)).toBe(1000)
+    const free = makeQuote({ id: 'a', freight_mode: 'free', freight_value: null })
+    expect(totalOfQuote(free, { a: [1000] }, 80)).toBe(1000)
   })
 
   it('pluraliza', () => {

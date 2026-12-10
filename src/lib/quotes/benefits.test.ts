@@ -81,6 +81,29 @@ describe('quoteBenefits', () => {
     }
   })
 
+  it('frete grátis entra como vantagem, sem valor e sem economia total', () => {
+    const quote = quoteBenefits({
+      isOrder: false,
+      items: [line(100, 100, null, null)],
+      docDiscount: null,
+      docDiscountAmount: 0,
+      freeFreight: true,
+    })
+    expect(quote.benefits).toEqual([
+      { label: 'Frete grátis', detail: 'Entrega sem custo para você', value: 'Grátis' },
+    ])
+    const order = quoteBenefits({
+      isOrder: true,
+      items: [line(100, 100, null, null)],
+      docDiscount: null,
+      docDiscountAmount: 0,
+      freeFreight: true,
+    })
+    expect(order.benefits.length).toBe(1)
+    // Sem valor conhecido, o pedido não mostra "Economia total R$ 0,00".
+    expect(order.savings).toBeNull()
+  })
+
   it('dois brindes ficam no plural', () => {
     const { benefits } = quoteBenefits({
       isOrder: false,

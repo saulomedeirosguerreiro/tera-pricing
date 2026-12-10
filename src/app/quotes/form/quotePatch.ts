@@ -29,6 +29,8 @@ export function quoteHeaderPatch(
       : {}),
     discount_kind: hasDiscount ? values.discount_kind : null,
     discount_value: hasDiscount ? values.discount_value : null,
+    // O valor só existe no frete cobrado (check do banco).
+    freight_value: values.freight_mode === 'charged' ? values.freight_value : null,
     ...customer,
   }
 }

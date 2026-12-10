@@ -35,6 +35,8 @@ const values: QuoteFormInput = {
   discount_value: null,
   delivery_days: null,
   has_artwork: false,
+  freight_mode: 'tbd',
+  freight_value: null,
   seller_id: 's1',
   commission_rate: 7,
 }
@@ -52,6 +54,19 @@ describe('quoteHeaderPatch', () => {
     )
     expect(patch.discount_kind).toBeNull()
     expect(patch.discount_value).toBeNull()
+  })
+
+  it('o valor do frete só é gravado no frete com valor', () => {
+    const patch = (mode: 'tbd' | 'free' | 'charged') =>
+      quoteHeaderPatch(
+        quote,
+        { ...values, freight_mode: mode, freight_value: 80 },
+        sellers,
+        customer,
+      )
+    expect(patch('charged').freight_value).toBe(80)
+    expect(patch('free').freight_value).toBeNull()
+    expect(patch('tbd').freight_value).toBeNull()
   })
 
   it('sem vendedor não há comissão nem nome', () => {

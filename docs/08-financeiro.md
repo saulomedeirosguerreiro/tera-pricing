@@ -19,8 +19,9 @@ Numa venda: **Total** · **Recebido** (entradas ligadas a ela) · **A receber** 
 
 ## 2. Do pedido ao dinheiro
 
-1. Pedido **aceito** → o banco cria a venda (`sales.quote_id`), com o total do pedido. O total
-   acompanha qualquer mudança do pedido ou dos itens.
+1. Pedido **aceito** → o banco cria a venda (`sales.quote_id`), com o total do pedido, incluindo o
+   frete cobrado (`quotes.freight_value`; a comissão não inclui o frete). O total acompanha
+   qualquer mudança do pedido ou dos itens.
 2. No pedido (card "Venda e recebimentos") ou em Vendas: **Definir recebimento** — total, nº de
    parcelas, 1º vencimento e intervalo geram as parcelas; cada uma pode ser ajustada (valor, data,
    conta, forma) e marcada como "já recebido", o que lança a entrada na hora.

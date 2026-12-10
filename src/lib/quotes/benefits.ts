@@ -21,12 +21,15 @@ export function quoteBenefits({
   items,
   docDiscount,
   docDiscountAmount,
+  freeFreight = false,
 }: {
   isOrder: boolean
   items: BenefitItem[]
   docDiscount: Discount
   /** Valor que o desconto do documento tira do subtotal (documentDiscountAmount). */
   docDiscountAmount: number
+  /** Frete grátis: entra como vantagem, sem valor (não se sabe quanto custaria). */
+  freeFreight?: boolean
 }): { benefits: Benefit[]; savings: number | null } {
   const gifts = giftsValue(items)
   const giftCount = items.filter(isGift).length
@@ -66,6 +69,11 @@ export function quoteBenefits({
     })
   }
 
+  if (freeFreight) {
+    benefits.push({ label: 'Frete grátis', detail: 'Entrega sem custo para você', value: 'Grátis' })
+  }
+
+  // Só o que tem valor conhecido: o frete grátis não entra na conta.
   const savings = Math.round((gifts + itemDiscounts + docDiscountAmount) * 100) / 100
-  return { benefits, savings: isOrder && benefits.length > 0 ? savings : null }
+  return { benefits, savings: isOrder && savings > 0 ? savings : null }
 }

@@ -16,7 +16,7 @@ import { quoteNumber, type Quote, type QuoteItemLine } from '../../lib/api/quote
 import { money } from '../../lib/format'
 import { pdfImageBox, type PdfImage } from './pdfImage'
 import { quoteBenefits, type Benefit } from '../../lib/quotes/benefits'
-import { DELIVERY_PREFIX, deliveryText } from '../../lib/quotes/delivery'
+import { DELIVERY_PREFIX, deliveryDetails, deliveryText } from '../../lib/quotes/delivery'
 import {
   paymentMethodIconKind,
   paymentMethodLabel,
@@ -30,6 +30,8 @@ import {
   toDiscount,
 } from '../../lib/quotes/discount'
 import {
+  freightAmount,
+  freightMode,
   modelingTotal,
   quoteDiscount,
   quoteTotal,
@@ -127,9 +129,6 @@ const styles = StyleSheet.create({
   },
   // Savings read the same for every company, so this green is fixed, not the brand colour.
   benefitsCard: { flex: 1, borderRadius: 10, padding: 12, backgroundColor: '#EAF7F2' },
-  // Orçamento: o cartão fica sozinho na linha e não estica até a borda, para os valores não
-  // ficarem longe dos rótulos.
-  benefitsCardAlone: { flexGrow: 0, flexBasis: '60%' },
   benefitRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -162,13 +161,14 @@ const styles = StyleSheet.create({
   },
   totalLabel: { fontSize: 9, color: 'rgba(255,255,255,0.75)' },
   totalValue: { fontFamily: 'Helvetica-Bold', fontSize: 16 },
-  conditionsRow: { flexDirection: 'row', gap: 16, marginBottom: 16 },
+  // Sem alignItems: os cartões esticam e ficam com a mesma altura.
+  conditionsRow: { flexDirection: 'row', gap: 10, marginBottom: 16 },
+  conditionCard: { borderRadius: 10, padding: 12, backgroundColor: NEUTRAL_CARD },
   discountBlock: { minWidth: 180, marginBottom: 6, paddingHorizontal: 14 },
   discountLine: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 },
   discountValue: { fontFamily: 'Helvetica-Bold', color: '#0E7A5A' },
   priceStrike: { fontSize: 8, color: '#64708A', textDecoration: 'line-through' },
   giftTag: { fontFamily: 'Helvetica-Bold', fontSize: 8, color: '#0E7A5A' },
-  conditionsCol: { flex: 1 },
   methodsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 16 },
   methodBadge: {
     flexDirection: 'row',
@@ -299,16 +299,13 @@ function BenefitsCard({
   title,
   benefits,
   total,
-  alone,
 }: {
   title: string
   benefits: Benefit[]
   total: number | null
-  /** Sem nada ao lado (orçamento): largura limitada em vez de ocupar a linha toda. */
-  alone: boolean
 }) {
   return (
-    <View style={[styles.benefitsCard, alone ? styles.benefitsCardAlone : {}]}>
+    <View style={styles.benefitsCard}>
       <Text style={[styles.eyebrow, { color: '#0E7A5A', marginBottom: 2 }]}>{title}</Text>
       {benefits.map((benefit, index) => (
         <View key={benefit.label} style={[styles.benefitRow, index > 0 ? styles.benefitRule : {}]}>
@@ -366,11 +363,15 @@ export function QuoteDocument({
   const modelTotal = modelingTotal(modeling, org.default_model_rate)
   const docDiscount = quoteDiscount(quote)
   const deadline = deliveryText(quote.delivery_days, quote.has_artwork)
+  const freightKind = freightMode(quote.freight_mode)
+  const freight = freightAmount(quote)
+  const delivery = deliveryDetails(quote.delivery_terms, freightKind, org.default_delivery_terms)
   const grandTotal = quoteTotal(
     items.map((item) => item.total_snapshot),
     modeling,
     org.default_model_rate,
     docDiscount,
+    freight,
   )
   const subtotal = items.reduce((sum, item) => sum + item.total_snapshot, 0) + modelTotal
   const docDiscountAmount = documentDiscountAmount(subtotal, docDiscount)
@@ -381,6 +382,7 @@ export function QuoteDocument({
     items,
     docDiscount,
     docDiscountAmount,
+    freeFreight: freightKind === 'free',
   })
 
   const companyLines = [
@@ -519,36 +521,40 @@ export function QuoteDocument({
           })
         )}
 
-        {/* Orçamento não mostra total nem contagem: as quantidades já estão na tabela. Sem
-            vantagens sobra só o respiro antes das condições. */}
+        {/* Orçamento não mostra total nem contagem: as quantidades já estão na tabela. O cartão
+            de vantagens ocupa a linha toda; sem vantagens sobra só o respiro antes das condições. */}
         {isOrder || benefits.length > 0 ? (
-          <View
-            style={[styles.summaryRow, isOrder ? {} : { justifyContent: 'flex-start' }]}
-            wrap={false}
-          >
+          <View style={styles.summaryRow} wrap={false}>
             {benefits.length > 0 ? (
               <BenefitsCard
                 title={`Vantagens deste ${isOrder ? 'pedido' : 'orçamento'}`}
                 benefits={benefits}
                 total={savings}
-                alone={!isOrder}
               />
             ) : null}
             {isOrder ? (
               <View>
-                {hasDocDiscount && docDiscount ? (
+                {hasDocDiscount || freight > 0 ? (
                   <View style={styles.discountBlock}>
                     <View style={styles.discountLine}>
                       <Text style={styles.muted}>Subtotal</Text>
                       <Text>{money(subtotal)}</Text>
                     </View>
-                    <View style={styles.discountLine}>
-                      <Text style={styles.muted}>
-                        Desconto
-                        {docDiscount.kind === 'percent' ? ` (${discountLabel(docDiscount)})` : ''}
-                      </Text>
-                      <Text style={styles.discountValue}>-{money(docDiscountAmount)}</Text>
-                    </View>
+                    {hasDocDiscount && docDiscount ? (
+                      <View style={styles.discountLine}>
+                        <Text style={styles.muted}>
+                          Desconto
+                          {docDiscount.kind === 'percent' ? ` (${discountLabel(docDiscount)})` : ''}
+                        </Text>
+                        <Text style={styles.discountValue}>-{money(docDiscountAmount)}</Text>
+                      </View>
+                    ) : null}
+                    {freight > 0 ? (
+                      <View style={styles.discountLine}>
+                        <Text style={styles.muted}>Frete</Text>
+                        <Text>{money(freight)}</Text>
+                      </View>
+                    ) : null}
                   </View>
                 ) : null}
                 <View style={[styles.totalBox, { backgroundColor: primary }]}>
@@ -562,29 +568,40 @@ export function QuoteDocument({
           <View style={{ height: 16 }} />
         )}
 
-        <View style={styles.conditionsRow}>
-          <View style={styles.conditionsCol}>
-            <Text style={[styles.eyebrow, { marginBottom: 2 }]}>Pagamento</Text>
-            <Text>{quote.payment_terms}</Text>
+        {/* Tudo sobre a entrega fica no mesmo cartão: frete, detalhes e prazo. */}
+        <View style={styles.conditionsRow} wrap={false}>
+          <View style={[styles.conditionCard, { flex: 1 }]}>
+            <Text style={[styles.eyebrow, { marginBottom: 4 }]}>Pagamento</Text>
+            <Text style={{ color: NEUTRAL_TEXT }}>{quote.payment_terms || 'A combinar'}</Text>
           </View>
-          <View style={styles.conditionsCol}>
-            <Text style={[styles.eyebrow, { marginBottom: 2 }]}>Entrega</Text>
-            <Text>{quote.delivery_terms}</Text>
+          <View style={[styles.conditionCard, { flex: 1.6 }]}>
+            <Text style={[styles.eyebrow, { marginBottom: 4 }]}>Entrega</Text>
+            {freightKind === 'free' ? (
+              <Text style={[styles.label, { fontFamily: 'Helvetica-Bold', color: '#0E7A5A' }]}>
+                Frete grátis
+              </Text>
+            ) : null}
+            {freightKind === 'charged' ? (
+              <Text style={{ fontFamily: 'Helvetica-Bold' }}>Frete: {money(freight)}</Text>
+            ) : null}
+            {delivery ? <Text style={{ color: NEUTRAL_TEXT }}>{delivery}</Text> : null}
+            {freightKind === 'tbd' && !delivery && !deadline ? (
+              <Text style={{ color: NEUTRAL_TEXT }}>A combinar</Text>
+            ) : null}
+            {deadline ? (
+              <Text style={[styles.muted, { marginTop: 4 }]}>
+                <Text style={{ fontFamily: 'Helvetica-Bold' }}>{DELIVERY_PREFIX}</Text>
+                {deadline.slice(DELIVERY_PREFIX.length)}
+              </Text>
+            ) : null}
           </View>
           {!isOrder ? (
-            <View style={styles.conditionsCol}>
-              <Text style={[styles.eyebrow, { marginBottom: 2 }]}>Validade</Text>
-              <Text>{quote.validity_days} dias</Text>
+            <View style={[styles.conditionCard, { flex: 0.8 }]}>
+              <Text style={[styles.eyebrow, { marginBottom: 4 }]}>Validade</Text>
+              <Text style={{ color: NEUTRAL_TEXT }}>{quote.validity_days} dias</Text>
             </View>
           ) : null}
         </View>
-
-        {deadline ? (
-          <Text style={{ marginBottom: 16 }}>
-            <Text style={{ fontFamily: 'Helvetica-Bold' }}>{DELIVERY_PREFIX}</Text>
-            {deadline.slice(DELIVERY_PREFIX.length)}
-          </Text>
-        ) : null}
 
         {quote.payment_methods.length > 0 ? (
           <View>
@@ -609,7 +626,7 @@ export function QuoteDocument({
         ) : null}
 
         {quote.notes ? (
-          <View style={[styles.notesCard, { backgroundColor: NEUTRAL_CARD }]}>
+          <View style={[styles.notesCard, { backgroundColor: NEUTRAL_CARD }]} wrap={false}>
             <View style={styles.notesHeaderRow}>
               <View style={[styles.notesIcon, { backgroundColor: NEUTRAL_DOT }]} />
               <Text style={styles.eyebrow}>Observações</Text>
