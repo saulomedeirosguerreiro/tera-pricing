@@ -13,8 +13,7 @@ type BenefitItem = {
 
 /**
  * Brindes e descontos do documento, na ordem em que o cliente os lê. `savings` é quanto ele deixa
- * de pagar ao todo; só existe no pedido, porque o orçamento não mostra total e o desconto de
- * fechamento ainda não virou valor.
+ * de pagar ao todo; vale para orçamento e pedido, que fecham a conta do mesmo jeito.
  */
 export function quoteBenefits({
   isOrder,
@@ -23,6 +22,7 @@ export function quoteBenefits({
   docDiscountAmount,
   freeFreight = false,
 }: {
+  /** Só muda o rótulo do desconto do documento: "no pedido" ou "no orçamento". */
   isOrder: boolean
   items: BenefitItem[]
   docDiscount: Discount
@@ -50,22 +50,14 @@ export function quoteBenefits({
       value: `-${money(itemDiscounts)}`,
     })
   }
-  if (isOrder && docDiscount && docDiscountAmount > 0) {
+  if (docDiscount && docDiscountAmount > 0) {
     benefits.push({
-      label: 'Desconto no pedido',
+      label: `Desconto no ${isOrder ? 'pedido' : 'orçamento'}`,
       detail:
         docDiscount.kind === 'percent'
           ? `${discountLabel(docDiscount)} sobre o subtotal`
           : undefined,
       value: `-${money(docDiscountAmount)}`,
-    })
-  }
-  // Orçamento não mostra total: o desconto de fechamento aparece como foi combinado (% ou R$).
-  if (!isOrder && docDiscount) {
-    benefits.push({
-      label: 'Desconto no fechamento',
-      detail: 'Sobre o total, na confirmação do pedido',
-      value: discountLabel(docDiscount),
     })
   }
 
@@ -75,5 +67,5 @@ export function quoteBenefits({
 
   // Só o que tem valor conhecido: o frete grátis não entra na conta.
   const savings = Math.round((gifts + itemDiscounts + docDiscountAmount) * 100) / 100
-  return { benefits, savings: isOrder && savings > 0 ? savings : null }
+  return { benefits, savings: savings > 0 ? savings : null }
 }

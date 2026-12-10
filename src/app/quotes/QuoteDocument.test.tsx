@@ -162,7 +162,7 @@ describe('QuoteDocument (react-pdf)', () => {
     expect(await size(null, false)).toBe(await size(null))
   })
 
-  it('também gera pro tipo "pedido" (com total) e sem itens', async () => {
+  it('também gera pro tipo "pedido" e sem itens', async () => {
     const orderQuote: Quote = { ...quote, doc_type: 'order', payment_methods: [] }
     const blob = await pdf(
       <QuoteDocument org={org} quote={orderQuote} items={[]} products={products} />,

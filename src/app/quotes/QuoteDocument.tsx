@@ -521,52 +521,47 @@ export function QuoteDocument({
           })
         )}
 
-        {/* Orçamento não mostra total nem contagem: as quantidades já estão na tabela. O cartão
-            de vantagens ocupa a linha toda; sem vantagens sobra só o respiro antes das condições. */}
-        {isOrder || benefits.length > 0 ? (
-          <View style={styles.summaryRow} wrap={false}>
-            {benefits.length > 0 ? (
-              <BenefitsCard
-                title={`Vantagens deste ${isOrder ? 'pedido' : 'orçamento'}`}
-                benefits={benefits}
-                total={savings}
-              />
-            ) : null}
-            {isOrder ? (
-              <View>
-                {hasDocDiscount || freight > 0 ? (
-                  <View style={styles.discountBlock}>
-                    <View style={styles.discountLine}>
-                      <Text style={styles.muted}>Subtotal</Text>
-                      <Text>{money(subtotal)}</Text>
-                    </View>
-                    {hasDocDiscount && docDiscount ? (
-                      <View style={styles.discountLine}>
-                        <Text style={styles.muted}>
-                          Desconto
-                          {docDiscount.kind === 'percent' ? ` (${discountLabel(docDiscount)})` : ''}
-                        </Text>
-                        <Text style={styles.discountValue}>-{money(docDiscountAmount)}</Text>
-                      </View>
-                    ) : null}
-                    {freight > 0 ? (
-                      <View style={styles.discountLine}>
-                        <Text style={styles.muted}>Frete</Text>
-                        <Text>{money(freight)}</Text>
-                      </View>
-                    ) : null}
+        {/* Orçamento e pedido fecham a conta do mesmo jeito: o cliente lê o total no documento que
+            recebe, igual ao que aparece na tela e no WhatsApp. O cartão de vantagens fica à
+            esquerda do total; sem vantagens o total encosta na direita sozinho. */}
+        <View style={styles.summaryRow} wrap={false}>
+          {benefits.length > 0 ? (
+            <BenefitsCard
+              title={`Vantagens deste ${isOrder ? 'pedido' : 'orçamento'}`}
+              benefits={benefits}
+              total={savings}
+            />
+          ) : null}
+          <View>
+            {hasDocDiscount || freight > 0 ? (
+              <View style={styles.discountBlock}>
+                <View style={styles.discountLine}>
+                  <Text style={styles.muted}>Subtotal</Text>
+                  <Text>{money(subtotal)}</Text>
+                </View>
+                {hasDocDiscount && docDiscount ? (
+                  <View style={styles.discountLine}>
+                    <Text style={styles.muted}>
+                      Desconto
+                      {docDiscount.kind === 'percent' ? ` (${discountLabel(docDiscount)})` : ''}
+                    </Text>
+                    <Text style={styles.discountValue}>-{money(docDiscountAmount)}</Text>
                   </View>
                 ) : null}
-                <View style={[styles.totalBox, { backgroundColor: primary }]}>
-                  <Text style={styles.totalLabel}>Total do pedido</Text>
-                  <Text style={[styles.totalValue, { color: accent }]}>{money(grandTotal)}</Text>
-                </View>
+                {freight > 0 ? (
+                  <View style={styles.discountLine}>
+                    <Text style={styles.muted}>Frete</Text>
+                    <Text>{money(freight)}</Text>
+                  </View>
+                ) : null}
               </View>
             ) : null}
+            <View style={[styles.totalBox, { backgroundColor: primary }]}>
+              <Text style={styles.totalLabel}>Total do {isOrder ? 'pedido' : 'orçamento'}</Text>
+              <Text style={[styles.totalValue, { color: accent }]}>{money(grandTotal)}</Text>
+            </View>
           </View>
-        ) : (
-          <View style={{ height: 16 }} />
-        )}
+        </View>
 
         {/* Tudo sobre a entrega fica no mesmo cartão: frete, detalhes e prazo. */}
         <View style={styles.conditionsRow} wrap={false}>

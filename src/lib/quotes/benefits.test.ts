@@ -18,7 +18,7 @@ const items = [
 const percent4 = { kind: 'percent', value: 4 } as const
 
 describe('quoteBenefits', () => {
-  it('orçamento: brindes, desconto nos itens e desconto de fechamento, sem economia total', () => {
+  it('orçamento: brindes, desconto nos itens e desconto do orçamento em reais', () => {
     const { benefits, savings } = quoteBenefits({
       isOrder: false,
       items,
@@ -28,10 +28,12 @@ describe('quoteBenefits', () => {
     expect(benefits.map((b) => [b.label, plain(b.value)])).toEqual([
       ['Brindes', 'R$ 500,00'],
       ['Desconto nos itens', '-R$ 120,00'],
-      ['Desconto no fechamento', '4%'],
+      ['Desconto no orçamento', '-R$ 810,82'],
     ])
     expect(benefits[0].detail).toBe('1 item de cortesia, sem cobrança')
-    expect(savings).toBeNull()
+    expect(benefits[2].detail).toBe('4% sobre o subtotal')
+    // O orçamento mostra total, então a economia fecha o cartão igual ao pedido.
+    expect(savings).toBe(1430.82)
   })
 
   it('pedido: desconto do pedido em reais e a economia total somando tudo', () => {
@@ -65,7 +67,11 @@ describe('quoteBenefits', () => {
       docDiscount: { kind: 'amount', value: 50 },
       docDiscountAmount: 50,
     })
-    expect(plain(quote.benefits[0].value)).toBe('R$ 50,00')
+    expect([quote.benefits[0].label, plain(quote.benefits[0].value)]).toEqual([
+      'Desconto no orçamento',
+      '-R$ 50,00',
+    ])
+    expect(quote.benefits[0].detail).toBeUndefined()
   })
 
   it('sem brinde nem desconto não há vantagens nem economia', () => {

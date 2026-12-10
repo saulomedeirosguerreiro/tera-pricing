@@ -180,12 +180,13 @@ para qualquer item, não só acessórios. `isGift()` e `giftsValue()` ficam em
   resumo (`quoteBenefits()` em `src/lib/quotes/benefits.ts`, desenhado por `BenefitsCard` em
   `QuoteDocument.tsx`). Cada linha tem rótulo, explicação e valor: "Brindes" (valor cheio),
   "Desconto nos itens" (soma do que saiu do valor de lista, `itemDiscountsValue()`) e o desconto do
-  documento. No orçamento ele aparece como "Desconto no fechamento", do jeito que foi combinado (%
-  ou R$), porque o orçamento não mostra total; no pedido vira "Desconto no pedido" em reais e o
-  cartão fecha com "Economia total" (brindes + descontos nos itens + desconto do pedido). Sem
-  nenhuma vantagem o cartão não aparece. O orçamento não tem caixa de resumo: não mostra total nem contagem de
-  itens e unidades (as quantidades já estão na tabela, e somá-las misturava unidades vendidas com
-  brindes); o cartão de vantagens ocupa a largura toda. O verde do cartão é fixo, não a cor da marca.
+  documento, em reais, como "Desconto no orçamento" ou "Desconto no pedido". O cartão fecha com
+  "Economia total" (brindes + descontos nos itens + desconto do documento). Sem nenhuma vantagem o
+  cartão não aparece e o total encosta sozinho na direita. O orçamento e o pedido fecham a conta do
+  mesmo jeito: a caixa "Total do orçamento"/"Total do pedido" sempre aparece, com o mesmo valor que
+  o resumo da tela e a mensagem de WhatsApp mostram. O que o orçamento não tem é contagem de itens
+  e unidades (as quantidades já estão na tabela, e somá-las misturava unidades vendidas com
+  brindes). O verde do cartão é fixo, não a cor da marca.
 - **WhatsApp:** o item sai com o valor riscado e "Brinde", mais a linha "Brindes (cortesia, não
   cobrado)".
 - **Margem:** brinde de produto impresso mantém o custo com receita zero, então reduz o lucro do
@@ -215,5 +216,6 @@ aceita valor nesse modo).
   grátis" ou "Frete: R$ …", os detalhes da entrega e a frase do prazo. Documento salvo antes de o
   frete existir não mostra o padrão "frete a combinar" junto de um frete definido
   (`deliveryDetails()`). Frete grátis também entra no cartão de vantagens, sem valor (não soma na
-  "Economia total"). No pedido, a conta mostra Subtotal, Desconto, Frete e Total.
+  "Economia total"). A conta acima do total mostra Subtotal, Desconto e Frete sempre que há
+  desconto de documento ou frete cobrado; sem nenhum dos dois sobra só a caixa do total.
 - **WhatsApp:** linha "Frete: R$ …" ou "Frete grátis" antes do total.
