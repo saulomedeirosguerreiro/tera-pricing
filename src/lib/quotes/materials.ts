@@ -34,6 +34,12 @@ export function rollsFor(grams: number): number {
   return g > 0 ? Math.ceil(g / ROLL_GRAMS) : 0
 }
 
+/** Quantidade da simulação no produto: inteiro ≥ 1; qualquer outra coisa vira 1. */
+export function simQuantity(raw: string): number {
+  const n = Math.floor(Number(raw))
+  return Number.isFinite(n) && n >= 1 ? n : 1
+}
+
 export function materialSummary(
   items: MaterialItem[],
   filaments: MaterialFilament[],

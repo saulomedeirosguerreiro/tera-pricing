@@ -31,7 +31,22 @@ describe('MaterialsPanel', () => {
     render(
       <MaterialsPanel summary={{ colors: [], totalGrams: 0, totalRolls: 0, missingItems: 2 }} />,
     )
-    expect(screen.getByText(/Nenhum item deste pedido tem filamento/)).toBeInTheDocument()
+    expect(screen.getByText(/Nenhum item tem filamento/)).toBeInTheDocument()
     expect(screen.getByText(/2 itens sem dados de filamento/)).toBeInTheDocument()
+  })
+
+  it('texto vazio próprio, slot de controles e aviso de itens de fora desligável', () => {
+    render(
+      <MaterialsPanel
+        summary={{ colors: [], totalGrams: 0, totalRolls: 0, missingItems: 1 }}
+        emptyText="Preencha as gramas."
+        showMissing={false}
+      >
+        <span>controle</span>
+      </MaterialsPanel>,
+    )
+    expect(screen.getByText('Preencha as gramas.')).toBeInTheDocument()
+    expect(screen.getByText('controle')).toBeInTheDocument()
+    expect(screen.queryByText(/sem dados de filamento/)).not.toBeInTheDocument()
   })
 })

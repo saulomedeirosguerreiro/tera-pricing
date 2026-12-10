@@ -26,6 +26,7 @@ import { useOrg } from '../../lib/org/OrgProvider'
 import { productSchema, type ProductInput } from '../../lib/validation/products'
 import { FilamentsCard } from './FilamentsCard'
 import { asNumber, emptyFilament, MOBILE_INPUT } from './formShared'
+import { ProductMaterials } from './ProductMaterials'
 import { ProductSimulator } from './ProductSimulator'
 
 const FORM_ID = 'product-panel-data'
@@ -327,13 +328,16 @@ function ProductForm({
           aria-label="Simulador de preço"
           className={`lg:block ${tab === 'sim' ? 'block' : 'hidden'}`}
         >
-          {existing ? (
-            <ProductSimulator product={existing} role={role} />
-          ) : (
-            <Card className="p-5 text-sm text-muted">
-              Salve o produto para ver o simulador de preço.
-            </Card>
-          )}
+          <div className="flex flex-col gap-4">
+            {existing ? (
+              <ProductSimulator product={existing} role={role} />
+            ) : (
+              <Card className="p-5 text-sm text-muted">
+                Salve o produto para ver o simulador de preço.
+              </Card>
+            )}
+            <ProductMaterials control={control} />
+          </div>
         </aside>
       </div>
 

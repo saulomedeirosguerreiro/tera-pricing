@@ -159,15 +159,15 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
     enabled: showCosts,
   })
   const itemList = useMemo(() => items ?? [], [items])
-  // Materiais para produção (só pedido, uso interno): filamento por cor dos produtos dos itens.
-  const isOrder = quote.doc_type === 'order'
+  // Materiais para produção (orçamento e pedido, uso interno): filamento por cor dos produtos dos itens.
+  const hasItems = itemList.length > 0
   const productIds = [
     ...new Set(itemList.flatMap((item) => (item.product_id ? [item.product_id] : []))),
   ].sort()
   const { data: filaments, isLoading: filamentsLoading } = useQuery({
     queryKey: ['quote-filaments', productIds],
     queryFn: () => listFilamentsForProducts(productIds),
-    enabled: isOrder && items !== undefined,
+    enabled: hasItems,
   })
   const materials = filaments ? materialSummary(itemList, filaments) : null
   const { byItem, totals: timing } = useItemTiming(itemList)
@@ -597,7 +597,7 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
               ) : null
             }
             materials={
-              isOrder ? <MaterialsPanel summary={materials} loading={filamentsLoading} /> : null
+              hasItems ? <MaterialsPanel summary={materials} loading={filamentsLoading} /> : null
             }
             productionTime={productionTime}
             costs={costs}

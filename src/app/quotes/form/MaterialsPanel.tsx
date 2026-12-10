@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Card, CardHeader } from '../../../components/ui/Card'
 import { type MaterialSummary } from '../../../lib/quotes/materials'
 
@@ -7,15 +8,23 @@ const gramsLabel = (grams: number) => `${GRAMS.format(grams)} g`
 const rollsLabel = (rolls: number) => (rolls === 1 ? '1 rolo' : `${rolls} rolos`)
 
 /**
- * Materiais para produção (pedido): filamento por cor e rolos de 1 kg a comprar. Só no sistema —
- * não entra no PDF nem no WhatsApp.
+ * Materiais para produção (orçamento, pedido e simulação no produto): filamento por cor e rolos de
+ * 1 kg a comprar. Só no sistema — não entra no PDF nem no WhatsApp.
  */
 export function MaterialsPanel({
   summary,
   loading = false,
+  emptyText = 'Nenhum item tem filamento cadastrado no produto.',
+  showMissing = true,
+  children,
 }: {
   summary: MaterialSummary | null
   loading?: boolean
+  emptyText?: string
+  /** Aviso de itens que ficaram de fora (avulsos/sem filamento) — não faz sentido no produto. */
+  showMissing?: boolean
+  /** Controles logo abaixo do cabeçalho (ex.: quantidade da simulação no produto). */
+  children?: ReactNode
 }) {
   return (
     <Card className="p-4 sm:p-[22px]" aria-label="Materiais para produção">
@@ -23,12 +32,11 @@ export function MaterialsPanel({
         title="Materiais para produção"
         subtitle="Uso interno · não aparece para o cliente"
       />
+      {children}
       {loading || !summary ? (
         <p className="text-sm text-muted">Calculando…</p>
       ) : summary.colors.length === 0 ? (
-        <p className="text-sm text-muted">
-          Nenhum item deste pedido tem filamento cadastrado no produto.
-        </p>
+        <p className="text-sm text-muted">{emptyText}</p>
       ) : (
         <>
           <ul className="flex flex-col divide-y divide-divider text-sm">
@@ -55,7 +63,7 @@ export function MaterialsPanel({
           </div>
         </>
       )}
-      {summary && summary.missingItems > 0 ? (
+      {showMissing && summary && summary.missingItems > 0 ? (
         <p className="mt-3 text-[13px] text-muted">
           {summary.missingItems === 1
             ? '1 item sem dados de filamento (item avulso ou produto sem cores) ficou de fora.'
