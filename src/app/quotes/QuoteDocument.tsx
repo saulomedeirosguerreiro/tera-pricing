@@ -87,6 +87,8 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   avatarText: { fontFamily: 'Helvetica-Bold', fontSize: 10 },
+  // Contain, not cover: a wide logo must stay whole.
+  clientImage: { width: 36, height: 36, borderRadius: 6, objectFit: 'contain', marginRight: 8 },
   tableHead: { flexDirection: 'row', borderRadius: 8, paddingVertical: 6, paddingHorizontal: 8 },
   tableRow: {
     flexDirection: 'row',
@@ -263,11 +265,14 @@ export function QuoteDocument({
   quote,
   items,
   products,
+  clientImage,
 }: {
   org: Organization
   quote: Quote
   items: QuoteItemLine[]
   products: Product[]
+  /** Foto/logo do cliente já como data URI PNG ou JPEG (ver pdfImageSrc). Sem ela, as iniciais. */
+  clientImage?: string | null
 }) {
   const isOrder = quote.doc_type === 'order'
   const primary = org.brand_primary_color
@@ -354,11 +359,15 @@ export function QuoteDocument({
           <View style={[styles.paraBox, { backgroundColor: '#F6F7FB' }]}>
             <Text style={[styles.eyebrow, { marginBottom: 6 }]}>Para</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <View style={[styles.avatar, { backgroundColor: tint(primary, '1A') }]}>
-                <Text style={[styles.avatarText, { color: primary }]}>
-                  {clientInitials(quote.client_name_snapshot)}
-                </Text>
-              </View>
+              {clientImage ? (
+                <Image src={clientImage} style={styles.clientImage} />
+              ) : (
+                <View style={[styles.avatar, { backgroundColor: tint(primary, '1A') }]}>
+                  <Text style={[styles.avatarText, { color: primary }]}>
+                    {clientInitials(quote.client_name_snapshot)}
+                  </Text>
+                </View>
+              )}
               <View>
                 <Text style={styles.label}>{quote.client_name_snapshot || '—'}</Text>
                 {quote.client_contact ? (
@@ -554,4 +563,6 @@ export type QuoteDocumentData = {
   quote: Quote
   items: QuoteItemLine[]
   products: Product[]
+  /** URL pública da foto/logo do cliente no cadastro; vira `clientImage` na hora de gerar o PDF. */
+  clientImageUrl?: string | null
 }

@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Button } from '../../components/Button'
 import { TextField } from '../../components/TextField'
@@ -8,12 +8,13 @@ import { ImageDropzone } from '../../components/ui/ImageDropzone'
 import { publicAssetUrl } from '../../lib/api/organizations'
 import {
   createCustomer,
+  setCustomerImage,
   updateCustomer,
-  updateCustomerImagePath,
   uploadCustomerImage,
   type Customer,
 } from '../../lib/api/customers'
 import { friendlyError } from '../../lib/errors'
+import { fitImage } from '../../lib/images'
 import { customerSchema, type CustomerInput } from '../../lib/validation/customers'
 
 type CustomerFormProps = {
@@ -41,6 +42,10 @@ export function CustomerForm({
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const [uploading, setUploading] = useState(false)
+  // New customer: the image is picked before saving and uploaded right after the customer exists.
+  const [pending, setPending] = useState<{ file: File; url: string } | null>(null)
+  const pendingUrl = pending?.url
+  useEffect(() => (pendingUrl ? () => URL.revokeObjectURL(pendingUrl) : undefined), [pendingUrl])
   const {
     register,
     handleSubmit,
@@ -60,7 +65,17 @@ export function CustomerForm({
         setSaved(true)
         onSaved?.()
       } else {
-        await onCreated(await createCustomer(orgId, values))
+        const created = await createCustomer(orgId, values)
+        if (pending) {
+          try {
+            const path = await uploadCustomerImage(orgId, created.id, pending.file)
+            await setCustomerImage(created, path)
+            created.image_path = path
+          } catch {
+            // The customer is saved; the image can be sent again from the customer's own form.
+          }
+        }
+        await onCreated(created)
       }
     } catch (err) {
       setError(friendlyError(err, 'Não foi possível salvar.'))
@@ -68,12 +83,16 @@ export function CustomerForm({
   }
 
   async function handleImageChange(file: File) {
-    if (!customer) return
-    setUploading(true)
     setError(null)
+    const image = await fitImage(file)
+    if (!customer) {
+      setPending({ file: image, url: URL.createObjectURL(image) })
+      return
+    }
+    setUploading(true)
     try {
-      const path = await uploadCustomerImage(orgId, customer.id, file)
-      await updateCustomerImagePath(customer.id, path)
+      const path = await uploadCustomerImage(orgId, customer.id, image)
+      await setCustomerImage(customer, path)
       await onChanged()
     } catch (err) {
       setError(friendlyError(err, 'Não foi possível enviar a foto.'))
@@ -81,6 +100,30 @@ export function CustomerForm({
       setUploading(false)
     }
   }
+
+  async function removeImage() {
+    if (!customer) {
+      setPending(null)
+      return
+    }
+    if (!window.confirm('Remover a foto do cliente?')) return
+    setError(null)
+    setUploading(true)
+    try {
+      await setCustomerImage(customer, null)
+      await onChanged()
+    } catch (err) {
+      setError(friendlyError(err, 'Não foi possível remover a foto.'))
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const imageUrl = customer
+    ? customer.image_path
+      ? publicAssetUrl(customer.image_path)
+      : null
+    : (pending?.url ?? null)
 
   return (
     <form
@@ -106,18 +149,29 @@ export function CustomerForm({
         />
       </div>
 
-      <ImageDropzone
-        label="Foto ou logo do cliente"
-        hint="Aparece na lista e no detalhe do cliente"
-        previewUrl={customer?.image_path ? publicAssetUrl(customer.image_path) : null}
-        placeholder={
-          <Avatar name={customer?.name ?? '?'} size={48} shape="rounded" variant="soft" />
-        }
-        uploading={uploading}
-        disabled={!customer}
-        disabledHint="Salve o cliente para poder enviar uma foto."
-        onFile={(file) => void handleImageChange(file)}
-      />
+      <div className="flex flex-col gap-1.5">
+        <ImageDropzone
+          label="Foto ou logo do cliente"
+          hint="Opcional · aparece nos orçamentos, nos pedidos e no PDF"
+          previewUrl={imageUrl}
+          placeholder={
+            <Avatar name={customer?.name ?? '?'} size={48} shape="rounded" variant="soft" />
+          }
+          uploading={uploading}
+          maxSizeMb={10}
+          onFile={(file) => void handleImageChange(file)}
+        />
+        {imageUrl ? (
+          <button
+            type="button"
+            disabled={uploading}
+            onClick={() => void removeImage()}
+            className="self-start text-[13px] font-semibold text-danger hover:underline disabled:opacity-50 max-sm:min-h-11"
+          >
+            Remover foto
+          </button>
+        ) : null}
+      </div>
 
       {error ? (
         <p role="alert" className="text-sm text-bad">

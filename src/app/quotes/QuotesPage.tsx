@@ -9,6 +9,7 @@ import { Badge, QuickBadge, StatusBadge } from '../../components/ui/Badge'
 import { Card } from '../../components/ui/Card'
 import { PageBody, PageHeader } from '../../components/ui/PageHeader'
 import { Segmented } from '../../components/ui/Segmented'
+import { customerImageUrls, listCustomers } from '../../lib/api/customers'
 import {
   listQuoteItemTotalsByQuote,
   listQuotes,
@@ -76,6 +77,16 @@ export default function QuotesPage() {
     queryFn: listQuotePaymentStatus,
     enabled: !!org,
   })
+
+  // Foto/logo do cadastro para os avatares; sem ela (ou cliente excluído) ficam as iniciais.
+  const { data: customers } = useQuery({
+    queryKey: ['customers', org?.id],
+    queryFn: () => listCustomers(org!.id),
+    enabled: !!org,
+  })
+  const customerImages = useMemo(() => customerImageUrls(customers), [customers])
+  const imageOf = (quote: Quote) =>
+    (quote.customer_id && customerImages.get(quote.customer_id)) || null
 
   const counts = useMemo(() => {
     const result: Record<string, number> = { all: quotes?.length ?? 0 }
@@ -207,6 +218,7 @@ export default function QuotesPage() {
                 quotes={filtered}
                 totalFor={totalFor}
                 paymentOf={(q) => paymentByQuote?.get(q.id)}
+                imageOf={imageOf}
               />
               <ul className="divide-y divide-divider lg:hidden">
                 {filtered.map((quote) => (
@@ -215,6 +227,7 @@ export default function QuotesPage() {
                     quote={quote}
                     total={totalFor(quote)}
                     payment={paymentByQuote?.get(quote.id)}
+                    imageUrl={imageOf(quote)}
                   />
                 ))}
               </ul>
@@ -264,10 +277,12 @@ function QuotesTable({
   quotes,
   totalFor,
   paymentOf,
+  imageOf,
 }: {
   quotes: Quote[]
   totalFor: (quote: Quote) => number
   paymentOf: (quote: Quote) => PaymentSituation | undefined
+  imageOf: (quote: Quote) => string | null
 }) {
   const navigate = useNavigate()
   return (
@@ -317,7 +332,12 @@ function QuotesTable({
               </td>
               <td className="px-3 py-3">
                 <span className="flex items-center gap-3">
-                  <Avatar name={quote.client_name_snapshot} size={34} variant="soft" />
+                  <Avatar
+                    name={quote.client_name_snapshot}
+                    src={imageOf(quote)}
+                    size={34}
+                    variant="soft"
+                  />
                   <span className="font-medium text-ink">{quote.client_name_snapshot}</span>
                 </span>
               </td>
@@ -344,10 +364,12 @@ function QuoteCard({
   quote,
   total,
   payment,
+  imageUrl,
 }: {
   quote: Quote
   total: number
   payment: PaymentSituation | undefined
+  imageUrl: string | null
 }) {
   return (
     <li>
@@ -355,7 +377,7 @@ function QuoteCard({
         to={`/quotes/${quote.id}`}
         className="flex min-h-[72px] items-center gap-3 px-4 py-3 hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-mint-dark"
       >
-        <Avatar name={quote.client_name_snapshot} size={44} variant="soft" />
+        <Avatar name={quote.client_name_snapshot} src={imageUrl} size={44} variant="soft" />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
             <span className="truncate text-[15px] font-semibold text-ink">

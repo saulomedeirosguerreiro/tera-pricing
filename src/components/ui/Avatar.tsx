@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { initials } from '../../lib/text'
 
 const PALETTE = ['#22305a', '#0b7a5c', '#4a5a85', '#8a3d0c', '#5b3fa0', '#075c45']
@@ -31,12 +32,15 @@ export function Avatar({
     borderRadius: radius,
     fontSize: Math.max(11, Math.round(size * 0.34)),
   }
-  if (src) {
+  // A broken image falls back to the initials instead of the browser's broken-image icon.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  if (src && src !== failedSrc) {
     return (
       <img
         src={src}
         alt=""
         aria-hidden="true"
+        onError={() => setFailedSrc(src)}
         className={`shrink-0 object-cover ${className}`}
         style={style}
       />

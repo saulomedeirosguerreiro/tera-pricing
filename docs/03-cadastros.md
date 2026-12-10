@@ -41,11 +41,21 @@ motor de cálculo em TypeScript, que é a Fase 2d.
    porque era single-user. Como `operator` não pode ler `filament_price_kg` (é dado de custo), o
    placeholder agora é um texto genérico ("Vazio usa o preço padrão do modelo de operação") em vez
    do valor numérico — evitaria vazar custo para quem não deveria ver.
-3. **Produto/cliente novos precisam ser salvos antes de receber foto.** Como o caminho no Storage
-   usa o id do produto/cliente (`<org_id>/products/<id>.<ext>`), não dá para subir a imagem antes
-   de o registro existir. Ao criar um produto, o formulário navega para a tela de edição dele
-   (`/products/:id`) para então permitir o upload; ao criar um cliente, o formulário permanece
-   aberto no mesmo lugar, trocando de "Novo cliente" para "Editar cliente".
+3. **Produto novo precisa ser salvo antes de receber foto.** Como o caminho no Storage usa o id do
+   produto (`<org_id>/products/<id>.<ext>`), não dá para subir a imagem antes de o registro
+   existir. Ao criar um produto, o formulário navega para a tela de edição dele (`/products/:id`)
+   para então permitir o upload.
+
+   **Cliente segue o padrão do vendedor** (`src/lib/api/customers.ts`, `CustomerForm.tsx`): a foto
+   ou logo pode ser escolhida já no "Novo cliente" (fica como prévia e sobe logo depois de o
+   cliente ser criado; se o envio falhar, o cliente fica salvo e a foto pode ser reenviada). O
+   arquivo vai para `<org_id>/customers/<id>-<timestamp>.<ext>`: um nome novo a cada envio evita
+   que a foto trocada continue antiga no cache. Trocar ou remover a foto apaga o arquivo anterior,
+   e excluir o cliente apaga a foto. Antes do envio, `fitImage()` (`src/lib/images.ts`) reduz a
+   imagem para até 512 px **sem cortar** (logo larga continua inteira); SVG sobe como está. A
+   imagem aparece na tela de Clientes, na lista de orçamentos e pedidos, nos orçamentos recentes
+   do painel e no PDF (ver `docs/05-orcamentos.md`).
+
 4. **Zod + números do React Hook Form**: os schemas usam `z.number()` puro (não `z.coerce.number()`
    nem `z.preprocess`) em todo campo numérico, e a conversão de string→número (ou string vazia→`null`
    nos campos opcionais como `max_per_plate`/`price_per_kg`/`contact`) acontece no lado do formulário

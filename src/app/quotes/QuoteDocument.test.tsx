@@ -1,3 +1,5 @@
+// @vitest-environment node
+// Node, não jsdom: sob jsdom o pdfkit não reconhece o Buffer da imagem e falha ao embutir.
 import { pdf } from '@react-pdf/renderer'
 import { describe, expect, it } from 'vitest'
 import type { Organization } from '../../lib/api/organizations'
@@ -128,6 +130,27 @@ describe('QuoteDocument (react-pdf)', () => {
     ).toBlob()
     expect(blob.size).toBeGreaterThan(0)
     expect(blob.type).toBe('application/pdf')
+  })
+
+  it('com a foto do cliente, a imagem entra no PDF no lugar das iniciais', async () => {
+    // PNG 1x1, como o pdfImageSrc entrega (data URI).
+    const clientImage =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+    const size = async (image: string | null) =>
+      (
+        await pdf(
+          <QuoteDocument
+            org={org}
+            quote={quote}
+            items={items}
+            products={products}
+            clientImage={image}
+          />,
+        ).toBlob()
+      ).size
+    const withImage = await size(clientImage)
+    expect(withImage).toBeGreaterThan(0)
+    expect(withImage).not.toBe(await size(null))
   })
 
   it('também gera pro tipo "pedido" (com total) e sem itens', async () => {

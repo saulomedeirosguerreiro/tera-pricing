@@ -85,7 +85,7 @@ export default function CustomersPage() {
   async function handleDelete(customer: Customer) {
     if (!window.confirm(`Excluir "${customer.name}"? Orçamentos já feitos continuam intactos.`))
       return
-    await deleteCustomer(customer.id)
+    await deleteCustomer(customer)
     select(null)
     await Promise.all([
       invalidate(),

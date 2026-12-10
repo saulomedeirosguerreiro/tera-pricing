@@ -32,7 +32,7 @@ export function RecentQuotes({ items, now }: { items: RecentQuote[]; now: Date }
         <p className="py-4 text-sm text-muted">Nenhum orçamento ainda.</p>
       ) : (
         <ul className="flex flex-col gap-2 lg:gap-0">
-          {items.map(({ quote, total, units }) => (
+          {items.map(({ quote, total, units, imageUrl }) => (
             <li key={quote.id}>
               <Link
                 to={`/quotes/${quote.id}`}
@@ -40,6 +40,7 @@ export function RecentQuotes({ items, now }: { items: RecentQuote[]; now: Date }
               >
                 <Avatar
                   name={quote.client_name_snapshot}
+                  src={imageUrl}
                   variant="soft"
                   shape="rounded"
                   size={40}

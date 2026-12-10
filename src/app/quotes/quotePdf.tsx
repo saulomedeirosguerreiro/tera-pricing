@@ -1,5 +1,6 @@
 import { pdf } from '@react-pdf/renderer'
 import { quoteNumber, type Quote } from '../../lib/api/quotes'
+import { pdfImageSrc } from './pdfImage'
 import { QuoteDocument, type QuoteDocumentData } from './QuoteDocument'
 
 function filenameSlug(value: string): string {
@@ -13,8 +14,9 @@ function filenameSlug(value: string): string {
 }
 
 /** Gera o PDF no navegador. A pré-visualização mostra exatamente este arquivo. */
-export function quotePdfBlob(data: QuoteDocumentData): Promise<Blob> {
-  return pdf(<QuoteDocument {...data} />).toBlob()
+export async function quotePdfBlob({ clientImageUrl, ...data }: QuoteDocumentData): Promise<Blob> {
+  const clientImage = clientImageUrl ? await pdfImageSrc(clientImageUrl) : null
+  return pdf(<QuoteDocument {...data} clientImage={clientImage} />).toBlob()
 }
 
 export function quotePdfFilename(quote: Quote): string {

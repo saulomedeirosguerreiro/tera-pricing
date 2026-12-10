@@ -12,7 +12,7 @@ import { PageBody } from '../../../components/ui/PageHeader'
 import { Segmented } from '../../../components/ui/Segmented'
 import { tiers } from '../../../lib/calc/tiers'
 import { createCustomer, type Customer } from '../../../lib/api/customers'
-import type { Organization } from '../../../lib/api/organizations'
+import { publicAssetUrl, type Organization } from '../../../lib/api/organizations'
 import type { Seller } from '../../../lib/api/sellers'
 import { listFilamentsForProducts, listProducts } from '../../../lib/api/products'
 import {
@@ -344,6 +344,12 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
     }
   }
 
+  /** Foto/logo atual do cadastro do cliente, para o PDF. */
+  function clientImageUrl(customerId: string | null): string | null {
+    const path = customers.find((c) => c.id === customerId)?.image_path
+    return path ? publicAssetUrl(path) : null
+  }
+
   /** Cliente que o documento mostraria agora (escolhido na tela, mesmo sem salvar). */
   function currentCustomer() {
     if (customerChoice === 'new') {
@@ -374,6 +380,8 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
       data: {
         ...pdfData,
         quote: previewQuote(quote, values, sellers, currentCustomer()),
+        // Cliente escolhido na tela, mesmo sem salvar; "novo cliente" ainda não tem foto.
+        clientImageUrl: clientImageUrl(customerChoice === 'new' ? null : customerChoice),
       },
     })
   }
@@ -398,7 +406,13 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
     }
   }
 
-  const pdfData = { org, quote, items: itemList, products: products ?? [] }
+  const pdfData = {
+    org,
+    quote,
+    items: itemList,
+    products: products ?? [],
+    clientImageUrl: clientImageUrl(quote.customer_id),
+  }
 
   async function handleDownload() {
     setDownloading(true)

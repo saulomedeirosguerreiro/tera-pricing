@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { canSeeCosts } from '../../components/layout/nav'
-import { listCustomers } from '../../lib/api/customers'
+import { customerImageUrls, listCustomers } from '../../lib/api/customers'
 import { calculateQuoteTiers } from '../../lib/api/pricing'
 import { listProducts } from '../../lib/api/products'
 import {
@@ -67,7 +67,13 @@ async function fetchTiers(
   return tiers
 }
 
-export type RecentQuote = { quote: Quote; total: number; units: number | null }
+export type RecentQuote = {
+  quote: Quote
+  total: number
+  units: number | null
+  /** Foto/logo atual do cliente no cadastro, quando houver. */
+  imageUrl: string | null
+}
 
 export type DashboardData = {
   isLoading: boolean
@@ -150,6 +156,10 @@ export function useDashboardData(period: PeriodKey, now: Date): DashboardData {
     [quotes, days, now],
   )
   const recentQuotes = useMemo(() => quotes.slice(0, RECENT_COUNT), [quotes])
+  const customerImages = useMemo(
+    () => customerImageUrls(customersQuery.data),
+    [customersQuery.data],
+  )
 
   const costIds = useMemo(
     () => [...currentDocs, ...previousDocs].map((d) => d.id),
@@ -248,6 +258,7 @@ export function useDashboardData(period: PeriodKey, now: Date): DashboardData {
       quote,
       total: totals[quote.id] ?? 0,
       units: linesQuery.isSuccess ? (unitsByQuote.get(quote.id) ?? 0) : null,
+      imageUrl: (quote.customer_id && customerImages.get(quote.customer_id)) || null,
     })),
     top: {
       items: topProducts(topLines, showCosts ? currentCosts : null),
