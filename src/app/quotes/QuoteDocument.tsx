@@ -15,6 +15,7 @@ import type { Product } from '../../lib/api/products'
 import { quoteNumber, type Quote, type QuoteItemLine } from '../../lib/api/quotes'
 import { money } from '../../lib/format'
 import { pdfImageBox, type PdfImage } from './pdfImage'
+import { quoteBenefits, type Benefit } from '../../lib/quotes/benefits'
 import { DELIVERY_PREFIX, deliveryText } from '../../lib/quotes/delivery'
 import {
   paymentMethodIconKind,
@@ -25,7 +26,6 @@ import {
   discountedUnit,
   discountLabel,
   documentDiscountAmount,
-  giftsValue,
   isGift,
   toDiscount,
 } from '../../lib/quotes/discount'
@@ -111,7 +111,35 @@ const styles = StyleSheet.create({
     borderColor: '#E6E9F2',
     marginRight: 8,
   },
-  summaryRow: { flexDirection: 'row', justifyContent: 'flex-end', marginVertical: 16 },
+  summaryRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'flex-start',
+    gap: 16,
+    marginVertical: 16,
+  },
+  // Savings read the same for every company, so this green is fixed, not the brand colour.
+  benefitsCard: { flex: 1, borderRadius: 10, padding: 12, backgroundColor: '#EAF7F2' },
+  benefitRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 12,
+    paddingVertical: 6,
+  },
+  benefitRule: { borderTopWidth: 1, borderTopColor: '#CFEBDF' },
+  benefitValue: { fontFamily: 'Helvetica-Bold', fontSize: 11, color: '#0E7A5A' },
+  benefitTotal: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 6,
+    borderRadius: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+    backgroundColor: '#0E7A5A',
+  },
+  benefitTotalText: { fontFamily: 'Helvetica-Bold', color: '#FFFFFF' },
   totalBox: {
     borderRadius: 8,
     paddingVertical: 10,
@@ -120,6 +148,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'baseline',
+    gap: 14,
   },
   totalLabel: { fontSize: 9, color: 'rgba(255,255,255,0.75)' },
   totalValue: { fontFamily: 'Helvetica-Bold', fontSize: 16 },
@@ -129,8 +158,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingVertical: 8,
     paddingHorizontal: 12,
-    fontSize: 9,
-    color: '#64708A',
+    minWidth: 180,
   },
   conditionsRow: { flexDirection: 'row', gap: 16, marginBottom: 16 },
   discountBlock: { minWidth: 180, marginBottom: 6, paddingHorizontal: 14 },
@@ -261,6 +289,41 @@ function ItemTotal({ item }: { item: QuoteItemLine }) {
   )
 }
 
+/**
+ * Cartão "Vantagens": brindes e descontos com rótulo, explicação e valor alinhado, em vez de
+ * frases soltas. `total` (só no pedido) fecha o cartão com quanto o cliente economizou.
+ */
+function BenefitsCard({
+  title,
+  benefits,
+  total,
+}: {
+  title: string
+  benefits: Benefit[]
+  total: number | null
+}) {
+  return (
+    <View style={styles.benefitsCard}>
+      <Text style={[styles.eyebrow, { color: '#0E7A5A', marginBottom: 2 }]}>{title}</Text>
+      {benefits.map((benefit, index) => (
+        <View key={benefit.label} style={[styles.benefitRow, index > 0 ? styles.benefitRule : {}]}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.label}>{benefit.label}</Text>
+            {benefit.detail ? <Text style={styles.muted}>{benefit.detail}</Text> : null}
+          </View>
+          <Text style={styles.benefitValue}>{benefit.value}</Text>
+        </View>
+      ))}
+      {total != null ? (
+        <View style={styles.benefitTotal}>
+          <Text style={[styles.benefitTotalText, { fontSize: 9 }]}>Economia total</Text>
+          <Text style={[styles.benefitTotalText, { fontSize: 11 }]}>{money(total)}</Text>
+        </View>
+      ) : null}
+    </View>
+  )
+}
+
 export function QuoteDocument({
   org,
   quote,
@@ -302,9 +365,13 @@ export function QuoteDocument({
   const docDiscountAmount = documentDiscountAmount(subtotal, docDiscount)
   const effectiveRate = modeling.rate ?? org.default_model_rate
   const totalUnits = items.reduce((sum, item) => sum + item.quantity, 0)
-  // Brindes: o valor cheio aparece no documento, mas já está fora do subtotal e do total.
-  const giftsTotal = giftsValue(items)
   const hasDocDiscount = !!docDiscount && docDiscountAmount > 0
+  const { benefits, savings } = quoteBenefits({
+    isOrder,
+    items,
+    docDiscount,
+    docDiscountAmount,
+  })
 
   const companyLines = [
     org.doc_cnpj ? `CNPJ ${org.doc_cnpj}` : null,
@@ -440,32 +507,29 @@ export function QuoteDocument({
           })
         )}
 
-        <View style={styles.summaryRow}>
+        <View style={styles.summaryRow} wrap={false}>
+          {benefits.length > 0 ? (
+            <BenefitsCard
+              title={`Vantagens deste ${isOrder ? 'pedido' : 'orçamento'}`}
+              benefits={benefits}
+              total={savings}
+            />
+          ) : null}
           {isOrder ? (
             <View>
-              {hasDocDiscount || giftsTotal > 0 ? (
+              {hasDocDiscount && docDiscount ? (
                 <View style={styles.discountBlock}>
-                  {giftsTotal > 0 ? (
-                    <View style={styles.discountLine}>
-                      <Text style={styles.muted}>Brindes (não cobrado)</Text>
-                      <Text style={styles.priceStrike}>{money(giftsTotal)}</Text>
-                    </View>
-                  ) : null}
-                  {hasDocDiscount && docDiscount ? (
-                    <>
-                      <View style={styles.discountLine}>
-                        <Text style={styles.muted}>Subtotal</Text>
-                        <Text>{money(subtotal)}</Text>
-                      </View>
-                      <View style={styles.discountLine}>
-                        <Text style={styles.muted}>
-                          Desconto
-                          {docDiscount.kind === 'percent' ? ` (${discountLabel(docDiscount)})` : ''}
-                        </Text>
-                        <Text style={styles.discountValue}>-{money(docDiscountAmount)}</Text>
-                      </View>
-                    </>
-                  ) : null}
+                  <View style={styles.discountLine}>
+                    <Text style={styles.muted}>Subtotal</Text>
+                    <Text>{money(subtotal)}</Text>
+                  </View>
+                  <View style={styles.discountLine}>
+                    <Text style={styles.muted}>
+                      Desconto
+                      {docDiscount.kind === 'percent' ? ` (${discountLabel(docDiscount)})` : ''}
+                    </Text>
+                    <Text style={styles.discountValue}>-{money(docDiscountAmount)}</Text>
+                  </View>
                 </View>
               ) : null}
               <View style={[styles.totalBox, { backgroundColor: primary }]}>
@@ -474,21 +538,12 @@ export function QuoteDocument({
               </View>
             </View>
           ) : (
-            <View style={{ alignItems: 'flex-end' }}>
-              <Text style={styles.neutralSummary}>
-                {items.length} {items.length === 1 ? 'item' : 'itens'} · {totalUnits} unidades —
-                total definido na confirmação do pedido
+            <View style={styles.neutralSummary}>
+              <Text style={styles.label}>
+                {items.length} {items.length === 1 ? 'item' : 'itens'} ·{' '}
+                {totalUnits.toLocaleString('pt-BR')} unidades
               </Text>
-              {giftsTotal > 0 ? (
-                <Text style={[styles.discountValue, { marginTop: 6, fontSize: 9 }]}>
-                  Brindes no valor de {money(giftsTotal)}, sem cobrança
-                </Text>
-              ) : null}
-              {docDiscount ? (
-                <Text style={[styles.discountValue, { marginTop: 6, fontSize: 9 }]}>
-                  Desconto de {discountLabel(docDiscount)} aplicado no fechamento
-                </Text>
-              ) : null}
+              <Text style={styles.muted}>Total definido na confirmação do pedido</Text>
             </View>
           )}
         </View>

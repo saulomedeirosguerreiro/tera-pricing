@@ -95,6 +95,19 @@ export function giftsValue(items: GiftFields[]): number {
   return round2(sum)
 }
 
+/**
+ * Quanto os descontos dados nos itens tiram do valor de lista. Brinde fica de fora: ele é contado
+ * em giftsValue, e somar os dois contaria o mesmo valor duas vezes.
+ */
+export function itemDiscountsValue(items: (GiftFields & { total_snapshot: number })[]): number {
+  const sum = items.reduce(
+    (acc, item) =>
+      acc + (isGift(item) ? 0 : Math.max(0, item.list_total_snapshot - item.total_snapshot)),
+    0,
+  )
+  return round2(sum)
+}
+
 export const GIFT_DISCOUNT = { kind: 'percent', value: 100 } as const
 
 /** Preço "de lista" da unidade de um item (antes do desconto do item). */

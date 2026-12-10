@@ -173,8 +173,14 @@ para qualquer item, não só acessórios. `isGift()` e `giftsValue()` ficam em
 - **Tela:** "Marcar como brinde" no editor de desconto do item (`ItemDiscountSheet.tsx`); a linha
   ganha a etiqueta "Brinde" e o resumo mostra "Brindes (não cobrado)" com o valor cheio riscado.
 - **PDF:** a linha mostra o preço unitário cheio e, na coluna Total, o valor riscado com "Brinde".
-  O resumo traz "Brindes (não cobrado)" no pedido e "Brindes no valor de R$ X, sem cobrança" no
-  orçamento.
+  Brindes e descontos ficam juntos no cartão **"Vantagens deste orçamento/pedido"**, à esquerda do
+  resumo (`quoteBenefits()` em `src/lib/quotes/benefits.ts`, desenhado por `BenefitsCard` em
+  `QuoteDocument.tsx`). Cada linha tem rótulo, explicação e valor: "Brindes" (valor cheio),
+  "Desconto nos itens" (soma do que saiu do valor de lista, `itemDiscountsValue()`) e o desconto do
+  documento. No orçamento ele aparece como "Desconto no fechamento", do jeito que foi combinado (%
+  ou R$), porque o orçamento não mostra total; no pedido vira "Desconto no pedido" em reais e o
+  cartão fecha com "Economia total" (brindes + descontos nos itens + desconto do pedido). Sem
+  nenhuma vantagem o cartão não aparece. O verde do cartão é fixo, não a cor da marca.
 - **WhatsApp:** o item sai com o valor riscado e "Brinde", mais a linha "Brindes (cortesia, não
   cobrado)".
 - **Margem:** brinde de produto impresso mantém o custo com receita zero, então reduz o lucro do

@@ -6,6 +6,7 @@ import {
   documentDiscountAmount,
   giftsValue,
   isGift,
+  itemDiscountsValue,
   itemDiscountError,
   toDiscount,
 } from './discount'
@@ -66,6 +67,22 @@ describe('brinde', () => {
     expect(isGift(line('percent', 99, 50))).toBe(false)
     expect(isGift(line('amount', 100, 50))).toBe(false)
     expect(isGift(line(null, null, 50))).toBe(false)
+  })
+
+  it('desconto nos itens soma o que saiu do valor de lista, sem contar brinde', () => {
+    const withTotal = (kind: string | null, value: number | null, list: number, total: number) => ({
+      ...line(kind, value, list),
+      total_snapshot: total,
+    })
+    expect(
+      itemDiscountsValue([
+        withTotal('percent', 100, 2500, 0),
+        withTotal('percent', 10, 300, 270),
+        withTotal('amount', 1, 80, 70),
+        withTotal(null, null, 80, 80),
+      ]),
+    ).toBe(40)
+    expect(itemDiscountsValue([])).toBe(0)
   })
 
   it('soma o valor cheio só dos brindes', () => {
