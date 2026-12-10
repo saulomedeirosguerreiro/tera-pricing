@@ -138,7 +138,7 @@ describe('QuoteDocument (react-pdf)', () => {
     const src =
       'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
     const clientImage: PdfImage = { src, width: 1, height: 1 }
-    const size = async (image: PdfImage | null) =>
+    const size = async (image: PdfImage | null, clientShowName = true) =>
       (
         await pdf(
           <QuoteDocument
@@ -147,12 +147,17 @@ describe('QuoteDocument (react-pdf)', () => {
             items={items}
             products={products}
             clientImage={image}
+            clientShowName={clientShowName}
           />,
         ).toBlob()
       ).size
     const withImage = await size(clientImage)
     expect(withImage).toBeGreaterThan(0)
     expect(withImage).not.toBe(await size(null))
+    // Logo que já traz o nome: o nome some do bloco "Para".
+    expect(await size(clientImage, false)).not.toBe(withImage)
+    // Sem logo o nome aparece sempre, mesmo com a opção desligada.
+    expect(await size(null, false)).toBe(await size(null))
   })
 
   it('também gera pro tipo "pedido" (com total) e sem itens', async () => {

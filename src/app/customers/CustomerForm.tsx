@@ -52,7 +52,11 @@ export function CustomerForm({
     formState: { errors, isSubmitting },
   } = useForm<CustomerInput>({
     resolver: zodResolver(customerSchema),
-    defaultValues: { name: customer?.name ?? '', contact: customer?.contact ?? '' },
+    defaultValues: {
+      name: customer?.name ?? '',
+      contact: customer?.contact ?? '',
+      show_name_with_logo: customer?.show_name_with_logo ?? true,
+    },
   })
 
   async function onSubmit(values: CustomerInput) {
@@ -170,6 +174,23 @@ export function CustomerForm({
           >
             Remover foto
           </button>
+        ) : null}
+        {/* Só faz sentido com imagem: sem logo o PDF mostra sempre o nome. */}
+        {imageUrl ? (
+          <label className="mt-1 flex cursor-pointer items-start gap-2.5 text-sm text-ink max-sm:min-h-11">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-mint-dark"
+              {...register('show_name_with_logo')}
+            />
+            <span>
+              <span className="block font-medium">Mostrar o nome ao lado da logo no PDF</span>
+              <span className="block text-[13px] text-muted">
+                Desmarque se a logo já traz o nome do cliente escrito, para ele não aparecer
+                repetido.
+              </span>
+            </span>
+          </label>
         ) : null}
       </div>
 

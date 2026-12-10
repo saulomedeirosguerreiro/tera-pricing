@@ -89,14 +89,14 @@ isOneToOne: false
                   ]
                 },"customers": {
                   Row: {
-                    "contact": string | null,"created_at": string,"id": string,"image_path": string | null,"name": string,"organization_id": string,"updated_at": string
+                    "contact": string | null,"created_at": string,"id": string,"image_path": string | null,"name": string,"organization_id": string,"show_name_with_logo": boolean,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "contact"?: string | null,"created_at"?: string,"id"?: string,"image_path"?: string | null,"name": string,"organization_id": string,"updated_at"?: string
+                    "contact"?: string | null,"created_at"?: string,"id"?: string,"image_path"?: string | null,"name": string,"organization_id": string,"show_name_with_logo"?: boolean,"updated_at"?: string
                   }
                   Update: {
-                    "contact"?: string | null,"created_at"?: string,"id"?: string,"image_path"?: string | null,"name"?: string,"organization_id"?: string,"updated_at"?: string
+                    "contact"?: string | null,"created_at"?: string,"id"?: string,"image_path"?: string | null,"name"?: string,"organization_id"?: string,"show_name_with_logo"?: boolean,"updated_at"?: string
                   }
                   Relationships: [
                     {

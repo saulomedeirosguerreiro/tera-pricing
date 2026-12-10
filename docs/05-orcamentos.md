@@ -140,7 +140,10 @@ que o PostgREST usaria), simulando `operator` via `set_config('request.jwt.claim
    `pdfImageSrc()` (`src/app/quotes/pdfImage.ts`), que baixa, reduz a 256 px e entrega um data URI
    PNG; qualquer falha devolve `null` e o PDF sai com as iniciais. Na lista de orçamentos/pedidos
    e nos orçamentos recentes do painel, o `Avatar` recebe a mesma foto (`customerImageUrls()`), e
-   volta às iniciais se a imagem não carregar.
+   volta às iniciais se a imagem não carregar. Se o cadastro do cliente estiver com "Mostrar o
+   nome ao lado da logo no PDF" desmarcado (`show_name_with_logo = false`), o nome some do bloco
+   "Para" e fica só a logo com o contato. Sem logo, ou se ela falhar ao carregar, o nome aparece
+   sempre: o documento nunca fica sem identificar o cliente.
 
 ## 6. Perguntas em aberto
 

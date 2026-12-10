@@ -312,6 +312,7 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
         const created = await createCustomer(org.id, {
           name: parsed.data,
           contact: newCustomerContact.trim() || null,
+          show_name_with_logo: true,
         })
         customerId = created.id
         clientName = created.name
@@ -344,10 +345,14 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
     }
   }
 
-  /** Foto/logo atual do cadastro do cliente, para o PDF. */
-  function clientImageUrl(customerId: string | null): string | null {
-    const path = customers.find((c) => c.id === customerId)?.image_path
-    return path ? publicAssetUrl(path) : null
+  /** Foto/logo atual do cadastro do cliente e se o nome aparece ao lado dela, para o PDF. */
+  function clientBranding(customerId: string | null) {
+    const customer = customers.find((c) => c.id === customerId)
+    return {
+      clientImageUrl: customer?.image_path ? publicAssetUrl(customer.image_path) : null,
+      // Tolerante a banco sem a coluna ainda: só esconde o nome com um false explícito.
+      clientShowName: customer?.show_name_with_logo !== false,
+    }
   }
 
   /** Cliente que o documento mostraria agora (escolhido na tela, mesmo sem salvar). */
@@ -381,7 +386,7 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
         ...pdfData,
         quote: previewQuote(quote, values, sellers, currentCustomer()),
         // Cliente escolhido na tela, mesmo sem salvar; "novo cliente" ainda não tem foto.
-        clientImageUrl: clientImageUrl(customerChoice === 'new' ? null : customerChoice),
+        ...clientBranding(customerChoice === 'new' ? null : customerChoice),
       },
     })
   }
@@ -411,7 +416,7 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
     quote,
     items: itemList,
     products: products ?? [],
-    clientImageUrl: clientImageUrl(quote.customer_id),
+    ...clientBranding(quote.customer_id),
   }
 
   async function handleDownload() {

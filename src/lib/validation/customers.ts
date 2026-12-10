@@ -5,5 +5,7 @@ import { z } from 'zod'
 export const customerSchema = z.object({
   name: z.string().trim().min(1, 'Informe o nome do cliente.'),
   contact: z.string().trim().nullable(),
+  /** false = a logo já traz o nome; o PDF não repete o nome ao lado dela. */
+  show_name_with_logo: z.boolean(),
 })
 export type CustomerInput = z.infer<typeof customerSchema>

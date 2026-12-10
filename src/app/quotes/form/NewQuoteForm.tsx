@@ -77,6 +77,7 @@ export function NewQuoteForm({ orgId, customers, sellers, org, userId }: NewQuot
     const created = await createCustomer(orgId, {
       name: parsed.data,
       contact: newContact.trim() || null,
+      show_name_with_logo: true,
     })
     return { id: created.id, name: created.name }
   }

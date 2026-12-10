@@ -330,6 +330,7 @@ export function QuoteDocument({
   items,
   products,
   clientImage,
+  clientShowName = true,
 }: {
   org: Organization
   quote: Quote
@@ -337,8 +338,13 @@ export function QuoteDocument({
   products: Product[]
   /** Foto/logo do cliente já pronta para o PDF (ver pdfImageSrc). Sem ela, as iniciais. */
   clientImage?: PdfImage | null
+  /** false = a logo já traz o nome do cliente; só vale quando há `clientImage`. */
+  clientShowName?: boolean
 }) {
   const isOrder = quote.doc_type === 'order'
+  // Sem a logo (cliente sem imagem, ou imagem que falhou) o nome aparece sempre: o documento
+  // nunca fica sem identificar o cliente.
+  const showClientName = clientShowName || !clientImage
   const primary = org.brand_primary_color
   const accent = org.brand_accent_color
   const today = new Date()
@@ -440,7 +446,9 @@ export function QuoteDocument({
                 </View>
               )}
               <View>
-                <Text style={styles.label}>{quote.client_name_snapshot || '—'}</Text>
+                {showClientName ? (
+                  <Text style={styles.label}>{quote.client_name_snapshot || '—'}</Text>
+                ) : null}
                 {quote.client_contact ? (
                   <Text style={styles.muted}>{quote.client_contact}</Text>
                 ) : null}
@@ -624,4 +632,6 @@ export type QuoteDocumentData = {
   products: Product[]
   /** URL pública da foto/logo do cliente no cadastro; vira `clientImage` na hora de gerar o PDF. */
   clientImageUrl?: string | null
+  /** Opção do cadastro do cliente: mostrar o nome ao lado da logo (padrão: sim). */
+  clientShowName?: boolean
 }

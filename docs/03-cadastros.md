@@ -58,6 +58,12 @@ motor de cálculo em TypeScript, que é a Fase 2d.
    a logo aparece inteira num quadro branco, em vez de ser cortada para preencher (o corte,
    `cover`, continua valendo para a foto do vendedor, que já sobe quadrada).
 
+   **Nome ao lado da logo no PDF** (`customers.show_name_with_logo`, migration
+   `20261213000041`, padrão `true`): quando a logo do cliente já é o nome escrito, o bloco "Para"
+   do PDF mostraria o nome duas vezes. O formulário tem a caixa "Mostrar o nome ao lado da logo no
+   PDF", que só aparece quando o cliente tem imagem; desmarcada, o PDF mostra só a logo (e o
+   contato). É uma opção do cadastro, não de cada orçamento, porque é uma característica da logo.
+
 4. **Zod + números do React Hook Form**: os schemas usam `z.number()` puro (não `z.coerce.number()`
    nem `z.preprocess`) em todo campo numérico, e a conversão de string→número (ou string vazia→`null`
    nos campos opcionais como `max_per_plate`/`price_per_kg`/`contact`) acontece no lado do formulário

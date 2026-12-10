@@ -36,7 +36,56 @@ const existing = {
   name: 'Ateliê Nimbus',
   contact: null,
   image_path: 'org1/customers/c9-old.webp',
+  show_name_with_logo: true,
 } as Customer
+
+describe('CustomerForm · nome ao lado da logo no PDF', () => {
+  const option = 'Mostrar o nome ao lado da logo no PDF'
+
+  it('sem imagem a opção não aparece e o cliente nasce mostrando o nome', async () => {
+    const onCreated = vi.fn()
+    render(<CustomerForm orgId="org1" onCreated={onCreated} onChanged={vi.fn()} />)
+    expect(screen.queryByLabelText(new RegExp(option))).not.toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Nome'), 'Casa Alecrim')
+    await userEvent.click(screen.getByRole('button', { name: 'Criar cliente' }))
+    await waitFor(() => expect(onCreated).toHaveBeenCalled())
+    expect(api.createCustomer).toHaveBeenCalledWith('org1', {
+      name: 'Casa Alecrim',
+      contact: null,
+      show_name_with_logo: true,
+    })
+  })
+
+  it('com logo vem marcada; desmarcar e salvar grava false', async () => {
+    api.updateCustomer.mockResolvedValue(undefined)
+    const onChanged = vi.fn()
+    render(
+      <CustomerForm orgId="org1" customer={existing} onCreated={vi.fn()} onChanged={onChanged} />,
+    )
+    const checkbox = screen.getByLabelText(new RegExp(option))
+    expect(checkbox).toBeChecked()
+    await userEvent.click(checkbox)
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }))
+    await waitFor(() => expect(onChanged).toHaveBeenCalled())
+    expect(api.updateCustomer).toHaveBeenCalledWith('c9', {
+      name: 'Ateliê Nimbus',
+      contact: null,
+      show_name_with_logo: false,
+    })
+  })
+
+  it('cliente que já esconde o nome abre com a opção desmarcada', () => {
+    render(
+      <CustomerForm
+        orgId="org1"
+        customer={{ ...existing, show_name_with_logo: false }}
+        onCreated={vi.fn()}
+        onChanged={vi.fn()}
+      />,
+    )
+    expect(screen.getByLabelText(new RegExp(option))).not.toBeChecked()
+  })
+})
 
 describe('CustomerForm · foto', () => {
   it('cliente existente: envia na hora e troca a foto', async () => {
