@@ -392,20 +392,19 @@ function ProductForm({
             aria-label="Simulador de preço"
             className={`lg:block ${tab === 'sim' ? 'block' : 'hidden'}`}
           >
-            <div className="flex flex-col gap-4">
-              {existing ? (
-                <ProductSimulator product={existing} role={role} />
-              ) : (
-                <Card className="p-5 text-sm text-muted">
-                  Salve o produto para ver o simulador de preço.
-                </Card>
-              )}
-              <ProductMaterials control={control} />
-            </div>
+            {existing ? (
+              <ProductSimulator product={existing} role={role} />
+            ) : (
+              <Card className="p-5 text-sm text-muted">
+                Salve o produto para ver o simulador de preço.
+              </Card>
+            )}
           </aside>
         )}
       </div>
 
+      {/* Os materiais saem dos filamentos, então vêm depois deles. No celular cada um fica na aba
+          de sempre: Filamentos em Dados, Materiais no Simulador. */}
       {isAccessory ? null : (
         <div className={`mt-6 lg:block ${tab === 'data' ? 'block' : 'hidden'}`}>
           <FilamentsCard
@@ -414,6 +413,12 @@ function ProductForm({
             setValue={setValue}
             errors={errors}
           />
+        </div>
+      )}
+
+      {isAccessory ? null : (
+        <div className={`mt-6 lg:block ${tab === 'sim' ? 'block' : 'hidden'}`}>
+          <ProductMaterials control={control} />
         </div>
       )}
 
