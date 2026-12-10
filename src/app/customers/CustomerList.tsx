@@ -63,6 +63,7 @@ export function CustomerList({
                   <Avatar
                     name={customer.name}
                     src={customer.image_path ? publicAssetUrl(customer.image_path) : null}
+                    fit="contain"
                     size={44}
                   />
                   <span className="min-w-0 flex-1">

@@ -54,7 +54,9 @@ motor de cálculo em TypeScript, que é a Fase 2d.
    e excluir o cliente apaga a foto. Antes do envio, `fitImage()` (`src/lib/images.ts`) reduz a
    imagem para até 512 px **sem cortar** (logo larga continua inteira); SVG sobe como está. A
    imagem aparece na tela de Clientes, na lista de orçamentos e pedidos, nos orçamentos recentes
-   do painel e no PDF (ver `docs/05-orcamentos.md`).
+   do painel e no PDF (ver `docs/05-orcamentos.md`). Nesses avatares o `Avatar` usa `fit="contain"`:
+   a logo aparece inteira num quadro branco, em vez de ser cortada para preencher (o corte,
+   `cover`, continua valendo para a foto do vendedor, que já sobe quadrada).
 
 4. **Zod + números do React Hook Form**: os schemas usam `z.number()` puro (não `z.coerce.number()`
    nem `z.preprocess`) em todo campo numérico, e a conversão de string→número (ou string vazia→`null`

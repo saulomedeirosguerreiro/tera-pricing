@@ -335,6 +335,7 @@ function QuotesTable({
                   <Avatar
                     name={quote.client_name_snapshot}
                     src={imageOf(quote)}
+                    fit="contain"
                     size={34}
                     variant="soft"
                   />
@@ -377,7 +378,13 @@ function QuoteCard({
         to={`/quotes/${quote.id}`}
         className="flex min-h-[72px] items-center gap-3 px-4 py-3 hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-mint-dark"
       >
-        <Avatar name={quote.client_name_snapshot} src={imageUrl} size={44} variant="soft" />
+        <Avatar
+          name={quote.client_name_snapshot}
+          src={imageUrl}
+          fit="contain"
+          size={44}
+          variant="soft"
+        />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
             <span className="truncate text-[15px] font-semibold text-ink">

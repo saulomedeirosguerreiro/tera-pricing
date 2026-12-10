@@ -14,6 +14,7 @@ import { publicAssetUrl, type Organization } from '../../lib/api/organizations'
 import type { Product } from '../../lib/api/products'
 import { quoteNumber, type Quote, type QuoteItemLine } from '../../lib/api/quotes'
 import { money } from '../../lib/format'
+import { pdfImageBox, type PdfImage } from './pdfImage'
 import { DELIVERY_PREFIX, deliveryText } from '../../lib/quotes/delivery'
 import {
   paymentMethodIconKind,
@@ -88,7 +89,7 @@ const styles = StyleSheet.create({
   },
   avatarText: { fontFamily: 'Helvetica-Bold', fontSize: 10 },
   // Contain, not cover: a wide logo must stay whole.
-  clientImage: { width: 36, height: 36, borderRadius: 6, objectFit: 'contain', marginRight: 8 },
+  clientImage: { borderRadius: 4, objectFit: 'contain', marginRight: 8 },
   tableHead: { flexDirection: 'row', borderRadius: 8, paddingVertical: 6, paddingHorizontal: 8 },
   tableRow: {
     flexDirection: 'row',
@@ -271,8 +272,8 @@ export function QuoteDocument({
   quote: Quote
   items: QuoteItemLine[]
   products: Product[]
-  /** Foto/logo do cliente já como data URI PNG ou JPEG (ver pdfImageSrc). Sem ela, as iniciais. */
-  clientImage?: string | null
+  /** Foto/logo do cliente já pronta para o PDF (ver pdfImageSrc). Sem ela, as iniciais. */
+  clientImage?: PdfImage | null
 }) {
   const isOrder = quote.doc_type === 'order'
   const primary = org.brand_primary_color
@@ -360,7 +361,10 @@ export function QuoteDocument({
             <Text style={[styles.eyebrow, { marginBottom: 6 }]}>Para</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               {clientImage ? (
-                <Image src={clientImage} style={styles.clientImage} />
+                <Image
+                  src={clientImage.src}
+                  style={[styles.clientImage, pdfImageBox(clientImage)]}
+                />
               ) : (
                 <View style={[styles.avatar, { backgroundColor: tint(primary, '1A') }]}>
                   <Text style={[styles.avatarText, { color: primary }]}>

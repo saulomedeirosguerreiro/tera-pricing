@@ -41,6 +41,7 @@ export function RecentQuotes({ items, now }: { items: RecentQuote[]; now: Date }
                 <Avatar
                   name={quote.client_name_snapshot}
                   src={imageUrl}
+                  fit="contain"
                   variant="soft"
                   shape="rounded"
                   size={40}

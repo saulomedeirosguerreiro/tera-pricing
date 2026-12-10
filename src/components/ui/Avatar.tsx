@@ -16,6 +16,7 @@ export function Avatar({
   size = 40,
   shape = 'circle',
   variant = 'solid',
+  fit = 'cover',
   className = '',
 }: {
   name: string
@@ -23,6 +24,11 @@ export function Avatar({
   size?: number
   shape?: 'circle' | 'rounded'
   variant?: 'solid' | 'soft'
+  /**
+   * `cover` preenche e corta (foto de pessoa). `contain` mostra a imagem inteira num quadro branco
+   * de cantos arredondados (logo de cliente: uma logo larga não pode ser cortada).
+   */
+  fit?: 'cover' | 'contain'
   className?: string
 }) {
   const radius = shape === 'circle' ? '999px' : `${Math.round(size / 4)}px`
@@ -34,6 +40,24 @@ export function Avatar({
   }
   // A broken image falls back to the initials instead of the browser's broken-image icon.
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  if (src && src !== failedSrc && fit === 'contain') {
+    // Always a rounded tile, even where the initials are a circle: a circle would clip the corners
+    // of a square logo.
+    return (
+      <img
+        src={src}
+        alt=""
+        aria-hidden="true"
+        onError={() => setFailedSrc(src)}
+        className={`box-border shrink-0 border border-line-soft bg-white object-contain ${className}`}
+        style={{
+          ...style,
+          borderRadius: Math.round(size / 4),
+          padding: Math.max(2, Math.round(size * 0.06)),
+        }}
+      />
+    )
+  }
   if (src && src !== failedSrc) {
     return (
       <img

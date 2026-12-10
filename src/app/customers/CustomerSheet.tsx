@@ -98,6 +98,7 @@ export function CustomerSheet(props: CustomerSheetProps) {
             <Avatar
               name={customer.name}
               src={customer.image_path ? publicAssetUrl(customer.image_path) : null}
+              fit="contain"
               size={56}
               shape="rounded"
               className="font-display"

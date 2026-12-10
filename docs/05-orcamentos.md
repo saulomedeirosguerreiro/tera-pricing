@@ -133,8 +133,7 @@ que o PostgREST usaria), simulando `operator` via `set_config('request.jwt.claim
 4. **Documento mostra foto do produto** buscando `image_path` na lista de produtos já carregada
    pela tela (pro seletor de item), em vez de uma segunda consulta por item.
 5. **Foto/logo do cliente no PDF e nas listas.** No bloco "Para" do PDF de orçamento e de pedido, a
-   imagem do cadastro do cliente entra no lugar do círculo de iniciais (36 pt, `objectFit:
-contain`); cliente sem imagem continua com as iniciais. É sempre a **foto atual** do cadastro,
+   imagem do cadastro do cliente entra no lugar do círculo de iniciais (36 pt de altura e largura proporcional, até 96 pt, para uma logo larga continuar legível: `pdfImageBox()`); cliente sem imagem continua com as iniciais. É sempre a **foto atual** do cadastro,
    achada por `quote.customer_id` na lista de clientes já carregada: não há snapshot da imagem no
    orçamento, então um PDF antigo gerado de novo mostra a foto de hoje. Como o react-pdf só lê PNG
    e JPEG e uma imagem remota que falha derrubaria o documento, `quotePdfBlob()` passa a URL por

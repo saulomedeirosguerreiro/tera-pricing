@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import type { Organization } from '../../lib/api/organizations'
 import type { Product } from '../../lib/api/products'
 import type { Quote, QuoteItemLine } from '../../lib/api/quotes'
+import type { PdfImage } from './pdfImage'
 import { clientInitials, QuoteDocument } from './QuoteDocument'
 
 describe('clientInitials', () => {
@@ -133,10 +134,11 @@ describe('QuoteDocument (react-pdf)', () => {
   })
 
   it('com a foto do cliente, a imagem entra no PDF no lugar das iniciais', async () => {
-    // PNG 1x1, como o pdfImageSrc entrega (data URI).
-    const clientImage =
+    // PNG 1x1, como o pdfImageSrc entrega (data URI + tamanho).
+    const src =
       'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
-    const size = async (image: string | null) =>
+    const clientImage: PdfImage = { src, width: 1, height: 1 }
+    const size = async (image: PdfImage | null) =>
       (
         await pdf(
           <QuoteDocument

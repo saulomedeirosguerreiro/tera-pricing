@@ -28,6 +28,7 @@ export function CustomerDetail({
             <Avatar
               name={customer.name}
               src={customer.image_path ? publicAssetUrl(customer.image_path) : null}
+              fit="contain"
               size={64}
               shape="rounded"
               className="font-display"
