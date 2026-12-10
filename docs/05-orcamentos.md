@@ -183,7 +183,9 @@ para qualquer item, não só acessórios. `isGift()` e `giftsValue()` ficam em
   documento. No orçamento ele aparece como "Desconto no fechamento", do jeito que foi combinado (%
   ou R$), porque o orçamento não mostra total; no pedido vira "Desconto no pedido" em reais e o
   cartão fecha com "Economia total" (brindes + descontos nos itens + desconto do pedido). Sem
-  nenhuma vantagem o cartão não aparece. O verde do cartão é fixo, não a cor da marca.
+  nenhuma vantagem o cartão não aparece. O orçamento não tem caixa de resumo: não mostra total nem contagem de
+  itens e unidades (as quantidades já estão na tabela, e somá-las misturava unidades vendidas com
+  brindes); o cartão de vantagens fica sozinho à esquerda, com 60% da largura. O verde do cartão é fixo, não a cor da marca.
 - **WhatsApp:** o item sai com o valor riscado e "Brinde", mais a linha "Brindes (cortesia, não
   cobrado)".
 - **Margem:** brinde de produto impresso mantém o custo com receita zero, então reduz o lucro do

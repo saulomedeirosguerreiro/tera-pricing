@@ -127,6 +127,9 @@ const styles = StyleSheet.create({
   },
   // Savings read the same for every company, so this green is fixed, not the brand colour.
   benefitsCard: { flex: 1, borderRadius: 10, padding: 12, backgroundColor: '#EAF7F2' },
+  // Orçamento: o cartão fica sozinho na linha e não estica até a borda, para os valores não
+  // ficarem longe dos rótulos.
+  benefitsCardAlone: { flexGrow: 0, flexBasis: '60%' },
   benefitRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -159,14 +162,6 @@ const styles = StyleSheet.create({
   },
   totalLabel: { fontSize: 9, color: 'rgba(255,255,255,0.75)' },
   totalValue: { fontFamily: 'Helvetica-Bold', fontSize: 16 },
-  neutralSummary: {
-    borderWidth: 1,
-    borderColor: '#E6E9F2',
-    borderRadius: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    minWidth: 180,
-  },
   conditionsRow: { flexDirection: 'row', gap: 16, marginBottom: 16 },
   discountBlock: { minWidth: 180, marginBottom: 6, paddingHorizontal: 14 },
   discountLine: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 },
@@ -304,13 +299,16 @@ function BenefitsCard({
   title,
   benefits,
   total,
+  alone,
 }: {
   title: string
   benefits: Benefit[]
   total: number | null
+  /** Sem nada ao lado (orçamento): largura limitada em vez de ocupar a linha toda. */
+  alone: boolean
 }) {
   return (
-    <View style={styles.benefitsCard}>
+    <View style={[styles.benefitsCard, alone ? styles.benefitsCardAlone : {}]}>
       <Text style={[styles.eyebrow, { color: '#0E7A5A', marginBottom: 2 }]}>{title}</Text>
       {benefits.map((benefit, index) => (
         <View key={benefit.label} style={[styles.benefitRow, index > 0 ? styles.benefitRule : {}]}>
@@ -377,7 +375,6 @@ export function QuoteDocument({
   const subtotal = items.reduce((sum, item) => sum + item.total_snapshot, 0) + modelTotal
   const docDiscountAmount = documentDiscountAmount(subtotal, docDiscount)
   const effectiveRate = modeling.rate ?? org.default_model_rate
-  const totalUnits = items.reduce((sum, item) => sum + item.quantity, 0)
   const hasDocDiscount = !!docDiscount && docDiscountAmount > 0
   const { benefits, savings } = quoteBenefits({
     isOrder,
@@ -522,46 +519,48 @@ export function QuoteDocument({
           })
         )}
 
-        <View style={styles.summaryRow} wrap={false}>
-          {benefits.length > 0 ? (
-            <BenefitsCard
-              title={`Vantagens deste ${isOrder ? 'pedido' : 'orçamento'}`}
-              benefits={benefits}
-              total={savings}
-            />
-          ) : null}
-          {isOrder ? (
-            <View>
-              {hasDocDiscount && docDiscount ? (
-                <View style={styles.discountBlock}>
-                  <View style={styles.discountLine}>
-                    <Text style={styles.muted}>Subtotal</Text>
-                    <Text>{money(subtotal)}</Text>
+        {/* Orçamento não mostra total nem contagem: as quantidades já estão na tabela. Sem
+            vantagens sobra só o respiro antes das condições. */}
+        {isOrder || benefits.length > 0 ? (
+          <View
+            style={[styles.summaryRow, isOrder ? {} : { justifyContent: 'flex-start' }]}
+            wrap={false}
+          >
+            {benefits.length > 0 ? (
+              <BenefitsCard
+                title={`Vantagens deste ${isOrder ? 'pedido' : 'orçamento'}`}
+                benefits={benefits}
+                total={savings}
+                alone={!isOrder}
+              />
+            ) : null}
+            {isOrder ? (
+              <View>
+                {hasDocDiscount && docDiscount ? (
+                  <View style={styles.discountBlock}>
+                    <View style={styles.discountLine}>
+                      <Text style={styles.muted}>Subtotal</Text>
+                      <Text>{money(subtotal)}</Text>
+                    </View>
+                    <View style={styles.discountLine}>
+                      <Text style={styles.muted}>
+                        Desconto
+                        {docDiscount.kind === 'percent' ? ` (${discountLabel(docDiscount)})` : ''}
+                      </Text>
+                      <Text style={styles.discountValue}>-{money(docDiscountAmount)}</Text>
+                    </View>
                   </View>
-                  <View style={styles.discountLine}>
-                    <Text style={styles.muted}>
-                      Desconto
-                      {docDiscount.kind === 'percent' ? ` (${discountLabel(docDiscount)})` : ''}
-                    </Text>
-                    <Text style={styles.discountValue}>-{money(docDiscountAmount)}</Text>
-                  </View>
+                ) : null}
+                <View style={[styles.totalBox, { backgroundColor: primary }]}>
+                  <Text style={styles.totalLabel}>Total do pedido</Text>
+                  <Text style={[styles.totalValue, { color: accent }]}>{money(grandTotal)}</Text>
                 </View>
-              ) : null}
-              <View style={[styles.totalBox, { backgroundColor: primary }]}>
-                <Text style={styles.totalLabel}>Total do pedido</Text>
-                <Text style={[styles.totalValue, { color: accent }]}>{money(grandTotal)}</Text>
               </View>
-            </View>
-          ) : (
-            <View style={styles.neutralSummary}>
-              <Text style={styles.label}>
-                {items.length} {items.length === 1 ? 'item' : 'itens'} ·{' '}
-                {totalUnits.toLocaleString('pt-BR')} unidades
-              </Text>
-              <Text style={styles.muted}>Total definido na confirmação do pedido</Text>
-            </View>
-          )}
-        </View>
+            ) : null}
+          </View>
+        ) : (
+          <View style={{ height: 16 }} />
+        )}
 
         <View style={styles.conditionsRow}>
           <View style={styles.conditionsCol}>
