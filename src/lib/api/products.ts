@@ -52,19 +52,47 @@ function filamentRows(productId: string, filaments: ProductInput['filaments']) {
   }))
 }
 
+/**
+ * Colunas de `products` e filamentos a gravar. Um acessório só tem nome e preço de venda: os
+ * campos de impressão são zerados e ele fica sem modelo de operação e sem filamento — assim o
+ * que o formulário guardava nos campos escondidos nunca chega ao banco.
+ */
+export function productColumns(input: ProductInput) {
+  const { filaments, ...fields } = input
+  if (input.kind === 'accessory') {
+    return {
+      columns: {
+        kind: 'accessory',
+        name: fields.name,
+        sale_price: fields.sale_price,
+        operation_profile_id: null,
+        slice_time_raw: '0',
+        prep_time_raw: '0',
+        color_changes: 0,
+        post_processing_min: 0,
+        packaging_cost: 0,
+      },
+      filaments: [],
+    }
+  }
+  return { columns: { ...fields, sale_price: null }, filaments }
+}
+
 export async function createProduct(organizationId: string, input: ProductInput): Promise<Product> {
-  const { filaments, ...productFields } = input
+  const { columns, filaments } = productColumns(input)
   const { data: product, error } = await supabase
     .from('products')
-    .insert({ organization_id: organizationId, ...productFields })
+    .insert({ organization_id: organizationId, ...columns })
     .select()
     .single()
   if (error) throw error
 
-  const { error: filamentsError } = await supabase
-    .from('product_filaments')
-    .insert(filamentRows(product.id, filaments))
-  if (filamentsError) throw filamentsError
+  if (filaments.length) {
+    const { error: filamentsError } = await supabase
+      .from('product_filaments')
+      .insert(filamentRows(product.id, filaments))
+    if (filamentsError) throw filamentsError
+  }
 
   return product
 }
@@ -74,8 +102,8 @@ export async function createProduct(organizationId: string, input: ProductInput)
  * the form always submits the full list, so this stays simple and never leaves a stale row.
  */
 export async function updateProduct(id: string, input: ProductInput): Promise<void> {
-  const { filaments, ...productFields } = input
-  const { error } = await supabase.from('products').update(productFields).eq('id', id)
+  const { columns, filaments } = productColumns(input)
+  const { error } = await supabase.from('products').update(columns).eq('id', id)
   if (error) throw error
 
   const { error: deleteError } = await supabase
@@ -84,6 +112,7 @@ export async function updateProduct(id: string, input: ProductInput): Promise<vo
     .eq('product_id', id)
   if (deleteError) throw deleteError
 
+  if (!filaments.length) return
   const { error: insertError } = await supabase
     .from('product_filaments')
     .insert(filamentRows(id, filaments))
@@ -97,6 +126,8 @@ export async function duplicateProduct(id: string): Promise<Product> {
     .insert({
       organization_id: original.organization_id,
       operation_profile_id: original.operation_profile_id,
+      kind: original.kind,
+      sale_price: original.sale_price,
       name: `${original.name} (cópia)`,
       image_path: null,
       slice_time_raw: original.slice_time_raw,

@@ -105,6 +105,8 @@ const products: Product[] = [
     id: 'prod1',
     organization_id: 'org1',
     operation_profile_id: 'profile1',
+    kind: 'print',
+    sale_price: null,
     name: 'Modelo 12 cm',
     image_path: null,
     slice_time_raw: '11h59m',
@@ -134,6 +136,41 @@ describe('QuoteDocument (react-pdf)', () => {
       <QuoteDocument org={org} quote={orderQuote} items={[]} products={products} />,
     ).toBlob()
     expect(blob.size).toBeGreaterThan(0)
+  })
+
+  it('gera com acessório marcado como brinde, no orçamento e no pedido', async () => {
+    const accessory: Product = {
+      ...products[0],
+      id: 'prod2',
+      name: 'Caixa presente',
+      kind: 'accessory',
+      sale_price: 5,
+      operation_profile_id: null,
+    }
+    const gift: QuoteItemLine = {
+      ...items[0],
+      id: 'item2',
+      product_id: 'prod2',
+      product_name_snapshot: 'Caixa presente',
+      quantity: 500,
+      unit_price_snapshot: 5,
+      total_snapshot: 0,
+      suggested_total_snapshot: 2500,
+      list_total_snapshot: 2500,
+      discount_kind: 'percent',
+      discount_value: 100,
+    }
+    for (const doc_type of ['quote', 'order']) {
+      const blob = await pdf(
+        <QuoteDocument
+          org={org}
+          quote={{ ...quote, doc_type }}
+          items={[...items, gift]}
+          products={[...products, accessory]}
+        />,
+      ).toBlob()
+      expect(blob.size).toBeGreaterThan(0)
+    }
   })
 
   it('gera com prazo de entrega preenchido (com e sem arte)', async () => {

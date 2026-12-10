@@ -9,6 +9,8 @@ import { money } from '../../../lib/format'
 import {
   discountedLineTotal,
   discountedUnit,
+  GIFT_DISCOUNT,
+  isGift,
   itemDiscountError,
   listUnitPrice,
   toDiscount,
@@ -33,6 +35,7 @@ type ItemDiscountSheetProps = {
 /** Editor do desconto de um item: % do preço da unidade ou R$ por unidade, com prévia. */
 export function ItemDiscountSheet({ item, onClose, onChanged }: ItemDiscountSheetProps) {
   const current = toDiscount(item.discount_kind, item.discount_value)
+  const gift = isGift(item)
   const [kind, setKind] = useState<DiscountKind>(current?.kind ?? 'percent')
   const [text, setText] = useState(
     current ? current.value.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '',
@@ -82,9 +85,14 @@ export function ItemDiscountSheet({ item, onClose, onChanged }: ItemDiscountShee
         <ActionRow>
           {current ? (
             <Button variant="secondary" disabled={busy} onClick={() => void run(null)}>
-              Remover desconto
+              {gift ? 'Remover brinde' : 'Remover desconto'}
             </Button>
           ) : null}
+          {gift ? null : (
+            <Button variant="secondary" disabled={busy} onClick={() => void run(GIFT_DISCOUNT)}>
+              Marcar como brinde
+            </Button>
+          )}
           <Button disabled={busy || !!validation} onClick={apply}>
             {busy ? 'Aplicando…' : 'Aplicar desconto'}
           </Button>
@@ -163,6 +171,11 @@ export function ItemDiscountSheet({ item, onClose, onChanged }: ItemDiscountShee
             </span>
           </div>
         </div>
+        <p className="text-[13px] text-muted">
+          {gift
+            ? 'Este item é um brinde: o valor aparece para o cliente, mas não entra no total.'
+            : 'Brinde: o cliente vê o valor do item, mas ele não entra no total.'}
+        </p>
         {error ? (
           <p role="alert" className="text-sm text-bad">
             {error}

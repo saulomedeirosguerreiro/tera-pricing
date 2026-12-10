@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { Icon } from '../../components/icons'
-import { MarginBadge } from '../../components/ui/Badge'
+import { Badge, MarginBadge } from '../../components/ui/Badge'
 import { minutesLabel, money } from '../../lib/format'
 import { ColorDots, ProductThumb } from './ProductParts'
 import type { ProductRow } from './productsData'
@@ -92,14 +92,21 @@ export function ProductsTable(props: Props) {
                     className="flex items-center gap-3 rounded-lg text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
                   >
                     <ProductThumb name={row.name} imagePath={row.imagePath} size={40} />
-                    <span className="block font-semibold">{row.name}</span>
+                    <span className="flex flex-wrap items-center gap-2 font-semibold">
+                      {row.name}
+                      {row.isAccessory ? <Badge tone="blue">Acessório</Badge> : null}
+                    </span>
                   </Link>
                 </td>
                 <td className="px-3 py-3">
-                  <ColorDots colors={row.colors} />
+                  {row.isAccessory ? (
+                    <span className="text-muted">—</span>
+                  ) : (
+                    <ColorDots colors={row.colors} />
+                  )}
                 </td>
                 <td className="px-3 py-3 text-right text-ink-2">
-                  {minutesLabel(row.sliceMinutes)}
+                  {row.isAccessory ? '—' : minutesLabel(row.sliceMinutes)}
                 </td>
                 {seesCosts ? (
                   <td className="px-3 py-3 text-right text-ink-2">{money(row.cost)}</td>
@@ -131,7 +138,9 @@ export function ProductsTable(props: Props) {
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="text-[15px] leading-tight font-semibold">{row.name}</span>
                 <span className="text-[13px] leading-snug text-muted">
-                  {minutesLabel(row.sliceMinutes)} · {row.profileName}
+                  {row.isAccessory
+                    ? 'Acessório / embalagem'
+                    : `${minutesLabel(row.sliceMinutes)} · ${row.profileName}`}
                 </span>
                 <span className="flex items-center justify-between gap-2">
                   <span className="font-display text-[17px] font-bold">{money(row.price)}</span>

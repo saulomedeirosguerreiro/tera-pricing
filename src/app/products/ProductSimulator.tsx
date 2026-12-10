@@ -39,9 +39,12 @@ export function ProductSimulator({ product, role }: { product: ProductWithFilame
 }
 
 function OwnerSimulator({ product }: { product: ProductWithFilaments }) {
+  // Só produto impresso chega aqui (acessório não tem simulador), então sempre há modelo.
+  const profileId = product.operation_profile_id ?? ''
   const { data: profile } = useQuery({
-    queryKey: ['operation-profile', product.operation_profile_id],
-    queryFn: () => getOperationProfile(product.operation_profile_id),
+    queryKey: ['operation-profile', profileId],
+    queryFn: () => getOperationProfile(profileId),
+    enabled: !!profileId,
   })
   if (!profile) return <LoadingBlock label="Carregando simulador…" />
 

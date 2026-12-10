@@ -89,3 +89,21 @@ motor de cálculo em TypeScript, que é a Fase 2d.
    pela UI de verdade com Playwright/RTL — a validação desta fase foi via API direta; um teste de
    integração de componente (ex. Testing Library simulando o formulário completo) pode valer a
    pena quando a Fase 2d trouxer mais fluxos para testar.
+
+## Acessórios e embalagens (`20261212000040_product_accessories.sql`)
+
+Um produto tem um tipo, `products.kind`:
+
+- **`print`** (padrão): peça impressa, precificada pelo motor de cálculo. Exige modelo de operação,
+  tempos de fatiamento e ao menos um filamento.
+- **`accessory`**: acessório ou embalagem comprado pronto (caixa, sacola, chaveiro). Tem só nome,
+  foto e `sale_price` (R$ por unidade). Não tem modelo de operação (`operation_profile_id` é nulo),
+  filamento, tempo nem custo.
+
+O tipo é escolhido na criação, em `ProductFormPage.tsx`, e não muda depois. Dois checks na tabela
+garantem a coerência: impresso sempre tem modelo, acessório sempre tem preço. Ao salvar,
+`productColumns()` (`src/lib/api/products.ts`) zera os campos de impressão do acessório, para que
+valores dos campos escondidos do formulário nunca cheguem ao banco.
+
+O acessório não guarda custo, por decisão de produto: ele fica fora de todo cálculo de margem
+(lista de produtos, resumo do orçamento e dashboard).

@@ -24,6 +24,8 @@ import {
   discountedUnit,
   discountLabel,
   documentDiscountAmount,
+  giftsValue,
+  isGift,
   toDiscount,
 } from '../../lib/quotes/discount'
 import {
@@ -132,6 +134,7 @@ const styles = StyleSheet.create({
   discountLine: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 },
   discountValue: { fontFamily: 'Helvetica-Bold', color: '#0E7A5A' },
   priceStrike: { fontSize: 8, color: '#64708A', textDecoration: 'line-through' },
+  giftTag: { fontFamily: 'Helvetica-Bold', fontSize: 8, color: '#0E7A5A' },
   conditionsCol: { flex: 1 },
   methodsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 16 },
   methodBadge: {
@@ -225,16 +228,32 @@ function PaymentMethodIcon({ kind, color }: { kind: PaymentMethodIconKind; color
   }
 }
 
-/** Preço da unidade no PDF: com desconto, o original riscado acima do preço final e o "−5%". */
+/**
+ * Preço da unidade no PDF: com desconto, o original riscado acima do preço final e o "−5%".
+ * Brinde mostra o preço cheio: o cliente vê quanto vale; a cortesia aparece na coluna Total.
+ */
 function ItemUnitPrice({ item }: { item: QuoteItemLine }) {
   const discount = toDiscount(item.discount_kind, item.discount_value)
   const unit = item.list_total_snapshot / item.quantity
-  if (!discount) return <Text style={styles.colPrice}>{money(unit)}</Text>
+  if (!discount || isGift(item)) return <Text style={styles.colPrice}>{money(unit)}</Text>
   return (
     <View style={[styles.colPrice, { alignItems: 'flex-end' }]}>
       <Text style={styles.priceStrike}>{money(unit)}</Text>
       <Text>{money(discountedUnit(unit, discount))}</Text>
       <Text style={[styles.discountValue, { fontSize: 7 }]}>-{discountLabel(discount)}</Text>
+    </View>
+  )
+}
+
+/** Total da linha no PDF. Brinde: valor cheio riscado e "Brinde" no lugar de R$ 0,00. */
+function ItemTotal({ item }: { item: QuoteItemLine }) {
+  if (!isGift(item)) {
+    return <Text style={[styles.colTotal, styles.label]}>{money(item.total_snapshot)}</Text>
+  }
+  return (
+    <View style={[styles.colTotal, { alignItems: 'flex-end' }]}>
+      <Text style={styles.priceStrike}>{money(item.list_total_snapshot)}</Text>
+      <Text style={styles.giftTag}>Brinde</Text>
     </View>
   )
 }
@@ -277,6 +296,9 @@ export function QuoteDocument({
   const docDiscountAmount = documentDiscountAmount(subtotal, docDiscount)
   const effectiveRate = modeling.rate ?? org.default_model_rate
   const totalUnits = items.reduce((sum, item) => sum + item.quantity, 0)
+  // Brindes: o valor cheio aparece no documento, mas já está fora do subtotal e do total.
+  const giftsTotal = giftsValue(items)
+  const hasDocDiscount = !!docDiscount && docDiscountAmount > 0
 
   const companyLines = [
     org.doc_cnpj ? `CNPJ ${org.doc_cnpj}` : null,
@@ -391,14 +413,15 @@ export function QuoteDocument({
                   ) : null}
                   <View>
                     <Text style={styles.label}>{item.product_name_snapshot}</Text>
-                    {item.product_id ? (
+                    {item.product_id && product?.kind !== 'accessory' ? (
                       <Text style={styles.muted}>Impressão 3D multicolor</Text>
                     ) : null}
+                    {isGift(item) ? <Text style={styles.giftTag}>Brinde, sem cobrança</Text> : null}
                   </View>
                 </View>
                 <Text style={styles.colQty}>{item.quantity} un</Text>
                 <ItemUnitPrice item={item} />
-                <Text style={[styles.colTotal, styles.label]}>{money(item.total_snapshot)}</Text>
+                <ItemTotal item={item} />
               </View>
             )
           })
@@ -407,19 +430,29 @@ export function QuoteDocument({
         <View style={styles.summaryRow}>
           {isOrder ? (
             <View>
-              {docDiscount && docDiscountAmount > 0 ? (
+              {hasDocDiscount || giftsTotal > 0 ? (
                 <View style={styles.discountBlock}>
-                  <View style={styles.discountLine}>
-                    <Text style={styles.muted}>Subtotal</Text>
-                    <Text>{money(subtotal)}</Text>
-                  </View>
-                  <View style={styles.discountLine}>
-                    <Text style={styles.muted}>
-                      Desconto
-                      {docDiscount.kind === 'percent' ? ` (${discountLabel(docDiscount)})` : ''}
-                    </Text>
-                    <Text style={styles.discountValue}>-{money(docDiscountAmount)}</Text>
-                  </View>
+                  {giftsTotal > 0 ? (
+                    <View style={styles.discountLine}>
+                      <Text style={styles.muted}>Brindes (não cobrado)</Text>
+                      <Text style={styles.priceStrike}>{money(giftsTotal)}</Text>
+                    </View>
+                  ) : null}
+                  {hasDocDiscount && docDiscount ? (
+                    <>
+                      <View style={styles.discountLine}>
+                        <Text style={styles.muted}>Subtotal</Text>
+                        <Text>{money(subtotal)}</Text>
+                      </View>
+                      <View style={styles.discountLine}>
+                        <Text style={styles.muted}>
+                          Desconto
+                          {docDiscount.kind === 'percent' ? ` (${discountLabel(docDiscount)})` : ''}
+                        </Text>
+                        <Text style={styles.discountValue}>-{money(docDiscountAmount)}</Text>
+                      </View>
+                    </>
+                  ) : null}
                 </View>
               ) : null}
               <View style={[styles.totalBox, { backgroundColor: primary }]}>
@@ -433,6 +466,11 @@ export function QuoteDocument({
                 {items.length} {items.length === 1 ? 'item' : 'itens'} · {totalUnits} unidades —
                 total definido na confirmação do pedido
               </Text>
+              {giftsTotal > 0 ? (
+                <Text style={[styles.discountValue, { marginTop: 6, fontSize: 9 }]}>
+                  Brindes no valor de {money(giftsTotal)}, sem cobrança
+                </Text>
+              ) : null}
               {docDiscount ? (
                 <Text style={[styles.discountValue, { marginTop: 6, fontSize: 9 }]}>
                   Desconto de {discountLabel(docDiscount)} aplicado no fechamento

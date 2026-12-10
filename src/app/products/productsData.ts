@@ -7,6 +7,7 @@ import { calculateQuoteTiers } from '../../lib/api/pricing'
 import type { ProductWithFilaments } from '../../lib/api/products'
 import { quote } from '../../lib/calc'
 import { toCalcProduct, toCalcProfile } from '../../lib/products/calc'
+import { productKind } from '../../lib/validation/products'
 import type { FilterableRow } from '../../lib/products/list'
 import { supabase } from '../../lib/supabase/client'
 
@@ -32,6 +33,8 @@ export type ProductRow = FilterableRow & {
   id: string
   product: ProductWithFilaments
   profileName: string
+  /** Acessório/embalagem: preço fixo, sem filamento, tempo, custo ou modelo. */
+  isAccessory: boolean
   colors: string[]
   sliceMinutes: number
   cost: number | null
@@ -90,11 +93,14 @@ export function useProductRows(org: Organization, role: Role | undefined) {
     const profiles = new Map((profilesQuery.data ?? []).map((profile) => [profile.id, profile]))
 
     function pricingFor(product: ProductWithFilaments, index: number): Pricing {
+      if (productKind(product.kind) === 'accessory') {
+        return { ...NO_PRICING, price: finiteOrNull(product.sale_price) }
+      }
       if (!seesCosts) {
         const result = tierData[index]
         return { ...NO_PRICING, price: finiteOrNull(result?.[0]?.price) }
       }
-      const profile = profiles.get(product.operation_profile_id)
+      const profile = profiles.get(product.operation_profile_id ?? '')
       if (!profile) return NO_PRICING
       const calcProduct = toCalcProduct(product)
       const calcProfile = toCalcProfile(profile)
@@ -115,7 +121,8 @@ export function useProductRows(org: Organization, role: Role | undefined) {
         imagePath: product.image_path,
         colorCount: product.filaments.length,
         margin: pricing.margin,
-        profileName: profileNames.get(product.operation_profile_id) ?? '—',
+        profileName: profileNames.get(product.operation_profile_id ?? '') ?? '—',
+        isAccessory: productKind(product.kind) === 'accessory',
         colors: product.filaments.map((filament) => filament.color_hex),
         sliceMinutes: product.slice_time_minutes ?? 0,
         cost: pricing.cost,

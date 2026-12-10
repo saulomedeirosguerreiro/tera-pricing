@@ -142,3 +142,31 @@ que o PostgREST usaria), simulando `operator` via `set_config('request.jwt.claim
 2. A lista de orçamentos (`QuotesPage`) busca o total de todos os orçamentos numa única consulta a
    `quote_item_lines` — funciona bem no volume esperado de uma pequena empresa, mas não teria
    paginação se a lista crescer muito.
+
+## Acessórios e brindes no orçamento
+
+**Acessório.** Entra pelo mesmo fluxo de qualquer produto (`AddItemSheet` → `QuantityStep` →
+`add_quote_item`), com a quantidade informada ao adicionar. `add_quote_item()` grava
+`cost_breakdown_snapshot = '{}'` para acessório, como nos itens do orçamento rápido. Na tela:
+
+- o painel de materiais ignora acessórios (não aparecem como "item sem dados de filamento");
+- o resumo de custo (`src/lib/quotes/costSummary.ts`) tira da receita e do lucro as linhas sem
+  `unit_cost`, em vez de contá-las como 100% de lucro, e avisa quantas ficaram de fora. É a mesma
+  regra de `marginOf` no dashboard;
+- o PDF não mostra "Impressão 3D multicolor" na linha do acessório.
+
+**Brinde.** É um item com desconto de 100% (`set_quote_item_discount(item, 'percent', 100)`), sem
+coluna nova: `total_snapshot` fica zero e `list_total_snapshot` guarda o valor cheio. Como o total
+do documento, a venda e a comissão somam `total_snapshot`, o brinde fica fora de todos eles. Vale
+para qualquer item, não só acessórios. `isGift()` e `giftsValue()` ficam em
+`src/lib/quotes/discount.ts`.
+
+- **Tela:** "Marcar como brinde" no editor de desconto do item (`ItemDiscountSheet.tsx`); a linha
+  ganha a etiqueta "Brinde" e o resumo mostra "Brindes (não cobrado)" com o valor cheio riscado.
+- **PDF:** a linha mostra o preço unitário cheio e, na coluna Total, o valor riscado com "Brinde".
+  O resumo traz "Brindes (não cobrado)" no pedido e "Brindes no valor de R$ X, sem cobrança" no
+  orçamento.
+- **WhatsApp:** o item sai com o valor riscado e "Brinde", mais a linha "Brindes (cortesia, não
+  cobrado)".
+- **Margem:** brinde de produto impresso mantém o custo com receita zero, então reduz o lucro do
+  documento. Brinde de acessório não tem custo e não afeta a margem.

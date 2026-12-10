@@ -24,6 +24,7 @@ describe('filamentSchema', () => {
 
 describe('productSchema', () => {
   const validProduct = {
+    kind: 'print' as const,
     name: 'Modelo 5 cm',
     operation_profile_id: 'any-id',
     slice_time_raw: '4h53m',
@@ -31,7 +32,20 @@ describe('productSchema', () => {
     color_changes: 134,
     post_processing_min: 5,
     packaging_cost: 1.5,
+    sale_price: null,
     filaments: [validFilament],
+  }
+  const validAccessory = {
+    kind: 'accessory' as const,
+    name: 'Caixa presente',
+    operation_profile_id: '',
+    slice_time_raw: '',
+    prep_time_raw: '',
+    color_changes: 0,
+    post_processing_min: 0,
+    packaging_cost: 0,
+    sale_price: 5,
+    filaments: [],
   }
 
   it('aceita um produto válido', () => {
@@ -42,5 +56,20 @@ describe('productSchema', () => {
   })
   it('exige o tempo total (não aceita vazio)', () => {
     expect(productSchema.safeParse({ ...validProduct, slice_time_raw: '' }).success).toBe(false)
+  })
+  it('exige o modelo de operação no produto impresso', () => {
+    const result = productSchema.safeParse({ ...validProduct, operation_profile_id: '' })
+    expect(result.success).toBe(false)
+  })
+  it('aceita acessório sem modelo, tempo nem filamento', () => {
+    expect(productSchema.safeParse(validAccessory).success).toBe(true)
+  })
+  it('exige o preço de venda no acessório', () => {
+    const result = productSchema.safeParse({ ...validAccessory, sale_price: null })
+    expect(result.success).toBe(false)
+    expect(result.error?.issues[0]?.path).toEqual(['sale_price'])
+  })
+  it('rejeita preço de venda negativo', () => {
+    expect(productSchema.safeParse({ ...validAccessory, sale_price: -1 }).success).toBe(false)
   })
 })

@@ -6,8 +6,18 @@ export type WhatsappMessageInput = {
   docLabel: string
   number: string
   clientName: string
-  /** listTotal/discount: só para itens com desconto (preço original riscado + o desconto). */
-  items: { name: string; quantity: number; total: number; listTotal?: number; discount?: string }[]
+  /**
+   * listTotal/discount: só para itens com desconto (preço original riscado + o desconto).
+   * gift: brinde — mostra o valor cheio riscado e "Brinde", sem cobrar.
+   */
+  items: {
+    name: string
+    quantity: number
+    total: number
+    listTotal?: number
+    discount?: string
+    gift?: boolean
+  }[]
   /** Desconto do documento: rótulo ("10%" ou "R$ 20,00") e quanto saiu do subtotal. */
   discount?: { label: string; amount: number } | null
   total: number
@@ -21,14 +31,20 @@ export function buildWhatsappMessage(input: WhatsappMessageInput): string {
     `Olá, ${input.clientName}! Segue o ${input.docLabel} Nº ${input.number} da ${input.orgName}.`,
     '',
     ...input.items.map((item) => {
-      const price =
-        item.discount && item.listTotal != null && item.listTotal > item.total
+      const price = item.gift
+        ? `~${money(item.listTotal ?? item.total)}~ *Brinde*`
+        : item.discount && item.listTotal != null && item.listTotal > item.total
           ? `~${money(item.listTotal)}~ ${money(item.total)} (−${item.discount})`
           : money(item.total)
       return `• ${item.name} — ${item.quantity} un — ${price}`
     }),
     '',
   ]
+  const gifts = input.items.filter((item) => item.gift)
+  if (gifts.length > 0) {
+    const value = gifts.reduce((sum, item) => sum + (item.listTotal ?? 0), 0)
+    lines.push(`Brindes (cortesia, não cobrado): ${money(value)}`)
+  }
   if (input.discount && input.discount.amount > 0) {
     lines.push(`Desconto (${input.discount.label}): −${money(input.discount.amount)}`)
   }

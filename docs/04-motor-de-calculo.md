@@ -89,3 +89,18 @@ npm test                 # 46/46 — inclui calc.test.ts
    (incluindo `parts`) — ao gravar um item de orçamento, isso só pode ser montado no caminho
    `owner`/`admin` (que tem o breakdown) ou precisa de uma RPC de **escrita** que grave o snapshot
    a partir do cálculo "seguro" feito no servidor; decidir isso na próxima fase.
+
+## Acessórios: atalho no motor (`20261212000040_product_accessories.sql`)
+
+Produtos com `kind = 'accessory'` não passam pela fórmula. `_compute_quote_for_item()` sai cedo com
+`price = sale_price`, `total = price × quantidade`, `hours = 0`, `days = 0`, `retail = null`, sem
+avisos nem erros, e com todos os campos de custo nulos. `calculate_quote_tiers()` não mudou: só
+projeta esse resultado.
+
+Não existe gêmea em TypeScript para esse atalho, de propósito. O cliente nunca roda `quote()` para
+acessório: a lista de produtos lê `sale_price` direto (`productsData.ts`) e a página do acessório
+não tem simulador.
+
+Sem esse atalho, um produto com gramas e tempo zerados ainda somaria a mão de obra fixa do modelo
+(`plate_setup_min + order_setup_min`) e a taxa de falhas, e geraria um aviso de "trocas de
+filamento" sem sentido.

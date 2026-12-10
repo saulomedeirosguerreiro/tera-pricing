@@ -3,13 +3,14 @@ import { Button } from '../../../components/Button'
 import { Icon } from '../../../components/icons'
 import { Card, CardHeader } from '../../../components/ui/Card'
 import { money, percent } from '../../../lib/format'
+import type { CostSummary } from '../../../lib/quotes/costSummary'
 import { DocumentDiscountRow } from './DocumentDiscountRow'
-
-export type CostSummary = { cost: number; profit: number; margin: number | null }
 
 type SummaryAsideProps = {
   itemCount: number
   itemsSubtotal: number
+  /** Valor cheio dos brindes (itens com 100% de desconto): aparece, mas não entra no total. */
+  giftsTotal?: number
   modelingTotal: number | null
   /** Desconto do documento (itens + modelagem), editado aqui e salvo com o formulário. */
   discount: ComponentProps<typeof DocumentDiscountRow>
@@ -54,6 +55,7 @@ function Tile({ label, value }: { label: string; value: string }) {
 export function SummaryAside({
   itemCount,
   itemsSubtotal,
+  giftsTotal = 0,
   modelingTotal,
   discount,
   total,
@@ -80,6 +82,12 @@ export function SummaryAside({
           </Row>
           {modelingTotal != null ? <Row label="Modelagem 3D">{money(modelingTotal)}</Row> : null}
           <DocumentDiscountRow {...discount} />
+          {giftsTotal > 0 ? (
+            <div className="flex justify-between gap-3">
+              <span className="text-muted">Brindes (não cobrado)</span>
+              <s className="font-medium text-muted">{money(giftsTotal)}</s>
+            </div>
+          ) : null}
         </div>
         <div className="mt-4 flex items-baseline justify-between border-t border-line-soft pt-4">
           <span className="text-sm font-semibold text-ink">Total</span>
@@ -129,6 +137,13 @@ export function SummaryAside({
           {modelingTotal != null ? (
             <p className="mt-3 text-xs text-on-dark-2">
               A modelagem 3D entra com custo zero neste cálculo.
+            </p>
+          ) : null}
+          {costs.uncostedItems > 0 ? (
+            <p className="mt-3 text-xs text-on-dark-2">
+              {costs.uncostedItems === 1
+                ? '1 item sem custo cadastrado (acessório ou item avulso) ficou fora da margem.'
+                : `${costs.uncostedItems} itens sem custo cadastrado (acessórios ou itens avulsos) ficaram fora da margem.`}
             </p>
           ) : null}
         </section>

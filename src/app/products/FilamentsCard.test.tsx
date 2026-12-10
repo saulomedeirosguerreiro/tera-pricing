@@ -9,6 +9,7 @@ import { emptyFilament } from './formShared'
 
 function baseValues(filaments = [emptyFilament]): ProductInput {
   return {
+    kind: 'print',
     name: 'Vaso',
     operation_profile_id: 'p1',
     slice_time_raw: '1h',
@@ -16,6 +17,7 @@ function baseValues(filaments = [emptyFilament]): ProductInput {
     color_changes: 0,
     post_processing_min: 0,
     packaging_cost: 0,
+    sale_price: null,
     filaments,
   }
 }

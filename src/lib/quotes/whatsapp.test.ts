@@ -43,6 +43,20 @@ describe('buildWhatsappMessage', () => {
     expect(text).toMatch(/Desconto \(10%\): −R\$\s3,30\n\*Total: R\$\s29,70\*/)
   })
 
+  it('brinde: valor cheio riscado, "Brinde" e a linha de brindes, sem entrar no total', () => {
+    const text = buildWhatsappMessage({
+      ...base,
+      items: [
+        { name: 'Mascote', quantity: 500, total: 6000 },
+        { name: 'Caixa presente', quantity: 500, total: 0, listTotal: 2500, gift: true },
+      ],
+      total: 6000,
+    })
+    expect(text).toMatch(/• Caixa presente — 500 un — ~R\$\s2\.500,00~ \*Brinde\*/)
+    expect(text).toMatch(/Brindes \(cortesia, não cobrado\): R\$\s2\.500,00/)
+    expect(text).toMatch(/\*Total: R\$\s6\.000,00\*/)
+  })
+
   it('usa o rótulo de pedido', () => {
     expect(buildWhatsappMessage({ ...base, docLabel: 'Pedido' })).toContain('Segue o Pedido Nº')
   })

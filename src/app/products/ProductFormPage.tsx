@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { useNavigate, useParams } from 'react-router'
 import { Button } from '../../components/Button'
 import { LoadingBlock } from '../../components/EmptyState'
@@ -10,6 +10,7 @@ import { SelectField, TextField } from '../../components/TextField'
 import { Card, CardHeader } from '../../components/ui/Card'
 import { ImageDropzone } from '../../components/ui/ImageDropzone'
 import { PageBody, PageHeader } from '../../components/ui/PageHeader'
+import { Segmented } from '../../components/ui/Segmented'
 import { Tabs } from '../../components/ui/Tabs'
 import { listOperationProfileOptions } from '../../lib/api/operationProfiles'
 import { publicAssetUrl, type Organization, type Role } from '../../lib/api/organizations'
@@ -23,15 +24,25 @@ import {
 } from '../../lib/api/products'
 import { friendlyError } from '../../lib/errors'
 import { useOrg } from '../../lib/org/OrgProvider'
-import { productSchema, type ProductInput } from '../../lib/validation/products'
+import {
+  productKind,
+  productSchema,
+  type ProductInput,
+  type ProductKind,
+} from '../../lib/validation/products'
 import { FilamentsCard } from './FilamentsCard'
-import { asNumber, emptyFilament, MOBILE_INPUT } from './formShared'
+import { asNullableNumber, asNumber, emptyFilament, MOBILE_INPUT } from './formShared'
 import { ProductMaterials } from './ProductMaterials'
 import { ProductSimulator } from './ProductSimulator'
 
 const FORM_ID = 'product-panel-data'
 
 type Tab = 'data' | 'sim'
+
+const KIND_OPTIONS: { value: ProductKind; label: string }[] = [
+  { value: 'print', label: 'Impresso' },
+  { value: 'accessory', label: 'Acessório / embalagem' },
+]
 
 export default function ProductFormPage() {
   const { id } = useParams<{ id: string }>()
@@ -77,6 +88,7 @@ function toFormValues(
 ): ProductInput {
   if (!existing) {
     return {
+      kind: 'print',
       name: '',
       operation_profile_id: defaultProfileId,
       slice_time_raw: '',
@@ -84,17 +96,20 @@ function toFormValues(
       color_changes: 0,
       post_processing_min: 0,
       packaging_cost: 0,
+      sale_price: null,
       filaments: [emptyFilament],
     }
   }
   return {
+    kind: productKind(existing.kind),
     name: existing.name,
-    operation_profile_id: existing.operation_profile_id,
+    operation_profile_id: existing.operation_profile_id ?? defaultProfileId,
     slice_time_raw: existing.slice_time_raw,
     prep_time_raw: existing.prep_time_raw,
     color_changes: existing.color_changes,
     post_processing_min: existing.post_processing_min,
     packaging_cost: existing.packaging_cost,
+    sale_price: existing.sale_price,
     filaments: existing.filaments.map((f) => ({
       id: f.id,
       color_hex: f.color_hex,
@@ -145,7 +160,9 @@ function ProductForm({
   const queryClient = useQueryClient()
   const [error, setError] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
-  const [tab, setTab] = useState<Tab>(existing ? 'sim' : 'data')
+  const [tab, setTab] = useState<Tab>(
+    existing && productKind(existing.kind) === 'print' ? 'sim' : 'data',
+  )
   const {
     register,
     control,
@@ -156,6 +173,15 @@ function ProductForm({
     resolver: zodResolver(productSchema),
     defaultValues: toFormValues(existing, profileOptions[0]?.id ?? ''),
   })
+  // Acessório/embalagem não é impresso: só nome, foto e preço de venda. O tipo é escolhido na
+  // criação e não muda depois (o produto já pode estar em orçamentos com o preço do tipo atual).
+  const kind = useWatch({ control, name: 'kind' })
+  const isAccessory = kind === 'accessory'
+
+  function changeKind(next: ProductKind) {
+    setValue('kind', next, { shouldDirty: true })
+    if (next === 'accessory') setTab('data')
+  }
 
   async function onSubmit(values: ProductInput) {
     setError(null)
@@ -210,20 +236,41 @@ function ProductForm({
         }
       />
 
-      <div className="mb-4 lg:hidden">
-        <Tabs
-          label="Seções do produto"
-          idPrefix="product"
-          value={tab}
-          onChange={setTab}
-          tabs={[
-            { value: 'data', label: 'Dados do produto' },
-            { value: 'sim', label: 'Simulador' },
-          ]}
-        />
-      </div>
+      {!existing ? (
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <Segmented
+            label="Tipo de produto"
+            options={KIND_OPTIONS}
+            value={kind}
+            onChange={changeKind}
+            size="lg"
+          />
+          <p className="text-[13px] text-muted">
+            {isAccessory
+              ? 'Item comprado pronto, vendido por um preço fixo. Sem filamento nem tempo de impressão.'
+              : 'Peça impressa: o preço é calculado pelo fatiamento e pelo modelo de operação.'}
+          </p>
+        </div>
+      ) : null}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      {isAccessory ? null : (
+        <div className="mb-4 lg:hidden">
+          <Tabs
+            label="Seções do produto"
+            idPrefix="product"
+            value={tab}
+            onChange={setTab}
+            tabs={[
+              { value: 'data', label: 'Dados do produto' },
+              { value: 'sim', label: 'Simulador' },
+            ]}
+          />
+        </div>
+      )}
+
+      <div
+        className={`grid items-start gap-6 ${isAccessory ? 'max-w-[820px]' : 'lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'}`}
+      >
         <form
           id={FORM_ID}
           role="tabpanel"
@@ -247,32 +294,48 @@ function ProductForm({
                 error={errors.name?.message}
                 {...register('name')}
               />
-              <SelectField
-                label="Modelo de operação"
-                className={MOBILE_INPUT}
-                hint="Custos, lucro e impostos usados neste produto."
-                error={errors.operation_profile_id?.message}
-                {...register('operation_profile_id')}
-              >
-                {profileOptions.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.name}
-                  </option>
-                ))}
-              </SelectField>
-              <TextField
-                label="Embalagem (R$)"
-                type="number"
-                step="0.01"
-                inputMode="decimal"
-                className={MOBILE_INPUT}
-                error={errors.packaging_cost?.message}
-                {...register('packaging_cost', { setValueAs: asNumber })}
-              />
+              {isAccessory ? (
+                <TextField
+                  label="Preço de venda (R$)"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  inputMode="decimal"
+                  className={MOBILE_INPUT}
+                  hint="Por unidade. É o valor que entra no orçamento."
+                  error={errors.sale_price?.message}
+                  {...register('sale_price', { setValueAs: asNullableNumber })}
+                />
+              ) : (
+                <>
+                  <SelectField
+                    label="Modelo de operação"
+                    className={MOBILE_INPUT}
+                    hint="Custos, lucro e impostos usados neste produto."
+                    error={errors.operation_profile_id?.message}
+                    {...register('operation_profile_id')}
+                  >
+                    {profileOptions.map((option) => (
+                      <option key={option.id} value={option.id}>
+                        {option.name}
+                      </option>
+                    ))}
+                  </SelectField>
+                  <TextField
+                    label="Embalagem (R$)"
+                    type="number"
+                    step="0.01"
+                    inputMode="decimal"
+                    className={MOBILE_INPUT}
+                    error={errors.packaging_cost?.message}
+                    {...register('packaging_cost', { setValueAs: asNumber })}
+                  />
+                </>
+              )}
             </div>
           </Card>
 
-          <Card className="p-4 sm:p-[22px]">
+          <Card className={`p-4 sm:p-[22px] ${isAccessory ? 'hidden' : ''}`}>
             <CardHeader
               title="Fatiamento"
               subtitle="Copie os valores do fatiador (Bambu Studio / Orca) para 1 peça."
@@ -323,27 +386,36 @@ function ProductForm({
           ) : null}
         </form>
 
-        <aside
-          id="product-panel-sim"
-          aria-label="Simulador de preço"
-          className={`lg:block ${tab === 'sim' ? 'block' : 'hidden'}`}
-        >
-          <div className="flex flex-col gap-4">
-            {existing ? (
-              <ProductSimulator product={existing} role={role} />
-            ) : (
-              <Card className="p-5 text-sm text-muted">
-                Salve o produto para ver o simulador de preço.
-              </Card>
-            )}
-            <ProductMaterials control={control} />
-          </div>
-        </aside>
+        {isAccessory ? null : (
+          <aside
+            id="product-panel-sim"
+            aria-label="Simulador de preço"
+            className={`lg:block ${tab === 'sim' ? 'block' : 'hidden'}`}
+          >
+            <div className="flex flex-col gap-4">
+              {existing ? (
+                <ProductSimulator product={existing} role={role} />
+              ) : (
+                <Card className="p-5 text-sm text-muted">
+                  Salve o produto para ver o simulador de preço.
+                </Card>
+              )}
+              <ProductMaterials control={control} />
+            </div>
+          </aside>
+        )}
       </div>
 
-      <div className={`mt-6 lg:block ${tab === 'data' ? 'block' : 'hidden'}`}>
-        <FilamentsCard control={control} register={register} setValue={setValue} errors={errors} />
-      </div>
+      {isAccessory ? null : (
+        <div className={`mt-6 lg:block ${tab === 'data' ? 'block' : 'hidden'}`}>
+          <FilamentsCard
+            control={control}
+            register={register}
+            setValue={setValue}
+            errors={errors}
+          />
+        </div>
+      )}
 
       <div className="h-20 lg:hidden" />
       <div className="fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-20 flex gap-3 border-t border-line-soft bg-white px-4 py-3 sm:px-8 lg:hidden">

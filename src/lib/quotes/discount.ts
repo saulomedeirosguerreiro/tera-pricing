@@ -74,6 +74,29 @@ export function itemDiscountError(
   return null
 }
 
+type GiftFields = {
+  discount_kind: string | null
+  discount_value: number | null
+  list_total_snapshot: number
+}
+
+/**
+ * Brinde: item com desconto de 100%. O valor cheio continua em list_total_snapshot (aparece
+ * riscado na tela, no PDF e no WhatsApp), mas total_snapshot é zero — então ele fica fora do
+ * total do documento, da venda e da comissão sem nenhuma regra extra no banco.
+ */
+export function isGift(item: Pick<GiftFields, 'discount_kind' | 'discount_value'>): boolean {
+  return item.discount_kind === 'percent' && item.discount_value === 100
+}
+
+/** Soma do valor cheio dos brindes: quanto o cliente está ganhando sem pagar. */
+export function giftsValue(items: GiftFields[]): number {
+  const sum = items.reduce((acc, item) => acc + (isGift(item) ? item.list_total_snapshot : 0), 0)
+  return round2(sum)
+}
+
+export const GIFT_DISCOUNT = { kind: 'percent', value: 100 } as const
+
 /** Preço "de lista" da unidade de um item (antes do desconto do item). */
 export function listUnitPrice(item: { list_total_snapshot: number; quantity: number }): number {
   return item.list_total_snapshot / item.quantity

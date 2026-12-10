@@ -78,6 +78,23 @@ describe('ItemDiscountSheet', () => {
     expect(api.setQuoteItemDiscount).not.toHaveBeenCalled()
   })
 
+  it('marca o item como brinde com desconto de 100%', async () => {
+    const { onChanged, onClose } = renderSheet()
+    await userEvent.click(screen.getByRole('button', { name: 'Marcar como brinde' }))
+    await waitFor(() =>
+      expect(api.setQuoteItemDiscount).toHaveBeenCalledWith('i1', { kind: 'percent', value: 100 }),
+    )
+    expect(onChanged).toHaveBeenCalled()
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('item que já é brinde oferece remover o brinde, não marcar de novo', async () => {
+    renderSheet({ discount_kind: 'percent', discount_value: 100, total_snapshot: 0 })
+    expect(screen.queryByRole('button', { name: 'Marcar como brinde' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Remover brinde' }))
+    await waitFor(() => expect(api.setQuoteItemDiscount).toHaveBeenCalledWith('i1', null))
+  })
+
   it('remove um desconto existente', async () => {
     renderSheet({ discount_kind: 'percent', discount_value: 10, total_snapshot: 32.4 })
     expect(screen.getByLabelText(/desconto \(%\)/i)).toHaveValue('10')

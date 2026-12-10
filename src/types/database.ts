@@ -553,14 +553,14 @@ isOneToOne: false
                   ]
                 },"products": {
                   Row: {
-                    "color_changes": number,"created_at": string,"id": string,"image_path": string | null,"name": string,"operation_profile_id": string,"organization_id": string,"packaging_cost": number,"post_processing_min": number,"prep_time_minutes": number | null,"prep_time_raw": string,"slice_time_minutes": number | null,"slice_time_raw": string,"updated_at": string
+                    "color_changes": number,"created_at": string,"id": string,"image_path": string | null,"kind": string,"name": string,"operation_profile_id": string | null,"organization_id": string,"packaging_cost": number,"post_processing_min": number,"prep_time_minutes": number | null,"prep_time_raw": string,"sale_price": number | null,"slice_time_minutes": number | null,"slice_time_raw": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "color_changes"?: number,"created_at"?: string,"id"?: string,"image_path"?: string | null,"name"?: string,"operation_profile_id": string,"organization_id": string,"packaging_cost"?: number,"post_processing_min"?: number,"prep_time_minutes"?: never,"prep_time_raw"?: string,"slice_time_minutes"?: never,"slice_time_raw"?: string,"updated_at"?: string
+                    "color_changes"?: number,"created_at"?: string,"id"?: string,"image_path"?: string | null,"kind"?: string,"name"?: string,"operation_profile_id"?: string | null,"organization_id": string,"packaging_cost"?: number,"post_processing_min"?: number,"prep_time_minutes"?: never,"prep_time_raw"?: string,"sale_price"?: number | null,"slice_time_minutes"?: never,"slice_time_raw"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "color_changes"?: number,"created_at"?: string,"id"?: string,"image_path"?: string | null,"name"?: string,"operation_profile_id"?: string,"organization_id"?: string,"packaging_cost"?: number,"post_processing_min"?: number,"prep_time_minutes"?: never,"prep_time_raw"?: string,"slice_time_minutes"?: never,"slice_time_raw"?: string,"updated_at"?: string
+                    "color_changes"?: number,"created_at"?: string,"id"?: string,"image_path"?: string | null,"kind"?: string,"name"?: string,"operation_profile_id"?: string | null,"organization_id"?: string,"packaging_cost"?: number,"post_processing_min"?: number,"prep_time_minutes"?: never,"prep_time_raw"?: string,"sale_price"?: number | null,"slice_time_minutes"?: never,"slice_time_raw"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {

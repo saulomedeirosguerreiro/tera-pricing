@@ -4,6 +4,8 @@ import {
   discountedUnit,
   discountLabel,
   documentDiscountAmount,
+  giftsValue,
+  isGift,
   itemDiscountError,
   toDiscount,
 } from './discount'
@@ -49,6 +51,27 @@ describe('desconto do documento', () => {
     )
     expect(quoteTotal([50], noModeling, 50, { kind: 'amount', value: 80 })).toBe(0)
     expect(quoteTotal([50], noModeling, 50)).toBe(50)
+  })
+})
+
+describe('brinde', () => {
+  const line = (kind: string | null, value: number | null, list: number) => ({
+    discount_kind: kind,
+    discount_value: value,
+    list_total_snapshot: list,
+  })
+
+  it('só é brinde com desconto de 100%', () => {
+    expect(isGift(line('percent', 100, 50))).toBe(true)
+    expect(isGift(line('percent', 99, 50))).toBe(false)
+    expect(isGift(line('amount', 100, 50))).toBe(false)
+    expect(isGift(line(null, null, 50))).toBe(false)
+  })
+
+  it('soma o valor cheio só dos brindes', () => {
+    const items = [line('percent', 100, 2500), line('percent', 10, 300), line(null, null, 80)]
+    expect(giftsValue(items)).toBe(2500)
+    expect(giftsValue([])).toBe(0)
   })
 })
 

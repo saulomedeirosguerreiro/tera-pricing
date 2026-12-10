@@ -11,6 +11,7 @@ import { daysLabel, money } from '../../../lib/format'
 import {
   discountedUnit,
   discountLabel,
+  isGift,
   listUnitPrice,
   toDiscount,
 } from '../../../lib/quotes/discount'
@@ -276,6 +277,19 @@ function timingText(timing: ItemTiming | undefined) {
   return timing ? daysLabel(timing.days, timing.hours) : '—'
 }
 
+/** Brinde: o valor cheio da linha, riscado, sob o total zerado. */
+function GiftNote({ item }: { item: QuoteItemLine }) {
+  return isGift(item) ? (
+    <span className="block text-xs text-muted">
+      brinde, valor <s>{money(item.list_total_snapshot)}</s>
+    </span>
+  ) : null
+}
+
+function GiftBadge({ item }: { item: QuoteItemLine }) {
+  return isGift(item) ? <Badge tone="mint">Brinde</Badge> : null
+}
+
 function SuggestedNote({ item }: { item: QuoteItemLine }) {
   return item.is_custom_total ? (
     <span className="block text-xs text-muted">
@@ -316,7 +330,10 @@ function ItemTableRow({
         <span className="flex items-start gap-2.5">
           <ItemThumb item={item} size="size-9" />
           <span className="min-w-0">
-            <span className="block font-semibold text-ink">{item.product_name_snapshot}</span>
+            <span className="flex flex-wrap items-center gap-1.5 font-semibold text-ink">
+              {item.product_name_snapshot}
+              <GiftBadge item={item} />
+            </span>
             {note ? <span className="block text-xs text-muted">{note}</span> : null}
             {editor.error ? <span className="block text-xs text-bad">{editor.error}</span> : null}
           </span>
@@ -349,6 +366,7 @@ function ItemTableRow({
           />
         </div>
         <SuggestedNote item={item} />
+        <GiftNote item={item} />
       </td>
       <td className="py-3 pr-[22px] text-right">
         <RemoveButton item={item} busy={editor.busy} onClick={editor.remove} />
@@ -368,8 +386,9 @@ function ItemCardRow({ item, tierList, timing, onChanged, onDiscount, highlighte
       <div className="flex items-start justify-between gap-2">
         <ItemThumb item={item} size="size-11" />
         <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-semibold text-ink">
+          <span className="flex flex-wrap items-center gap-1.5 text-[15px] font-semibold text-ink">
             {item.product_name_snapshot}
+            <GiftBadge item={item} />
           </span>
           <span className="flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted">
             <UnitPrice item={item} onEdit={() => onDiscount(item)} compact />
@@ -401,6 +420,7 @@ function ItemCardRow({ item, tierList, timing, onChanged, onDiscount, highlighte
         {item.is_custom_total ? <RevertButton busy={editor.busy} onClick={editor.revert} /> : null}
       </div>
       <SuggestedNote item={item} />
+      <GiftNote item={item} />
       {editor.error ? <p className="mt-1 text-xs text-bad">{editor.error}</p> : null}
     </li>
   )
@@ -441,7 +461,7 @@ function UnitPrice({
           <s className="text-xs text-muted">{money(unit)}</s>
           <span className="font-semibold text-ink">{money(discountedUnit(unit, discount))}</span>
           <span className="rounded-full bg-mint-soft px-1.5 py-0.5 text-[11px] font-semibold text-link-hover">
-            −{discountLabel(discount)}
+            {isGift(item) ? 'brinde' : `−${discountLabel(discount)}`}
           </span>
         </>
       ) : (

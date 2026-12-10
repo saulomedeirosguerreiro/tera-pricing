@@ -76,6 +76,7 @@ function QuickProductFields({
   } = useForm<ProductInput>({
     resolver: zodResolver(productSchema),
     defaultValues: {
+      kind: 'print',
       name: initialName,
       operation_profile_id: profiles[0]?.id ?? '',
       slice_time_raw: '',
@@ -83,6 +84,7 @@ function QuickProductFields({
       color_changes: 0,
       post_processing_min: 0,
       packaging_cost: 0,
+      sale_price: null,
       filaments: [{ ...emptyFilament }],
     },
   })

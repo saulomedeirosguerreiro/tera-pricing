@@ -6,6 +6,7 @@ import type { Product } from '../../../lib/api/products'
 import { publicAssetUrl } from '../../../lib/api/organizations'
 import { calculateQuoteTiers } from '../../../lib/api/pricing'
 import { daysLabel, money } from '../../../lib/format'
+import { productKind } from '../../../lib/validation/products'
 
 type QuantityStepProps = {
   product: Product
@@ -38,6 +39,8 @@ export function QuantityStep({
   const valid = Number.isFinite(quantity) && quantity > 0
   const previewQty = useDebounced(quantity, 250)
   const chips = [...new Set([1, ...tierList])].sort((a, b) => a - b)
+  // Acessório/embalagem: preço fixo, sem produção — a prévia não tem prazo.
+  const isAccessory = productKind(product.kind) === 'accessory'
 
   const preview = useQuery({
     queryKey: ['quote-tiers', product.id, [previewQty]],
@@ -129,9 +132,11 @@ export function QuantityStep({
         ) : row?.errors.length ? (
           <p className="text-sm text-bad">{row.errors[0]}</p>
         ) : (
-          <dl className="grid grid-cols-3 gap-3">
+          <dl className={`grid gap-3 ${isAccessory ? 'grid-cols-2' : 'grid-cols-3'}`}>
             <PreviewValue label="Preço un." value={row ? money(row.price) : '…'} />
-            <PreviewValue label="Prazo" value={row ? daysLabel(row.days, row.hours) : '…'} />
+            {isAccessory ? null : (
+              <PreviewValue label="Prazo" value={row ? daysLabel(row.days, row.hours) : '…'} />
+            )}
             <PreviewValue label="Total" value={row ? money(row.total) : '…'} strong />
           </dl>
         )}
@@ -142,7 +147,9 @@ export function QuantityStep({
           </p>
         ) : null}
         <p className="mt-2 text-xs text-muted">
-          Valor sugerido pelo cálculo; você pode ajustar o total na tabela depois.
+          {isAccessory
+            ? 'Preço de venda do acessório; você pode ajustar o total ou marcar como brinde na tabela depois.'
+            : 'Valor sugerido pelo cálculo; você pode ajustar o total na tabela depois.'}
         </p>
       </div>
 

@@ -32,7 +32,15 @@ import { markCommissionsPaid, undoCommissionPayment } from '../../../lib/api/com
 import { invalidateFinance } from '../../../lib/api/finance'
 import { commissionAmount } from '../../../lib/quotes/commission'
 import { commissionStatusOf, paidCommissionAlert } from '../../../lib/quotes/commissionReport'
-import { discountLabel, documentDiscountAmount, toDiscount } from '../../../lib/quotes/discount'
+import { costSummary, type CostSummary } from '../../../lib/quotes/costSummary'
+import {
+  discountLabel,
+  documentDiscountAmount,
+  giftsValue,
+  isGift,
+  toDiscount,
+} from '../../../lib/quotes/discount'
+import { productKind } from '../../../lib/validation/products'
 import { materialSummary } from '../../../lib/quotes/materials'
 import { modelingTotal as calcModelingTotal } from '../../../lib/quotes/totals'
 import { buildWhatsappMessage, whatsappUrl } from '../../../lib/quotes/whatsapp'
@@ -52,7 +60,7 @@ import { ItemsCard } from './ItemsCard'
 import { MaterialsPanel } from './MaterialsPanel'
 import { ModelingCard } from './ModelingCard'
 import { StatusStepper } from './StatusStepper'
-import { SummaryAside, type CostSummary } from './SummaryAside'
+import { SummaryAside } from './SummaryAside'
 import { useItemTiming } from './useItemTiming'
 import { previewQuote, quoteHeaderPatch } from './quotePatch'
 
@@ -169,11 +177,20 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
     queryFn: () => listFilamentsForProducts(productIds),
     enabled: hasItems,
   })
-  const materials = filaments ? materialSummary(itemList, filaments) : null
+  // Acessórios/embalagens não são impressos: ficam fora do resumo de filamento, em vez de
+  // aparecerem como "item sem dados de filamento".
+  const accessoryIds = new Set(
+    (products ?? []).filter((p) => productKind(p.kind) === 'accessory').map((p) => p.id),
+  )
+  const printedItems = itemList.filter(
+    (item) => !(item.product_id && accessoryIds.has(item.product_id)),
+  )
+  const materials = filaments ? materialSummary(printedItems, filaments) : null
   const { byItem, totals: timing } = useItemTiming(itemList)
   const tierList = useMemo(() => tiers(org.quantity_tiers), [org.quantity_tiers])
 
   const itemsSubtotal = itemList.reduce((sum, item) => sum + item.total_snapshot, 0)
+  const giftsTotal = giftsValue(itemList)
   const modelingValue = modeling.on
     ? finite(
         calcModelingTotal(
@@ -204,10 +221,8 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
   const costs: CostSummary | null = useMemo(() => {
     // Orçamento rápido: itens digitados não têm custo — sem custo, margem seria falsa (100%).
     if (!showCosts || !costRows || quote.is_quick) return null
-    const cost = costRows.reduce((sum, row) => sum + (row.unit_cost ?? 0) * row.quantity, 0)
-    const profit = total - cost
-    return { cost, profit, margin: total > 0 ? profit / total : null }
-  }, [showCosts, costRows, total, quote.is_quick])
+    return costSummary(costRows, subtotal, total)
+  }, [showCosts, costRows, subtotal, total, quote.is_quick])
 
   async function refreshQuote() {
     await queryClient.invalidateQueries({ queryKey: ['quote', quote.id] })
@@ -409,6 +424,7 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
           quantity: item.quantity,
           total: item.total_snapshot,
           listTotal: item.list_total_snapshot,
+          gift: isGift(item),
           discount: itemDiscount
             ? `${discountLabel(itemDiscount)}${itemDiscount.kind === 'amount' ? '/un' : ''}`
             : undefined,
@@ -560,6 +576,7 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
           <SummaryAside
             itemCount={itemList.length}
             itemsSubtotal={itemsSubtotal}
+            giftsTotal={giftsTotal}
             modelingTotal={modelingValue}
             discount={{
               kind: discountKind,
