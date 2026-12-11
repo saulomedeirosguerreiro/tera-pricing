@@ -16,6 +16,8 @@ import {
   type CommissionTotals,
   type SellerCommissionRow,
 } from '../../lib/quotes/commissionReport'
+import { useIsWide } from '../../lib/useBreakpoint'
+import { Stat } from '../finance/financeShared'
 
 const STATUS_TONE = { pending: 'orange', paid: 'green', cancelled: 'slate' } as const
 
@@ -31,30 +33,15 @@ export function CommissionBadge({ quote }: { quote: Quote }) {
   )
 }
 
-function Kpi({ label, value, tone }: { label: string; value: number; tone?: 'mint' | 'warn' }) {
-  const color =
-    tone === 'mint' ? 'text-link-hover' : tone === 'warn' ? 'text-[#8a3d0c]' : 'text-ink'
-  return (
-    <div className="rounded-[14px] border border-line-soft bg-white p-4">
-      <p className="text-[13px] text-muted">{label}</p>
-      <p
-        className={`mt-1 font-display text-[20px] leading-tight font-bold sm:text-[24px] ${color}`}
-      >
-        {money(value)}
-      </p>
-    </div>
-  )
-}
-
 /** Total vendido, comissão total, paga e a pagar do período/vendedor filtrados. */
 export function CommissionKpis({ totals }: { totals: CommissionTotals }) {
   return (
     <section aria-label="Totais do período" className="flex flex-col gap-2">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi label="Total vendido" value={totals.sold} />
-        <Kpi label="Comissão total" value={totals.commission} />
-        <Kpi label="Paga" value={totals.paid} tone="mint" />
-        <Kpi label="A pagar" value={totals.pending} tone="warn" />
+      <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
+        <Stat label="Total vendido" value={money(totals.sold)} />
+        <Stat label="Comissão total" value={money(totals.commission)} />
+        <Stat label="Paga" value={money(totals.paid)} tone="good" />
+        <Stat label="A pagar" value={money(totals.pending)} tone="warn" />
       </div>
       <p className="text-[13px] text-muted">
         {totals.count} {totals.count === 1 ? 'venda' : 'vendas'} no período
@@ -89,6 +76,7 @@ type SellerTableProps = {
 
 /** Por vendedor: vendido, comissão, paga e a pagar (tabela no desktop, cards no celular). */
 export function SellerCommissionTable({ rows, pixOf, canPay, onSelectPending }: SellerTableProps) {
+  const wide = useIsWide()
   return (
     <Card className="overflow-hidden">
       <div className="px-4 pt-4 sm:px-5">
@@ -98,7 +86,7 @@ export function SellerCommissionTable({ rows, pixOf, canPay, onSelectPending }: 
         <p className="px-4 pb-6 text-sm text-muted sm:px-5">Nenhuma venda no período.</p>
       ) : (
         <>
-          <div className="hidden overflow-x-auto lg:block">
+          {wide ? (
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="bg-subtle text-left text-xs text-muted">
@@ -133,7 +121,7 @@ export function SellerCommissionTable({ rows, pixOf, canPay, onSelectPending }: 
                       <td className="px-3 py-3 text-right text-link-hover">
                         {money(row.totals.paid)}
                       </td>
-                      <td className="px-3 py-3 text-right font-semibold text-[#8a3d0c]">
+                      <td className="px-3 py-3 text-right font-semibold text-warn-ink">
                         {money(row.totals.pending)}
                       </td>
                       <td className="px-5 py-2 text-right whitespace-nowrap">
@@ -155,54 +143,57 @@ export function SellerCommissionTable({ rows, pixOf, canPay, onSelectPending }: 
                 })}
               </tbody>
             </table>
-          </div>
-          <ul className="divide-y divide-divider lg:hidden">
-            {rows.map((row) => {
-              const pix = pixOf(row.sellerId)
-              return (
-                <li key={row.sellerId} className="flex flex-col gap-2 px-4 py-3">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="truncate text-[15px] font-semibold text-ink">{row.name}</span>
-                    <span className="shrink-0 text-[13px] text-muted">
-                      vendido {money(row.totals.sold)}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2 text-[13px]">
-                    <span>
-                      <span className="block text-muted">Comissão</span>
-                      <span className="font-semibold">{money(row.totals.commission)}</span>
-                    </span>
-                    <span>
-                      <span className="block text-muted">Paga</span>
-                      <span className="font-semibold text-link-hover">
-                        {money(row.totals.paid)}
+          ) : (
+            <ul className="divide-y divide-divider">
+              {rows.map((row) => {
+                const pix = pixOf(row.sellerId)
+                return (
+                  <li key={row.sellerId} className="flex flex-col gap-2 px-4 py-3">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="truncate text-[15px] font-semibold text-ink">
+                        {row.name}
                       </span>
-                    </span>
-                    <span>
-                      <span className="block text-muted">A pagar</span>
-                      <span className="font-semibold text-[#8a3d0c]">
-                        {money(row.totals.pending)}
+                      <span className="shrink-0 text-[13px] text-muted">
+                        vendido {money(row.totals.sold)}
                       </span>
-                    </span>
-                  </div>
-                  {pix || (canPay && row.totals.pending > 0) ? (
-                    <div className="flex flex-wrap gap-3">
-                      {pix ? <CopyPix pix={pix} /> : null}
-                      {canPay && row.totals.pending > 0 ? (
-                        <Button
-                          variant="secondary"
-                          className="!h-11"
-                          onClick={() => onSelectPending(row.sellerId)}
-                        >
-                          Selecionar a pagar
-                        </Button>
-                      ) : null}
                     </div>
-                  ) : null}
-                </li>
-              )
-            })}
-          </ul>
+                    <div className="grid grid-cols-3 gap-2 text-[13px]">
+                      <span>
+                        <span className="block text-muted">Comissão</span>
+                        <span className="font-semibold">{money(row.totals.commission)}</span>
+                      </span>
+                      <span>
+                        <span className="block text-muted">Paga</span>
+                        <span className="font-semibold text-link-hover">
+                          {money(row.totals.paid)}
+                        </span>
+                      </span>
+                      <span>
+                        <span className="block text-muted">A pagar</span>
+                        <span className="font-semibold text-warn-ink">
+                          {money(row.totals.pending)}
+                        </span>
+                      </span>
+                    </div>
+                    {pix || (canPay && row.totals.pending > 0) ? (
+                      <div className="flex flex-wrap gap-3">
+                        {pix ? <CopyPix pix={pix} /> : null}
+                        {canPay && row.totals.pending > 0 ? (
+                          <Button
+                            variant="secondary"
+                            className="!h-11"
+                            onClick={() => onSelectPending(row.sellerId)}
+                          >
+                            Selecionar a pagar
+                          </Button>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
         </>
       )}
     </Card>
@@ -252,6 +243,7 @@ export function CommissionOrders({
 }: OrdersProps) {
   const pending = quotes.filter((q) => q.commission_status === 'pending')
   const allChecked = pending.length > 0 && pending.every((q) => selected.has(q.id))
+  const wide = useIsWide()
   return (
     <Card className="overflow-hidden">
       <div className="px-4 pt-4 sm:px-5">
@@ -261,8 +253,8 @@ export function CommissionOrders({
         <p className="px-4 pb-6 text-sm text-muted sm:px-5">Nenhum pedido com esses filtros.</p>
       ) : (
         <>
-          <div className="hidden overflow-x-auto lg:block">
-            <table className="w-full min-w-[860px] border-collapse text-sm">
+          {wide ? (
+            <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="bg-subtle text-left text-xs text-muted">
                   {canPay ? (
@@ -338,7 +330,7 @@ export function CommissionOrders({
                       <td className="px-5 py-3">
                         <CommissionBadge quote={quote} />
                         {alert ? (
-                          <span className="mt-1 flex items-start gap-1 text-xs text-[#8a3d0c]">
+                          <span className="mt-1 flex items-start gap-1 text-xs text-warn-ink">
                             <Icon name="alert" size={13} className="mt-px shrink-0" />
                             {alert}
                           </span>
@@ -349,53 +341,54 @@ export function CommissionOrders({
                 })}
               </tbody>
             </table>
-          </div>
-          <ul className="divide-y divide-divider lg:hidden">
-            {quotes.map((quote) => {
-              const alert = alertOf(quote)
-              const cancelled = quote.commission_status === 'cancelled'
-              return (
-                <li key={quote.id} className="flex items-start gap-3 px-4 py-3">
-                  {canPay ? (
-                    <label className="-m-2 flex h-11 w-11 shrink-0 items-center justify-center">
-                      <SelectBox quote={quote} selected={selected} onToggle={onToggle} />
-                    </label>
-                  ) : null}
-                  <Link
-                    to={`/quotes/${quote.id}`}
-                    className="flex min-w-0 flex-1 flex-col gap-1 rounded focus-visible:outline-2 focus-visible:outline-mint-dark"
-                  >
-                    <span className="flex items-baseline justify-between gap-2">
-                      <span className="truncate text-[15px] font-semibold text-ink">
-                        {quoteNumber(quote)} · {quote.client_name_snapshot}
-                      </span>
-                      <span
-                        className={`shrink-0 font-display text-[15px] font-bold ${cancelled ? 'text-muted line-through' : 'text-ink'}`}
-                      >
-                        {money(quote.commission_amount)}
-                      </span>
-                    </span>
-                    <span className="truncate text-[13px] text-muted">
-                      {sellerName(quote)} · {formatDay(soldDay(quote))} ·{' '}
-                      {money(quote.commission_base)}
-                      {quote.commission_rate != null
-                        ? ` × ${commissionRateLabel(quote.commission_rate)}`
-                        : ''}
-                    </span>
-                    <span>
-                      <CommissionBadge quote={quote} />
-                    </span>
-                    {alert ? (
-                      <span className="flex items-start gap-1 text-xs text-[#8a3d0c]">
-                        <Icon name="alert" size={13} className="mt-px shrink-0" />
-                        {alert}
-                      </span>
+          ) : (
+            <ul className="divide-y divide-divider">
+              {quotes.map((quote) => {
+                const alert = alertOf(quote)
+                const cancelled = quote.commission_status === 'cancelled'
+                return (
+                  <li key={quote.id} className="flex items-start gap-3 px-4 py-3">
+                    {canPay ? (
+                      <label className="-m-2 flex h-11 w-11 shrink-0 items-center justify-center">
+                        <SelectBox quote={quote} selected={selected} onToggle={onToggle} />
+                      </label>
                     ) : null}
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
+                    <Link
+                      to={`/quotes/${quote.id}`}
+                      className="flex min-w-0 flex-1 flex-col gap-1 rounded focus-visible:outline-2 focus-visible:outline-mint-dark"
+                    >
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className="truncate text-[15px] font-semibold text-ink">
+                          {quoteNumber(quote)} · {quote.client_name_snapshot}
+                        </span>
+                        <span
+                          className={`shrink-0 font-display text-[15px] font-bold ${cancelled ? 'text-muted line-through' : 'text-ink'}`}
+                        >
+                          {money(quote.commission_amount)}
+                        </span>
+                      </span>
+                      <span className="truncate text-[13px] text-muted">
+                        {sellerName(quote)} · {formatDay(soldDay(quote))} ·{' '}
+                        {money(quote.commission_base)}
+                        {quote.commission_rate != null
+                          ? ` × ${commissionRateLabel(quote.commission_rate)}`
+                          : ''}
+                      </span>
+                      <span>
+                        <CommissionBadge quote={quote} />
+                      </span>
+                      {alert ? (
+                        <span className="flex items-start gap-1 text-xs text-warn-ink">
+                          <Icon name="alert" size={13} className="mt-px shrink-0" />
+                          {alert}
+                        </span>
+                      ) : null}
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
         </>
       )}
     </Card>
@@ -435,8 +428,8 @@ export function PayBar({
       aria-label="Pagamento em lote"
       className="fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-20 border-t border-line-soft bg-white px-4 py-3 shadow-[0_-4px_16px_rgba(10,22,51,.08)] sm:px-8 lg:sticky lg:bottom-4 lg:rounded-[14px] lg:border lg:px-5"
     >
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-0 flex-1">
+      <div className="grid grid-cols-2 items-end gap-x-3 gap-y-2 lg:flex lg:flex-wrap lg:gap-3">
+        <div className="col-span-2 flex min-w-0 flex-1 items-baseline justify-between gap-3 lg:block">
           <p className="text-[15px] font-semibold text-ink">
             {count} {count === 1 ? 'comissão selecionada' : 'comissões selecionadas'} ·{' '}
             {money(amount)}
@@ -444,27 +437,27 @@ export function PayBar({
           <button
             type="button"
             onClick={onClear}
-            className="text-[13px] text-link hover:underline focus-visible:outline-2 focus-visible:outline-mint-dark"
+            className="shrink-0 text-[13px] text-link hover:underline focus-visible:outline-2 focus-visible:outline-mint-dark"
           >
             Limpar seleção
           </button>
         </div>
-        <label className="flex flex-col gap-1.5 text-xs text-label">
+        <label className="flex min-w-0 flex-col gap-1 text-xs text-label">
           Data do pagamento
           <input
             type="date"
             value={paidOn}
             onChange={(e) => onPaidOnChange(e.target.value)}
-            className="h-11 rounded-lg border border-line-soft px-2 text-base text-ink lg:h-[38px] lg:text-sm"
+            className="h-11 w-full rounded-lg border border-line-soft px-2 text-base text-ink lg:h-[38px] lg:w-auto lg:text-sm"
           />
         </label>
         {accounts.length > 0 ? (
-          <label className="flex flex-col gap-1.5 text-xs text-label">
+          <label className="flex min-w-0 flex-col gap-1 text-xs text-label">
             Sai da conta
             <select
               value={accountId}
               onChange={(e) => onAccountChange(e.target.value)}
-              className="h-11 rounded-lg border border-line-soft bg-white px-2 text-base text-ink lg:h-[38px] lg:text-sm"
+              className="h-11 w-full rounded-lg border border-line-soft bg-white px-2 text-base text-ink lg:h-[38px] lg:w-auto lg:text-sm"
             >
               {accounts.map((account) => (
                 <option key={account.id} value={account.id}>
@@ -474,7 +467,11 @@ export function PayBar({
             </select>
           </label>
         ) : null}
-        <Button className="!h-11 lg:!h-[38px]" disabled={busy || !paidOn} onClick={onPay}>
+        <Button
+          className="col-span-2 !h-11 lg:!h-[38px]"
+          disabled={busy || !paidOn}
+          onClick={onPay}
+        >
           <Icon name="check" size={16} />
           {busy ? 'Salvando…' : `Marcar ${count} como ${count === 1 ? 'paga' : 'pagas'}`}
         </Button>

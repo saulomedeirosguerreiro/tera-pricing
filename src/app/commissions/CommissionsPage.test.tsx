@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Quote } from '../../lib/api/quotes'
+import { setViewport } from '../../test/viewport'
 import CommissionsPage from './CommissionsPage'
 
 const org = vi.hoisted(() => ({ role: 'owner' }))
@@ -124,7 +125,7 @@ describe('CommissionsPage', () => {
   it('paga em lote as pendentes selecionadas, com a data', async () => {
     renderPage()
     await screen.findByRole('region', { name: 'Totais do período' })
-    await userEvent.click(screen.getAllByRole('button', { name: 'Selecionar a pagar' })[0])
+    await userEvent.click(screen.getByRole('button', { name: 'Selecionar a pagar' }))
     const bar = screen.getByRole('region', { name: 'Pagamento em lote' })
     expect(bar).toHaveTextContent('2 comissões selecionadas · R$ 140,00')
     await userEvent.click(within(bar).getByRole('button', { name: 'Marcar 2 como pagas' }))
@@ -132,6 +133,15 @@ describe('CommissionsPage', () => {
       expect(api.markCommissionsPaid).toHaveBeenCalledWith(['q1', 'q2'], '2026-12-07', 'acc1'),
     )
     expect(await screen.findByText('2 comissões marcadas como pagas.')).toBeInTheDocument()
+  })
+
+  it('no celular troca as tabelas por listas', async () => {
+    setViewport(390)
+    renderPage()
+    await screen.findByRole('region', { name: 'Totais do período' })
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.getAllByRole('list').length).toBeGreaterThanOrEqual(2)
+    expect(screen.getByRole('button', { name: 'Selecionar a pagar' })).toBeInTheDocument()
   })
 
   it('operador vê o relatório, mas não paga', async () => {
