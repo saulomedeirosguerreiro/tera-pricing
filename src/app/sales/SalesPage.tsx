@@ -40,7 +40,10 @@ import { ExportMenu } from '../finance/export/ExportMenu'
 import { salesExport } from '../../lib/finance/export'
 import { SaleLedger } from './SaleLedger'
 import { ActionRow } from '../../components/ui/ActionRow'
+import { ActionMenu } from '../../components/ui/ActionMenu'
 import { useConfirm } from '../../components/ui/ConfirmDialog'
+import { FilterBar } from '../../components/ui/FilterBar'
+import { useIsWide } from '../../lib/useBreakpoint'
 
 type SituationFilter = 'all' | PaymentSituation | 'cancelled'
 const SITUATION_OPTIONS: { value: SituationFilter; label: string }[] = [
@@ -59,6 +62,52 @@ export function SaleBadge({ sale }: { sale: Sale }) {
   )
 }
 
+/** Quanto da venda já entrou, em barra. Venda cancelada não tem barra. */
+function ReceivedBar({ sale, className = '' }: { sale: Sale; className?: string }) {
+  if (sale.status === 'cancelled' || sale.total_amount <= 0) return null
+  const share = Math.min(100, Math.max(0, (sale.received_amount / sale.total_amount) * 100))
+  return (
+    <span
+      aria-hidden="true"
+      className={`block h-1.5 overflow-hidden rounded-full bg-divider ${className}`}
+    >
+      <span className="block h-full rounded-full bg-mint-dark" style={{ width: `${share}%` }} />
+    </span>
+  )
+}
+
+type SplitPart = { label: string; value: number; className: string }
+
+/** O vendido no período, repartido em recebido, a receber e sem previsão. */
+function SplitBar({ parts }: { parts: SplitPart[] }) {
+  const total = parts.reduce((sum, part) => sum + part.value, 0)
+  if (total <= 0) return null
+  const percent = (value: number) => `${Math.round((value / total) * 100)}%`
+  return (
+    <div className="rounded-[14px] border border-line-soft bg-white px-4 py-3">
+      <div aria-hidden="true" className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-divider">
+        {parts.map((part) =>
+          part.value > 0 ? (
+            <span
+              key={part.label}
+              className={part.className}
+              style={{ width: `${(part.value / total) * 100}%` }}
+            />
+          ) : null,
+        )}
+      </div>
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
+        {parts.map((part) => (
+          <li key={part.label} className="flex items-center gap-1.5">
+            <span aria-hidden="true" className={`size-2 rounded-full ${part.className}`} />
+            {part.label} <span className="font-semibold text-ink">{percent(part.value)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 /** Vendas: o que foi vendido e quanto disso já entrou. A venda aberta fica na URL (?id=). */
 export default function SalesPage() {
   const { activeMembership } = useOrg()
@@ -66,6 +115,7 @@ export default function SalesPage() {
   const allowed = canSeeCosts(activeMembership?.role)
   const queryClient = useQueryClient()
   const confirm = useConfirm()
+  const wide = useIsWide()
   const [params, setParams] = useSearchParams()
   const selectedId = params.get('id')
 
@@ -142,6 +192,9 @@ export default function SalesPage() {
     }
   }
 
+  const subtitleOf = (sale: Sale) =>
+    `${sale.order_number_snapshot ? `Pedido ${sale.order_number_snapshot}` : 'Venda avulsa'}${sale.description ? ` · ${sale.description}` : ''}`
+
   let content
   if (salesQuery.isLoading) {
     content = <LoadingBlock />
@@ -155,81 +208,116 @@ export default function SalesPage() {
         description="Uma venda nasce quando um pedido é aceito. Você também pode registrar uma venda avulsa."
       />
     )
-  } else {
+  } else if (wide) {
     content = (
       <Card className="overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] border-collapse text-sm">
-            <thead>
-              <tr className="bg-subtle text-left text-xs text-muted">
-                <th scope="col" className={thClass}>
-                  Data
-                </th>
-                <th scope="col" className={thClass}>
-                  Cliente
-                </th>
-                <th scope="col" className={`${thClass} text-right`}>
-                  Total
-                </th>
-                <th scope="col" className={`${thClass} text-right`}>
-                  Recebido
-                </th>
-                <th scope="col" className={`${thClass} text-right`}>
-                  A receber
-                </th>
-                <th scope="col" className={thClass}>
-                  Situação
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {listed.map((sale) => (
-                <tr
-                  key={sale.id}
-                  onClick={() => open(sale.id)}
-                  className="cursor-pointer border-t border-divider hover:bg-subtle"
-                >
-                  <td className={`${tdClass} whitespace-nowrap text-muted`}>
-                    {formatDay(sale.sold_on)}
-                  </td>
-                  <td className={tdClass}>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        open(sale.id)
-                      }}
-                      className="rounded text-left font-semibold text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
-                    >
-                      {sale.customer_name_snapshot}
-                    </button>
-                    <span className="block text-[13px] text-muted">
-                      {sale.order_number_snapshot
-                        ? `Pedido ${sale.order_number_snapshot}`
-                        : 'Venda avulsa'}
-                      {sale.description ? ` · ${sale.description}` : ''}
-                    </span>
-                  </td>
-                  <td
-                    className={`${tdClass} text-right font-semibold ${sale.status === 'cancelled' ? 'text-muted line-through' : 'text-ink'}`}
+        <table className="w-full border-collapse text-sm">
+          <thead>
+            <tr className="bg-subtle text-left text-xs text-muted">
+              <th scope="col" className={thClass}>
+                Data
+              </th>
+              <th scope="col" className={thClass}>
+                Cliente
+              </th>
+              <th scope="col" className={`${thClass} text-right`}>
+                Total
+              </th>
+              <th scope="col" className={`${thClass} w-[180px] text-right`}>
+                Recebido
+              </th>
+              <th scope="col" className={`${thClass} text-right`}>
+                A receber
+              </th>
+              <th scope="col" className={thClass}>
+                Situação
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {listed.map((sale) => (
+              <tr key={sale.id} className="border-t border-divider hover:bg-subtle">
+                <td className={`${tdClass} whitespace-nowrap text-muted`}>
+                  {formatDay(sale.sold_on)}
+                </td>
+                <td className={tdClass}>
+                  <button
+                    type="button"
+                    onClick={() => open(sale.id)}
+                    className="rounded text-left font-semibold text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
                   >
-                    {money(sale.total_amount)}
-                  </td>
-                  <td className={`${tdClass} text-right text-link-hover`}>
-                    {money(sale.received_amount)}
-                  </td>
-                  <td className={`${tdClass} text-right`}>{money(sale.receivable_open_amount)}</td>
-                  <td className={tdClass}>
-                    <SaleBadge sale={sale} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                    {sale.customer_name_snapshot}
+                  </button>
+                  <span className="block text-[13px] text-muted">{subtitleOf(sale)}</span>
+                </td>
+                <td
+                  className={`${tdClass} text-right font-semibold tabular-nums ${sale.status === 'cancelled' ? 'text-muted line-through' : 'text-ink'}`}
+                >
+                  {money(sale.total_amount)}
+                </td>
+                <td className={`${tdClass} text-right text-link-hover tabular-nums`}>
+                  {money(sale.received_amount)}
+                  <ReceivedBar sale={sale} className="mt-1.5" />
+                </td>
+                <td className={`${tdClass} text-right tabular-nums`}>
+                  {money(sale.receivable_open_amount)}
+                </td>
+                <td className={tdClass}>
+                  <SaleBadge sale={sale} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </Card>
     )
+  } else {
+    content = (
+      <ul aria-label="Vendas" className="grid gap-3 md:grid-cols-2">
+        {listed.map((sale) => (
+          <li key={sale.id}>
+            <button
+              type="button"
+              onClick={() => open(sale.id)}
+              className="flex w-full flex-col gap-2.5 rounded-[14px] border border-line-soft bg-white p-4 text-left hover:border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
+            >
+              <span className="flex items-start justify-between gap-3">
+                <span className="min-w-0">
+                  <span className="block truncate text-[15px] font-semibold text-ink">
+                    {sale.customer_name_snapshot}
+                  </span>
+                  <span className="block truncate text-[13px] text-muted">
+                    {formatDay(sale.sold_on)} · {subtitleOf(sale)}
+                  </span>
+                </span>
+                <SaleBadge sale={sale} />
+              </span>
+              <span className="flex items-end justify-between gap-3">
+                <span
+                  className={`font-display text-[20px] leading-none font-bold tabular-nums ${sale.status === 'cancelled' ? 'text-muted line-through' : 'text-ink'}`}
+                >
+                  {money(sale.total_amount)}
+                </span>
+                <span className="text-right text-[13px] text-muted tabular-nums">
+                  {sale.receivable_open_amount > 0
+                    ? `a receber ${money(sale.receivable_open_amount)}`
+                    : `recebido ${money(sale.received_amount)}`}
+                </span>
+              </span>
+              <ReceivedBar sale={sale} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    )
   }
+
+  const sold = sum((s) => s.total_amount)
+  const received = sum((s) => s.received_amount)
+  const receivable = sum((s) => s.receivable_open_amount)
+  const unplanned = sum((s) => Math.max(0, saleUnplannedAmount(s)))
+  const situationLabel = SITUATION_OPTIONS.find((o) => o.value === situation)?.label ?? ''
+  const count = `${listed.length} ${listed.length === 1 ? 'venda' : 'vendas'}`
 
   return (
     <PageBody>
@@ -246,9 +334,7 @@ export default function SalesPage() {
                   range,
                   today: todayIso(),
                   filters: [
-                    situation !== 'all'
-                      ? `Situação: ${SITUATION_OPTIONS.find((o) => o.value === situation)?.label}`
-                      : null,
+                    situation !== 'all' ? `Situação: ${situationLabel}` : null,
                     search.trim() ? `Busca: ${search.trim()}` : null,
                   ].filter((f): f is string => f != null),
                 })
@@ -261,46 +347,54 @@ export default function SalesPage() {
           </div>
         }
       />
-      <section
-        aria-label="Filtros"
-        className="mb-4 flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-end"
-      >
-        <PeriodFilter label="Data da venda" state={period} onChange={setPeriod} />
-        <SelectField
-          label="Situação"
-          value={situation}
-          onChange={(e) => setSituation(e.target.value as SituationFilter)}
-          wrapperClassName="lg:w-[200px]"
+      <section aria-label="Filtros" className="mb-4">
+        <FilterBar
+          search={{
+            label: 'Buscar',
+            placeholder: 'Cliente, pedido ou descrição',
+            value: search,
+            onChange: setSearch,
+          }}
+          primary={<PeriodFilter label="Data da venda" state={period} onChange={setPeriod} />}
+          chips={
+            situation === 'all'
+              ? []
+              : [{ label: situationLabel, onRemove: () => setSituation('all') }]
+          }
+          summary={count}
+          applyLabel={`Ver ${count}`}
         >
-          {SITUATION_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </SelectField>
-        <label className="flex flex-1 flex-col gap-1.5 text-[13px] font-medium text-label lg:min-w-[200px]">
-          Buscar
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cliente, pedido ou descrição"
-            className="h-10 rounded-[9px] border border-line bg-white px-3 text-base font-normal text-ink outline-none focus:border-mint-dark sm:text-sm"
-          />
-        </label>
+          <SelectField
+            label="Situação"
+            value={situation}
+            onChange={(e) => setSituation(e.target.value as SituationFilter)}
+            wrapperClassName="lg:w-[200px]"
+          >
+            {SITUATION_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </SelectField>
+        </FilterBar>
       </section>
 
       <div className="flex flex-col gap-4">
         <StatStrip>
-          <Stat label="Vendido" value={money(sum((s) => s.total_amount))} />
-          <Stat label="Recebido" value={money(sum((s) => s.received_amount))} tone="good" />
-          <Stat label="A receber" value={money(sum((s) => s.receivable_open_amount))} />
-          <Stat
-            label="Sem previsão"
-            value={money(sum((s) => Math.max(0, saleUnplannedAmount(s))))}
-            tone="warn"
-          />
+          <Stat label="Vendido" value={money(sold)} />
+          <Stat label="Recebido" value={money(received)} tone="good" />
+          <Stat label="A receber" value={money(receivable)} />
+          <Stat label="Sem previsão" value={money(unplanned)} tone="warn" />
         </StatStrip>
+        {sold > 0 ? (
+          <SplitBar
+            parts={[
+              { label: 'Recebido', value: received, className: 'bg-mint-dark' },
+              { label: 'A receber', value: receivable, className: 'bg-in' },
+              { label: 'Sem previsão', value: unplanned, className: 'bg-out' },
+            ]}
+          />
+        ) : null}
         <Message message={message} />
         {content}
       </div>
@@ -335,14 +429,21 @@ export default function SalesPage() {
                     <Button size="sm" variant="secondary" onClick={() => setEditing(selected)}>
                       Editar
                     </Button>
-                    <Button size="sm" variant="danger" onClick={() => void remove(selected)}>
-                      Excluir
-                    </Button>
+                    <ActionMenu
+                      label="Mais ações da venda"
+                      items={[
+                        {
+                          label: 'Excluir venda',
+                          danger: true,
+                          onSelect: () => void remove(selected),
+                        },
+                      ]}
+                    />
                   </>
                 )}
               </span>
             </div>
-            <SaleLedger sale={selected} />
+            <SaleLedger sale={selected} stickyAction />
           </div>
         </Sheet>
       ) : null}
@@ -450,7 +551,7 @@ function SaleSheet({
             <option key={customer.id} value={customer.name} />
           ))}
         </datalist>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           <MoneyField
             label="Valor da venda"
             value={values.total_amount}

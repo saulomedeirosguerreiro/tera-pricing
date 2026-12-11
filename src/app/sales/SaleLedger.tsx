@@ -21,6 +21,8 @@ import {
   saleUnplannedAmount,
 } from '../../lib/finance/entries'
 import { money } from '../../lib/format'
+import { useIsTablet } from '../../lib/useBreakpoint'
+import { ActionMenu } from '../../components/ui/ActionMenu'
 import { formatDay, todayIso } from '../../lib/quotes/commissionReport'
 import { EditEntrySheet, NewEntrySheet, SettleSheet } from '../finance/EntrySheets'
 import { methodLabel, useFinanceLookups } from '../finance/financeHelpers'
@@ -37,10 +39,10 @@ type Dialog =
 
 function Tile({ label, value, tone }: { label: string; value: string; tone?: 'good' | 'warn' }) {
   return (
-    <div className="rounded-[10px] bg-ice p-3">
+    <div className="min-w-0 rounded-[10px] bg-ice p-3">
       <p className="text-xs text-muted">{label}</p>
       <p
-        className={`mt-1 text-[15px] font-semibold ${tone === 'good' ? 'text-link-hover' : tone === 'warn' ? 'text-[#8a3d0c]' : 'text-ink'}`}
+        className={`mt-1 text-[15px] font-semibold whitespace-nowrap tabular-nums ${tone === 'good' ? 'text-link-hover' : tone === 'warn' ? 'text-warn-ink' : 'text-ink'}`}
       >
         {value}
       </p>
@@ -61,7 +63,7 @@ function Section({
     <section aria-label={title} className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-[13px] font-semibold text-ink">{title}</h3>
-        <div className="flex flex-wrap gap-3">{actions}</div>
+        <div className="flex flex-wrap items-center gap-2">{actions}</div>
       </div>
       {children}
     </section>
@@ -73,7 +75,16 @@ function Section({
  * custou (comissão, material…). É daqui que se define o recebimento e se dá baixa nas parcelas.
  * Usado na tela de Vendas e dentro do pedido.
  */
-export function SaleLedger({ sale }: { sale: Sale }) {
+export function SaleLedger({
+  sale,
+  stickyAction = false,
+}: {
+  sale: Sale
+  /** Dentro de um painel, no celular: "Definir recebimento" fica preso no rodapé. */
+  stickyAction?: boolean
+}) {
+  const roomy = useIsTablet()
+  const pinned = stickyAction && !roomy && sale.status === 'active'
   const orgId = sale.organization_id
   const { accounts: accountsQuery, categories: categoriesQuery } = useFinanceLookups(orgId)
   const entriesQuery = useQuery({
@@ -105,7 +116,10 @@ export function SaleLedger({ sale }: { sale: Sale }) {
     const open = entryOpenAmount(entry)
     const receivable = entry.direction === 'receivable'
     return (
-      <li key={entry.id} className="flex flex-wrap items-center justify-between gap-x-3 px-3 py-2">
+      <li
+        key={entry.id}
+        className="flex flex-col gap-1 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+      >
         <span className="min-w-0 text-[13px]">
           <span className="font-semibold text-ink">{money(entry.amount)}</span>
           <span className="text-muted">
@@ -129,7 +143,7 @@ export function SaleLedger({ sale }: { sale: Sale }) {
             </span>
           ) : null}
         </span>
-        <span className="flex items-center gap-1">
+        <span className="flex shrink-0 items-center gap-1 max-sm:-ml-2 max-sm:flex-row-reverse max-sm:justify-end">
           <Badge tone={ENTRY_SITUATION_TONE[situation]}>
             {entrySituationLabel(situation, entry.direction)}
           </Badge>
@@ -176,7 +190,7 @@ export function SaleLedger({ sale }: { sale: Sale }) {
       {alert ? (
         <p
           role="alert"
-          className="flex items-start gap-1.5 rounded-lg bg-[#fff6ec] px-3 py-2 text-[13px] text-[#8a3d0c]"
+          className="flex items-start gap-1.5 rounded-lg border border-warn-line bg-warn-surface px-3 py-2 text-[13px] text-warn-ink"
         >
           <Icon name="alert" size={15} className="mt-px shrink-0" />
           {alert}
@@ -188,21 +202,24 @@ export function SaleLedger({ sale }: { sale: Sale }) {
         actions={
           active ? (
             <>
-              <Button
-                size="sm"
-                className="max-sm:!h-11"
-                onClick={() => setDialog({ kind: 'plan' })}
-              >
-                Definir recebimento
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                className="max-sm:!h-11"
-                onClick={() => setDialog({ kind: 'direct', direction: 'in' })}
-              >
-                Lançar entrada
-              </Button>
+              {pinned ? null : (
+                <Button
+                  size="sm"
+                  className="max-sm:!h-11"
+                  onClick={() => setDialog({ kind: 'plan' })}
+                >
+                  Definir recebimento
+                </Button>
+              )}
+              <ActionMenu
+                label="Mais ações de recebimento"
+                items={[
+                  {
+                    label: 'Lançar entrada',
+                    onSelect: () => setDialog({ kind: 'direct', direction: 'in' }),
+                  },
+                ]}
+              />
             </>
           ) : (
             <Button
@@ -241,16 +258,16 @@ export function SaleLedger({ sale }: { sale: Sale }) {
             >
               Nova conta a pagar
             </Button>
-            {active ? (
-              <Button
-                size="sm"
-                variant="secondary"
-                className="max-sm:!h-11"
-                onClick={() => setDialog({ kind: 'direct', direction: 'out' })}
-              >
-                Lançar saída
-              </Button>
-            ) : null}
+            <ActionMenu
+              label="Mais ações de custo"
+              items={[
+                {
+                  label: 'Lançar saída',
+                  hidden: !active,
+                  onSelect: () => setDialog({ kind: 'direct', direction: 'out' }),
+                },
+              ]}
+            />
           </>
         }
       >
@@ -270,6 +287,14 @@ export function SaleLedger({ sale }: { sale: Sale }) {
           </>
         )}
       </Section>
+
+      {pinned ? (
+        <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 border-t border-line-soft bg-white px-4 py-3">
+          <Button className="h-12 w-full" onClick={() => setDialog({ kind: 'plan' })}>
+            Definir recebimento
+          </Button>
+        </div>
+      ) : null}
 
       {dialog?.kind === 'plan' ? (
         <NewEntrySheet
