@@ -324,6 +324,20 @@ describe('Movimentações', () => {
   })
 })
 
+describe('Contas & Caixas', () => {
+  it('mostra cada conta num card, com as ações no menu', async () => {
+    wrap(<FinancePage />, '/?tab=accounts')
+    const list = await screen.findByRole('list', { name: 'Contas' })
+    const card = within(list).getByRole('listitem')
+    expect(card).toHaveTextContent('Caixa Principal')
+    expect(card).toHaveTextContent('R$ 840,00')
+    await userEvent.click(
+      within(card).getByRole('button', { name: 'Mais ações de Caixa Principal' }),
+    )
+    expect(await screen.findByRole('menuitem', { name: 'Arquivar' })).toBeInTheDocument()
+  })
+})
+
 describe('Contas recorrentes', () => {
   it('gera as contas que faltam ao abrir o financeiro, e não para o operador', async () => {
     wrap(<FinancePage />)
@@ -466,6 +480,19 @@ describe('Fechamento de caixa', () => {
   it('avisa em qualquer aba que há dias sem fechamento', async () => {
     wrap(<FinancePage />)
     expect(await screen.findByText(/Há 1 dia com movimentação sem fechamento/)).toBeInTheDocument()
+  })
+
+  it('no celular lista os dias em cards e oferece fechar o mais antigo', async () => {
+    setViewport(390)
+    wrap(<FinancePage />, '/?tab=closing')
+    const list = await screen.findByRole('list', { name: 'Dias' })
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(list).getByRole('button', { name: 'Ver' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('O dia 02/12')
+    await userEvent.click(screen.getByRole('button', { name: 'Fechar o mais antigo' }))
+    const sheet = screen.getByRole('dialog', { name: 'Fechar caixa' })
+    expect(within(sheet).getByLabelText('Dia')).toHaveValue('2026-12-02')
   })
 
   it('fecha o dia pendente com o saldo conferido e o motivo da diferença', async () => {
