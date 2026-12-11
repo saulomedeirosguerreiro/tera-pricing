@@ -16,6 +16,7 @@ import { totalOfQuote } from '../customers/customerStats'
 import { useIsDesktop } from '../customers/useIsDesktop'
 import { SellerDetail, SellerSheet } from './SellerPanels'
 import { quotesBySeller, sellerContactLine } from './sellerStats'
+import { useConfirm } from '../../components/ui/ConfirmDialog'
 
 const NEW_ID = 'new'
 const NO_QUOTES: Quote[] = []
@@ -24,6 +25,7 @@ export default function SellersPage() {
   const { activeMembership } = useOrg()
   const org = activeMembership?.organization
   const queryClient = useQueryClient()
+  const confirm = useConfirm()
   const isDesktop = useIsDesktop()
   const [params, setParams] = useSearchParams()
   const [query, setQuery] = useState('')
@@ -86,12 +88,13 @@ export default function SellersPage() {
   }
 
   async function handleDelete(seller: Seller) {
-    if (
-      !window.confirm(
-        `Excluir "${seller.name}"? Orçamentos e pedidos já feitos mantêm o nome do vendedor no histórico.`,
-      )
-    )
-      return
+    const ok = await confirm({
+      title: `Excluir "${seller.name}"?`,
+      body: 'Orçamentos e pedidos já feitos mantêm o nome do vendedor no histórico.',
+      confirmLabel: 'Excluir vendedor',
+      danger: true,
+    })
+    if (!ok) return
     await deleteSeller(seller)
     select(null)
     await Promise.all([

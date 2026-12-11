@@ -47,6 +47,7 @@ import { ExportMenu } from './export/ExportMenu'
 import { entriesExport } from '../../lib/finance/export'
 import { useAttachments } from './attachments/attachmentHelpers'
 import { Message, PeriodFilter, RowAction, Stat, StatStrip } from './financeShared'
+import { useConfirm } from '../../components/ui/ConfirmDialog'
 
 type DirectionFilter = 'all' | 'payable' | 'receivable'
 const DIRECTION_OPTIONS: { value: DirectionFilter; label: string }[] = [
@@ -147,13 +148,15 @@ export function EntriesTab({ orgId }: { orgId: string }) {
     }
   }
 
-  function remove(entry: FinancialEntry) {
-    if (
-      !window.confirm(
-        `Excluir esta conta de ${money(entry.amount)}? Essa ação não pode ser desfeita.`,
-      )
-    )
-      return
+  const confirm = useConfirm()
+  async function remove(entry: FinancialEntry) {
+    const ok = await confirm({
+      title: `Excluir esta conta de ${money(entry.amount)}?`,
+      body: 'Essa ação não pode ser desfeita.',
+      confirmLabel: 'Excluir conta',
+      danger: true,
+    })
+    if (!ok) return
     void run(() => deleteEntry(entry.id), 'Não foi possível excluir a conta.')
   }
 
@@ -289,7 +292,7 @@ export function EntriesTab({ orgId }: { orgId: string }) {
                             >
                               {entry.status === 'open' ? 'Cancelar' : 'Reabrir'}
                             </RowAction>
-                            <RowAction danger onClick={() => remove(entry)}>
+                            <RowAction danger onClick={() => void remove(entry)}>
                               Excluir
                             </RowAction>
                           </>

@@ -25,6 +25,7 @@ import type { FormMessage } from '../financeHelpers'
 import { Message, RowAction } from '../financeShared'
 import { RecurrenceSheet } from './RecurrenceSheet'
 import { ActionRow } from '../../../components/ui/ActionRow'
+import { useConfirm } from '../../../components/ui/ConfirmDialog'
 
 type Props = {
   orgId: string
@@ -54,13 +55,15 @@ export function RecurrencesSheet({ orgId, accounts, categories, onClose }: Props
     }
   }
 
-  function remove(recurrence: Recurrence) {
-    if (
-      !window.confirm(
-        `Excluir a recorrência "${recurrence.description}"? As contas futuras em aberto saem; o que já venceu ou foi pago continua.`,
-      )
-    )
-      return
+  const confirm = useConfirm()
+  async function remove(recurrence: Recurrence) {
+    const ok = await confirm({
+      title: `Excluir a recorrência "${recurrence.description}"?`,
+      body: 'As contas futuras em aberto saem; o que já venceu ou foi pago continua.',
+      confirmLabel: 'Excluir recorrência',
+      danger: true,
+    })
+    if (!ok) return
     void run(() => deleteRecurrence(recurrence.id), 'Não foi possível excluir a recorrência.')
   }
 
@@ -158,7 +161,7 @@ export function RecurrencesSheet({ orgId, accounts, categories, onClose }: Props
                   >
                     {recurrence.active ? 'Pausar' : 'Retomar'}
                   </RowAction>
-                  <RowAction danger onClick={() => remove(recurrence)}>
+                  <RowAction danger onClick={() => void remove(recurrence)}>
                     Excluir
                   </RowAction>
                 </div>

@@ -18,6 +18,7 @@ import { useOrg } from '../../lib/org/OrgProvider'
 import { normalizeSearch } from '../../lib/text'
 import { ProductsTable } from './ProductsTable'
 import { useProductRows, type ProductRow } from './productsData'
+import { useConfirm } from '../../components/ui/ConfirmDialog'
 
 const FILTER_LABELS: Record<ProductFilter, string> = {
   all: 'Todos',
@@ -76,8 +77,14 @@ function ProductsList({
     void runAction(row, () => duplicateProduct(row.id), 'Não foi possível duplicar o produto.')
   }
 
-  function handleDelete(row: ProductRow) {
-    if (!window.confirm(`Excluir "${row.name}"?`)) return
+  const confirm = useConfirm()
+  async function handleDelete(row: ProductRow) {
+    const ok = await confirm({
+      title: `Excluir "${row.name}"?`,
+      confirmLabel: 'Excluir produto',
+      danger: true,
+    })
+    if (!ok) return
     void runAction(row, () => deleteProduct(row.id), 'Não foi possível excluir o produto.')
   }
 
@@ -214,7 +221,7 @@ function ProductsList({
                 seesCosts={seesCosts}
                 busyId={busyId}
                 onDuplicate={handleDuplicate}
-                onDelete={handleDelete}
+                onDelete={(row) => void handleDelete(row)}
               />
             </div>
           )}

@@ -21,6 +21,7 @@ import { COMMISSION_MAX, COMMISSION_MIN } from '../../lib/quotes/commission'
 import { asNumber } from '../quotes/form/shared'
 import { friendlyError } from '../../lib/errors'
 import { sellerSchema, type SellerFormValues, type SellerInput } from '../../lib/validation/sellers'
+import { useConfirm } from '../../components/ui/ConfirmDialog'
 
 type SellerFormProps = {
   orgId: string
@@ -122,12 +123,14 @@ export function SellerForm({
     }
   }
 
+  const confirm = useConfirm()
   async function removePhoto() {
     if (!seller) {
       setPending(null)
       return
     }
-    if (!window.confirm('Remover a foto do vendedor?')) return
+    if (!(await confirm({ title: 'Remover a foto do vendedor?', confirmLabel: 'Remover foto' })))
+      return
     setError(null)
     setUploading(true)
     try {

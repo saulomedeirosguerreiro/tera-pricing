@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { deleteQuoteItem, setQuoteItemTotal, type QuoteItemLine } from '../../../lib/api/quotes'
 import { friendlyError } from '../../../lib/errors'
+import { useConfirm } from '../../../components/ui/ConfirmDialog'
 
 /** Estado e ações do total editável de um item (editar, voltar ao sugerido, remover). */
 export function useItemTotalEditor(item: QuoteItemLine, onChanged: () => Promise<void>) {
@@ -21,6 +22,7 @@ export function useItemTotalEditor(item: QuoteItemLine, onChanged: () => Promise
     }
   }
 
+  const confirm = useConfirm()
   async function commitTotal() {
     const value = Number(totalInput.replace(',', '.'))
     if (!Number.isFinite(value) || value < 0) {
@@ -36,7 +38,12 @@ export function useItemTotalEditor(item: QuoteItemLine, onChanged: () => Promise
   }
 
   async function remove() {
-    if (!window.confirm(`Remover "${item.product_name_snapshot}" do orçamento?`)) return
+    const ok = await confirm({
+      title: `Remover "${item.product_name_snapshot}" do orçamento?`,
+      confirmLabel: 'Remover item',
+      danger: true,
+    })
+    if (!ok) return
     await run(() => deleteQuoteItem(item.id))
   }
 

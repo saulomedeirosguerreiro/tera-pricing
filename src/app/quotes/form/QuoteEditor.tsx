@@ -63,6 +63,7 @@ import { StatusStepper } from './StatusStepper'
 import { SummaryAside } from './SummaryAside'
 import { useItemTiming } from './useItemTiming'
 import { previewQuote, quoteHeaderPatch } from './quotePatch'
+import { useConfirm } from '../../../components/ui/ConfirmDialog'
 
 const DOC_TYPE_OPTIONS = [
   { value: 'quote', label: 'Orçamento' },
@@ -261,8 +262,15 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
     }
   }
 
+  const confirm = useConfirm()
   async function undoPayment() {
-    if (!window.confirm('Desfazer o pagamento? A comissão volta a ficar a pagar.')) return
+    const ok = await confirm({
+      title: 'Desfazer o pagamento?',
+      body: 'A comissão volta a ficar a pagar.',
+      confirmLabel: 'Desfazer pagamento',
+      danger: true,
+    })
+    if (!ok) return
     setPaymentBusy(true)
     setError(null)
     try {
@@ -408,7 +416,12 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
   }
 
   async function handleDelete() {
-    if (!window.confirm(`Excluir o orçamento ${number}?`)) return
+    const sure = await confirm({
+      title: `Excluir o orçamento ${number}?`,
+      confirmLabel: 'Excluir orçamento',
+      danger: true,
+    })
+    if (!sure) return
     try {
       await deleteQuote(quote.id)
       await invalidateFinance(queryClient, org.id)

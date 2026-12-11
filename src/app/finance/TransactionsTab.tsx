@@ -62,6 +62,7 @@ import {
   StatStrip,
 } from './financeShared'
 import { ActionRow } from '../../components/ui/ActionRow'
+import { useConfirm, useNotify } from '../../components/ui/ConfirmDialog'
 
 type DirectionFilter = 'all' | 'in' | 'out'
 const DIRECTION_OPTIONS: { value: DirectionFilter; label: string }[] = [
@@ -122,15 +123,28 @@ export function TransactionsTab({ orgId }: { orgId: string }) {
 
   const totals = transactionTotals(listed, accountId !== 'all')
 
+  const confirm = useConfirm()
   async function remove(tx: FinancialTransaction) {
     const origin = transactionOrigin(tx)
+    const kind = origin === 'received' ? 'recebimento' : 'pagamento'
     const warning =
       origin === 'transfer'
-        ? 'Excluir a transferência? As duas pontas (saída e entrada) são removidas.'
+        ? {
+            title: 'Excluir a transferência?',
+            body: 'As duas pontas (saída e entrada) são removidas.',
+            confirmLabel: 'Excluir transferência',
+          }
         : origin === 'manual'
-          ? `Excluir o lançamento de ${money(tx.amount)}?`
-          : `Desfazer este ${origin === 'received' ? 'recebimento' : 'pagamento'} de ${money(tx.amount)}? A conta volta a ficar em aberto.`
-    if (!window.confirm(warning)) return
+          ? {
+              title: `Excluir o lançamento de ${money(tx.amount)}?`,
+              confirmLabel: 'Excluir lançamento',
+            }
+          : {
+              title: `Desfazer este ${kind} de ${money(tx.amount)}?`,
+              body: 'A conta volta a ficar em aberto.',
+              confirmLabel: `Desfazer ${kind}`,
+            }
+    if (!(await confirm({ ...warning, danger: true }))) return
     setMessage(null)
     try {
       await deleteTransaction(tx.id)
@@ -433,6 +447,7 @@ export function TransactionSheet({
   const set = <K extends keyof TransactionFormValues>(key: K, value: TransactionFormValues[K]) =>
     setValues((prev) => ({ ...prev, [key]: value }))
 
+  const notify = useNotify()
   async function save() {
     const parsed = transactionSchema.safeParse(values)
     if (!parsed.success) return setErrors(fieldErrors(parsed.error))
@@ -445,9 +460,10 @@ export function TransactionSheet({
       await invalidateFinance(queryClient, orgId)
       if (failed > 0) {
         // O lançamento já foi gravado: fecha o formulário para ele não ser criado duas vezes.
-        window.alert(
-          'O lançamento foi criado, mas o comprovante não pôde ser enviado. Anexe de novo pelo clipe da movimentação.',
-        )
+        await notify({
+          title: 'O lançamento foi criado, mas o comprovante não pôde ser enviado.',
+          body: 'Anexe de novo pelo menu da movimentação.',
+        })
       }
       onClose()
     } catch (err) {

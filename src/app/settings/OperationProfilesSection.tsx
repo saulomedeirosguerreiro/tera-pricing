@@ -22,6 +22,7 @@ import {
   operationProfileSchema,
   type OperationProfileInput,
 } from '../../lib/validation/operationProfiles'
+import { useConfirm } from '../../components/ui/ConfirmDialog'
 
 /** register(..., { setValueAs: asNumber }) for every numeric field — see the comment on
  * operationProfileSchema for why plain z.number() + setValueAs replaces z.coerce.number() here. */
@@ -73,6 +74,7 @@ export function OperationProfilesSection({
   canManage: boolean
 }) {
   const queryClient = useQueryClient()
+  const confirm = useConfirm()
   const [params, setParams] = useSearchParams()
   const [actionError, setActionError] = useState<string | null>(null)
   const selectedId = params.get('profile')
@@ -122,7 +124,12 @@ export function OperationProfilesSection({
       setActionError('Mantenha pelo menos um modelo de operação.')
       return
     }
-    if (!window.confirm(`Excluir o modelo "${profile.name}"?`)) return
+    const ok = await confirm({
+      title: `Excluir o modelo "${profile.name}"?`,
+      confirmLabel: 'Excluir modelo',
+      danger: true,
+    })
+    if (!ok) return
     try {
       await deleteOperationProfile(profile.id, orgId)
       await invalidate()

@@ -9,6 +9,7 @@ import { friendlyError } from '../../../lib/errors'
 import { money } from '../../../lib/format'
 import { parseMoneyInput } from '../../../lib/format'
 import { quickItemSchema } from '../../../lib/validation/quotes'
+import { useConfirm } from '../../../components/ui/ConfirmDialog'
 
 type DraftRow = {
   key: number
@@ -98,15 +99,21 @@ export function QuickItemsEditor({
     window.addEventListener('beforeunload', onBeforeUnload)
     return () => window.removeEventListener('beforeunload', onBeforeUnload)
   }, [dirty])
+  const confirm = useConfirm()
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       dirty && !saving && currentLocation.pathname !== nextLocation.pathname,
   )
   useEffect(() => {
     if (blocker.state !== 'blocked') return
-    if (window.confirm('Você tem itens não salvos. Sair mesmo assim?')) blocker.proceed()
-    else blocker.reset()
-  }, [blocker])
+    void confirm({
+      title: 'Você tem itens não salvos.',
+      body: 'Se sair agora, eles são perdidos.',
+      confirmLabel: 'Sair sem salvar',
+      cancelLabel: 'Continuar editando',
+      danger: true,
+    }).then((ok) => (ok ? blocker.proceed() : blocker.reset()))
+  }, [blocker, confirm])
 
   function addRow() {
     const row = blankRow()

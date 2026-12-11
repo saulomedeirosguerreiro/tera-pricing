@@ -9,6 +9,7 @@ import {
   isQuoteStatus,
   type QuoteStatus,
 } from '../../../lib/quotes/status'
+import { useConfirm } from '../../../components/ui/ConfirmDialog'
 
 type StatusStepperProps = {
   status: string
@@ -42,6 +43,7 @@ function circleClass(state: StepState) {
 
 /** Rascunho → Enviado → Aceito, clicável; rejeitado/expirado são desfechos fora do fluxo. */
 export function StatusStepper({ status, isOrder, busy, onChange }: StatusStepperProps) {
+  const confirm = useConfirm()
   const current = isQuoteStatus(status) ? status : 'draft'
   const isOutcome = !QUOTE_STATUS_FLOW.includes(current)
   const currentIndex = QUOTE_STATUS_FLOW.indexOf(current)
@@ -153,12 +155,15 @@ export function StatusStepper({ status, isOrder, busy, onChange }: StatusStepper
                 variant="secondary"
                 disabled={busy}
                 onClick={() => {
-                  if (
-                    window.confirm(
-                      'Cancelar este pedido? A comissão do vendedor, se ainda não foi paga, também é cancelada.',
-                    )
-                  )
-                    onChange('cancelled')
+                  void confirm({
+                    title: 'Cancelar este pedido?',
+                    body: 'A comissão do vendedor, se ainda não foi paga, também é cancelada.',
+                    confirmLabel: 'Cancelar pedido',
+                    cancelLabel: 'Manter pedido',
+                    danger: true,
+                  }).then((ok) => {
+                    if (ok) onChange('cancelled')
+                  })
                 }}
               >
                 Cancelar pedido

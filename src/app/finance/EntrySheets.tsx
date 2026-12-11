@@ -39,6 +39,7 @@ import { PlanEditor } from './PlanEditor'
 import { RecurrenceSheet } from './recurrence/RecurrenceSheet'
 import { usePlan } from './plan'
 import { ActionRow } from '../../components/ui/ActionRow'
+import { useConfirm, useNotify } from '../../components/ui/ConfirmDialog'
 
 type EntryMode = 'plan' | 'recurring'
 const MODE_OPTIONS: { value: EntryMode; label: string }[] = [
@@ -278,6 +279,7 @@ export function SettleSheet({ orgId, entry, accounts, onClose }: SettleSheetProp
   const set = (key: keyof SettlementFormValues, value: string) =>
     setValues((prev) => ({ ...prev, [key]: value }))
 
+  const notify = useNotify()
   async function save() {
     const parsed = settlementSchema(open).safeParse(values)
     if (!parsed.success) return setErrors(fieldErrors(parsed.error))
@@ -290,9 +292,10 @@ export function SettleSheet({ orgId, entry, accounts, onClose }: SettleSheetProp
       await invalidateFinance(queryClient, orgId)
       if (failed > 0) {
         // A baixa já foi gravada: fecha o formulário para ela não ser lançada duas vezes.
-        window.alert(
-          'O pagamento foi registrado, mas o comprovante não pôde ser enviado. Anexe de novo pelo clipe da movimentação.',
-        )
+        await notify({
+          title: 'O pagamento foi registrado, mas o comprovante não pôde ser enviado.',
+          body: 'Anexe de novo pelo menu da movimentação.',
+        })
       }
       onClose()
     } catch (err) {
@@ -415,13 +418,15 @@ export function EditEntrySheet({
     }
   }
 
+  const confirm = useConfirm()
   async function undo(payment: FinancialTransaction) {
-    if (
-      !window.confirm(
-        `Desfazer o ${receivable ? 'recebimento' : 'pagamento'} de ${money(payment.amount)}? O valor volta a ficar em aberto.`,
-      )
-    )
-      return
+    const ok = await confirm({
+      title: `Desfazer o ${receivable ? 'recebimento' : 'pagamento'} de ${money(payment.amount)}?`,
+      body: 'O valor volta a ficar em aberto.',
+      confirmLabel: receivable ? 'Desfazer recebimento' : 'Desfazer pagamento',
+      danger: true,
+    })
+    if (!ok) return
     setBusy(true)
     setMessage(null)
     try {

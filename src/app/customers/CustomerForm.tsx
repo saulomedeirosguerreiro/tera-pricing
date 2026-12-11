@@ -16,6 +16,7 @@ import {
 import { friendlyError } from '../../lib/errors'
 import { fitImage } from '../../lib/images'
 import { customerSchema, type CustomerInput } from '../../lib/validation/customers'
+import { useConfirm } from '../../components/ui/ConfirmDialog'
 
 type CustomerFormProps = {
   orgId: string
@@ -105,12 +106,14 @@ export function CustomerForm({
     }
   }
 
+  const confirm = useConfirm()
   async function removeImage() {
     if (!customer) {
       setPending(null)
       return
     }
-    if (!window.confirm('Remover a foto do cliente?')) return
+    if (!(await confirm({ title: 'Remover a foto do cliente?', confirmLabel: 'Remover foto' })))
+      return
     setError(null)
     setUploading(true)
     try {

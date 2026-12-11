@@ -31,6 +31,7 @@ import {
 import { AccountSelect, Message, MoneyField, RowAction, Stat, StatStrip } from './financeShared'
 import { tdClass, thClass, useFinanceLookups, type FormMessage } from './financeHelpers'
 import { ActionRow } from '../../components/ui/ActionRow'
+import { useConfirm } from '../../components/ui/ConfirmDialog'
 
 type Scope = 'active' | 'all' | 'archived'
 const SCOPE_OPTIONS: { value: Scope; label: string }[] = [
@@ -66,13 +67,15 @@ export function AccountsTab({ orgId }: { orgId: string }) {
     }
   }
 
-  function remove(account: FinancialAccount) {
-    if (
-      !window.confirm(
-        `Excluir a conta "${account.name}"? Só dá para excluir conta sem movimentações.`,
-      )
-    )
-      return
+  const confirm = useConfirm()
+  async function remove(account: FinancialAccount) {
+    const ok = await confirm({
+      title: `Excluir a conta "${account.name}"?`,
+      body: 'Só dá para excluir conta sem movimentações.',
+      confirmLabel: 'Excluir conta',
+      danger: true,
+    })
+    if (!ok) return
     void run(
       () => deleteAccount(account.id),
       'Não foi possível excluir. Contas com movimentações só podem ser arquivadas.',
@@ -191,7 +194,7 @@ export function AccountsTab({ orgId }: { orgId: string }) {
                         >
                           {account.archived_at ? 'Reativar' : 'Arquivar'}
                         </RowAction>
-                        <RowAction danger onClick={() => remove(account)}>
+                        <RowAction danger onClick={() => void remove(account)}>
                           Excluir
                         </RowAction>
                       </div>

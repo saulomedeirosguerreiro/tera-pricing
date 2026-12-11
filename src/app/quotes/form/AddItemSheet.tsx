@@ -12,6 +12,7 @@ import { ProductSearchList } from './ProductSearchList'
 import { QuantityStep } from './QuantityStep'
 import { QuickProductForm } from './QuickProductForm'
 import { readRecentProducts, recentProductIds, rememberRecentProduct } from './recentProducts'
+import { useConfirm } from '../../../components/ui/ConfirmDialog'
 
 type Step =
   | { kind: 'search' }
@@ -68,10 +69,19 @@ export function AddItemSheet({
     [documentProductIds, history],
   )
 
-  const confirmLeaveCreate = () => !createDirty || window.confirm(DISCARD_MESSAGE)
+  const confirm = useConfirm()
+  const confirmLeaveCreate = async () =>
+    step.kind !== 'create' ||
+    !createDirty ||
+    (await confirm({
+      title: DISCARD_MESSAGE,
+      confirmLabel: 'Descartar',
+      cancelLabel: 'Continuar cadastro',
+      danger: true,
+    }))
 
-  function requestClose() {
-    if (step.kind === 'create' && !confirmLeaveCreate()) return
+  async function requestClose() {
+    if (!(await confirmLeaveCreate())) return
     onClose()
   }
 
@@ -132,8 +142,9 @@ export function AddItemSheet({
       <button
         type="button"
         onClick={() => {
-          if (step.kind === 'create' && !confirmLeaveCreate()) return
-          setStep({ kind: 'search' })
+          void confirmLeaveCreate().then((leave) => {
+            if (leave) setStep({ kind: 'search' })
+          })
         }}
         className="mb-3 inline-flex min-h-11 items-center gap-1 rounded-lg text-[13px] font-semibold text-link hover:text-link-hover focus-visible:outline-2 focus-visible:outline-mint-dark lg:min-h-8"
       >
@@ -161,7 +172,12 @@ export function AddItemSheet({
       </div>
     ) : step.kind === 'create' ? (
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <Button variant="secondary" size="lg" onClick={requestClose} className="sm:!h-11">
+        <Button
+          variant="secondary"
+          size="lg"
+          onClick={() => void requestClose()}
+          className="sm:!h-11"
+        >
           Cancelar
         </Button>
         <Button
@@ -178,7 +194,7 @@ export function AddItemSheet({
     ) : undefined
 
   return (
-    <Sheet open={open} onClose={requestClose} title={title} footer={footer}>
+    <Sheet open={open} onClose={() => void requestClose()} title={title} footer={footer}>
       {open ? (
         <>
           {back}

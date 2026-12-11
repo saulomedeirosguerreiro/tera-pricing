@@ -17,6 +17,7 @@ import { financeKeys } from '../../../lib/api/finance'
 import { friendlyError } from '../../../lib/errors'
 import { attachmentsOf, fileSize, useAttachments } from './attachmentHelpers'
 import { ActionRow } from '../../../components/ui/ActionRow'
+import { useConfirm } from '../../../components/ui/ConfirmDialog'
 
 const FORMATS = `PDF, JPG, PNG ou WebP · até ${ATTACHMENT_MAX_MB} MB cada`
 
@@ -208,8 +209,14 @@ export function AttachmentList({
     }
   }
 
+  const confirm = useConfirm()
   async function remove(attachment: FinancialAttachment) {
-    if (!window.confirm(`Excluir o comprovante "${attachment.file_name}"?`)) return
+    const ok = await confirm({
+      title: `Excluir o comprovante "${attachment.file_name}"?`,
+      confirmLabel: 'Excluir comprovante',
+      danger: true,
+    })
+    if (!ok) return
     setError(null)
     try {
       await deleteAttachment(attachment)

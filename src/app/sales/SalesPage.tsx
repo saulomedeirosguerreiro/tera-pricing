@@ -40,6 +40,7 @@ import { ExportMenu } from '../finance/export/ExportMenu'
 import { salesExport } from '../../lib/finance/export'
 import { SaleLedger } from './SaleLedger'
 import { ActionRow } from '../../components/ui/ActionRow'
+import { useConfirm } from '../../components/ui/ConfirmDialog'
 
 type SituationFilter = 'all' | PaymentSituation | 'cancelled'
 const SITUATION_OPTIONS: { value: SituationFilter; label: string }[] = [
@@ -64,6 +65,7 @@ export default function SalesPage() {
   const org = activeMembership?.organization
   const allowed = canSeeCosts(activeMembership?.role)
   const queryClient = useQueryClient()
+  const confirm = useConfirm()
   const [params, setParams] = useSearchParams()
   const selectedId = params.get('id')
 
@@ -124,12 +126,12 @@ export default function SalesPage() {
   const open = (id: string | null) => setParams(id ? { id } : {}, { replace: true })
 
   async function remove(sale: Sale) {
-    if (
-      !window.confirm(
-        `Excluir a venda de ${money(sale.total_amount)} para ${sale.customer_name_snapshot}?`,
-      )
-    )
-      return
+    const ok = await confirm({
+      title: `Excluir a venda de ${money(sale.total_amount)} para ${sale.customer_name_snapshot}?`,
+      confirmLabel: 'Excluir venda',
+      danger: true,
+    })
+    if (!ok) return
     setMessage(null)
     try {
       await deleteSale(sale.id)

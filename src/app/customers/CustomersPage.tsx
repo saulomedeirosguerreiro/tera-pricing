@@ -14,6 +14,7 @@ import { CustomerList } from './CustomerList'
 import { CustomerSheet } from './CustomerSheet'
 import { acceptedTotal, quotesByCustomer, totalOfQuote } from './customerStats'
 import { useIsDesktop } from './useIsDesktop'
+import { useConfirm } from '../../components/ui/ConfirmDialog'
 
 const NEW_ID = 'new'
 const NO_QUOTES: Quote[] = []
@@ -22,6 +23,7 @@ export default function CustomersPage() {
   const { activeMembership } = useOrg()
   const org = activeMembership?.organization
   const queryClient = useQueryClient()
+  const confirm = useConfirm()
   const isDesktop = useIsDesktop()
   const [params, setParams] = useSearchParams()
   const [query, setQuery] = useState('')
@@ -83,8 +85,13 @@ export default function CustomersPage() {
   }
 
   async function handleDelete(customer: Customer) {
-    if (!window.confirm(`Excluir "${customer.name}"? Orçamentos já feitos continuam intactos.`))
-      return
+    const ok = await confirm({
+      title: `Excluir "${customer.name}"?`,
+      body: 'Orçamentos já feitos continuam intactos.',
+      confirmLabel: 'Excluir cliente',
+      danger: true,
+    })
+    if (!ok) return
     await deleteCustomer(customer)
     select(null)
     await Promise.all([

@@ -24,6 +24,7 @@ import type { Role } from '../../lib/api/organizations'
 import { friendlyError } from '../../lib/errors'
 import { useOrg } from '../../lib/org/OrgProvider'
 import { InviteSheet, type SharedInvite } from './InviteSheet'
+import { useConfirm } from '../../components/ui/ConfirmDialog'
 
 const ROLES: Role[] = ['operator', 'admin', 'owner']
 
@@ -82,9 +83,15 @@ export function TeamSection({ orgId, canManage }: { orgId: string; canManage: bo
     )
   }
 
-  function remove(member: OrgMember) {
-    if (!window.confirm(`Remover ${member.email} da empresa? A pessoa perde o acesso na hora.`))
-      return
+  const confirm = useConfirm()
+  async function remove(member: OrgMember) {
+    const ok = await confirm({
+      title: `Remover ${member.email} da empresa?`,
+      body: 'A pessoa perde o acesso na hora.',
+      confirmLabel: 'Remover da empresa',
+      danger: true,
+    })
+    if (!ok) return
     void run(
       member.membershipId,
       () => removeMember(member.membershipId),
@@ -104,8 +111,15 @@ export function TeamSection({ orgId, canManage }: { orgId: string; canManage: bo
     )
   }
 
-  function cancel(invite: PendingInvitation) {
-    if (!window.confirm(`Cancelar o convite de ${invite.email}? O link deixa de funcionar.`)) return
+  async function cancel(invite: PendingInvitation) {
+    const ok = await confirm({
+      title: `Cancelar o convite de ${invite.email}?`,
+      body: 'O link deixa de funcionar.',
+      confirmLabel: 'Cancelar convite',
+      cancelLabel: 'Manter convite',
+      danger: true,
+    })
+    if (!ok) return
     void run(invite.id, () => revokeInvitation(invite.id), 'Não foi possível cancelar o convite.')
   }
 
@@ -171,7 +185,7 @@ export function TeamSection({ orgId, canManage }: { orgId: string; canManage: bo
                     size="sm"
                     aria-label={`Remover ${member.email}`}
                     disabled={busyId === member.membershipId}
-                    onClick={() => remove(member)}
+                    onClick={() => void remove(member)}
                     className="max-sm:h-9"
                   >
                     <Icon name="trash" size={14} />
@@ -227,7 +241,7 @@ export function TeamSection({ orgId, canManage }: { orgId: string; canManage: bo
                       size="sm"
                       aria-label={`Cancelar convite de ${invite.email}`}
                       disabled={busyId === invite.id}
-                      onClick={() => cancel(invite)}
+                      onClick={() => void cancel(invite)}
                       className="max-sm:h-9"
                     >
                       <Icon name="trash" size={14} />
