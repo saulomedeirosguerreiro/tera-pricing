@@ -9,7 +9,7 @@ import { useOrg } from '../../lib/org/OrgProvider'
 import { supabase } from '../../lib/supabase/client'
 import { Icon, TeraLogo } from '../icons'
 import { initials } from '../../lib/text'
-import { canSeeCosts, displayNameFromEmail, navItemsFor, ROLE_LABEL } from './nav'
+import { canSeeCosts, displayNameFromEmail, navGroupsFor, ROLE_LABEL } from './nav'
 
 const COLLAPSED_KEY = 'tera:sidebarCollapsed'
 
@@ -140,46 +140,54 @@ export function Sidebar() {
         ) : null}
 
         <div className="no-scrollbar -mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1">
-          {collapsed ? (
-            <div className="mx-auto my-2 h-px w-8 bg-white/10" aria-hidden="true" />
-          ) : (
-            <p className="px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wider text-[#7f8bab] uppercase">
-              Operação
-            </p>
-          )}
-
           <nav aria-label="Navegação principal" className="flex flex-col gap-1">
-            {navItemsFor(role).map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.to === '/'}
-                title={collapsed ? item.label : undefined}
-                className={({ isActive }) =>
-                  `group flex min-h-11 items-center gap-3 rounded-[10px] text-sm transition-colors focus-visible:outline-2 focus-visible:outline-mint ${collapsed ? 'justify-center' : 'px-3'} ${isActive ? 'bg-mint/12 font-semibold text-white' : 'text-on-dark hover:bg-white/6 hover:text-white'}`
-                }
+            {navGroupsFor(role).map((group) => (
+              <div
+                key={group.key}
+                role="group"
+                aria-label={group.label ?? undefined}
+                className="flex flex-col gap-1"
               >
-                {({ isActive }) => (
-                  <>
-                    <Icon name={item.icon} size={20} className={isActive ? 'text-mint' : ''} />
-                    {collapsed ? (
-                      <span className="sr-only">{item.label}</span>
-                    ) : (
+                {group.label == null ? null : collapsed ? (
+                  <div className="mx-auto my-1.5 h-px w-8 bg-white/10" aria-hidden="true" />
+                ) : (
+                  <p className="px-3 pt-3 pb-0.5 text-[11px] font-semibold tracking-wider text-on-dark-2 uppercase short:pt-2">
+                    {group.label}
+                  </p>
+                )}
+                {group.items.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.to === '/'}
+                    title={collapsed ? item.label : undefined}
+                    className={({ isActive }) =>
+                      `group flex min-h-11 items-center gap-3 rounded-[10px] text-sm transition-colors focus-visible:outline-2 focus-visible:outline-mint ${collapsed ? 'justify-center' : 'px-3'} ${isActive ? 'bg-mint/12 font-semibold text-white' : 'text-on-dark hover:bg-white/6 hover:text-white'}`
+                    }
+                  >
+                    {({ isActive }) => (
                       <>
-                        <span className="flex-1">{item.label}</span>
-                        {item.to === '/quotes' && openQuotes > 0 ? (
-                          <span
-                            className="rounded-full bg-mint/16 px-2 py-0.5 text-[11px] font-semibold text-mint"
-                            aria-label={`${openQuotes} em aberto`}
-                          >
-                            {openQuotes}
-                          </span>
-                        ) : null}
+                        <Icon name={item.icon} size={20} className={isActive ? 'text-mint' : ''} />
+                        {collapsed ? (
+                          <span className="sr-only">{item.label}</span>
+                        ) : (
+                          <>
+                            <span className="flex-1">{item.label}</span>
+                            {item.to === '/quotes' && openQuotes > 0 ? (
+                              <span
+                                className="rounded-full bg-mint/16 px-2 py-0.5 text-[11px] font-semibold text-mint"
+                                aria-label={`${openQuotes} em aberto`}
+                              >
+                                {openQuotes}
+                              </span>
+                            ) : null}
+                          </>
+                        )}
                       </>
                     )}
-                  </>
-                )}
-              </NavLink>
+                  </NavLink>
+                ))}
+              </div>
             ))}
           </nav>
 

@@ -8,15 +8,14 @@ import { initials } from '../../lib/text'
 import { useNotifications } from '../../lib/notifications/useNotifications'
 import { unreadLabel } from '../../lib/notifications/time'
 import { UnreadBadge } from './NotificationBell'
-import { displayNameFromEmail, navItemsFor, ROLE_LABEL } from './nav'
-
-const TABS: { to: string; label: string; icon: IconName }[] = [
-  { to: '/', label: 'Início', icon: 'dashboard' },
-  { to: '/products', label: 'Produtos', icon: 'box' },
-]
-const TABS_RIGHT: { to: string; label: string; icon: IconName }[] = [
-  { to: '/customers', label: 'Clientes', icon: 'users' },
-]
+import {
+  displayNameFromEmail,
+  MOBILE_MENU_SHORTCUTS,
+  mobileTabsFor,
+  navGroupsFor,
+  navItemsFor,
+  ROLE_LABEL,
+} from './nav'
 
 function TabLink({ to, label, icon }: { to: string; label: string; icon: IconName }) {
   return (
@@ -24,7 +23,7 @@ function TabLink({ to, label, icon }: { to: string; label: string; icon: IconNam
       to={to}
       end={to === '/'}
       className={({ isActive }) =>
-        `relative flex h-[52px] w-16 flex-col items-center justify-center gap-[3px] text-[11px] focus-visible:outline-2 focus-visible:outline-mint-dark ${isActive ? 'font-bold text-ink' : 'font-medium text-muted'}`
+        `relative flex h-[52px] w-[68px] flex-col items-center justify-center gap-[3px] text-[11px] focus-visible:outline-2 focus-visible:outline-mint-dark ${isActive ? 'font-bold text-ink' : 'font-medium text-muted'}`
       }
     >
       {({ isActive }) => (
@@ -41,16 +40,18 @@ function TabLink({ to, label, icon }: { to: string; label: string; icon: IconNam
   )
 }
 
-/** Barra inferior do mobile (< lg): Início, Produtos, FAB "Novo orçamento", Clientes, Menu. */
+/** Barra inferior do mobile (< lg): Início, Orçamentos, "Novo orçamento", Financeiro, Menu. */
 export function MobileTabBar({ onMenu, menuOpen }: { onMenu: () => void; menuOpen: boolean }) {
   const { unread } = useNotifications()
+  const { activeMembership } = useOrg()
+  const tabs = mobileTabsFor(activeMembership?.role)
   return (
     <nav
       aria-label="Principal"
       className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line-soft bg-white lg:hidden"
     >
-      <div className="mx-auto flex h-[68px] max-w-[480px] items-center justify-between px-4">
-        {TABS.map((tab) => (
+      <div className="mx-auto flex h-[68px] max-w-[480px] items-center justify-between px-2">
+        {tabs.left.map((tab) => (
           <TabLink key={tab.to} {...tab} />
         ))}
         <Link
@@ -60,7 +61,7 @@ export function MobileTabBar({ onMenu, menuOpen }: { onMenu: () => void; menuOpe
         >
           <Icon name="plus" size={26} strokeWidth={2.4} />
         </Link>
-        {TABS_RIGHT.map((tab) => (
+        {tabs.right.map((tab) => (
           <TabLink key={tab.to} {...tab} />
         ))}
         <button
@@ -68,7 +69,7 @@ export function MobileTabBar({ onMenu, menuOpen }: { onMenu: () => void; menuOpe
           onClick={onMenu}
           aria-expanded={menuOpen}
           aria-label={unread > 0 ? `Menu, ${unread} notificações não lidas` : undefined}
-          className="relative flex h-[52px] w-16 flex-col items-center justify-center gap-[3px] text-[11px] font-medium text-muted focus-visible:outline-2 focus-visible:outline-mint-dark"
+          className="relative flex h-[52px] w-[68px] flex-col items-center justify-center gap-[3px] text-[11px] font-medium text-muted focus-visible:outline-2 focus-visible:outline-mint-dark"
         >
           <span className="relative">
             <Icon name="menu" size={24} strokeWidth={1.7} />
@@ -100,6 +101,16 @@ export function MobileMenu({
   const role = activeMembership?.role
   const userName = displayNameFromEmail(session?.user.email)
   const notifications = useNotifications()
+  const shortcuts = navItemsFor(role).filter((item) => MOBILE_MENU_SHORTCUTS.includes(item.to))
+  // O Painel e os atalhos já têm lugar próprio: não se repetem na lista.
+  const groups = navGroupsFor(role)
+    .map((group) => ({
+      ...group,
+      items: group.items.filter(
+        (item) => item.to !== '/' && !MOBILE_MENU_SHORTCUTS.includes(item.to),
+      ),
+    }))
+    .filter((group) => group.items.length > 0)
 
   useEffect(() => {
     const dialog = ref.current
@@ -204,28 +215,49 @@ export function MobileMenu({
           </button>
         ) : null}
 
-        <p className="px-1 pb-1 text-[11px] font-semibold tracking-wider text-[#7f8bab] uppercase">
-          Operação
-        </p>
         <nav aria-label="Navegação principal" className="flex flex-col">
-          {navItemsFor(role).map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === '/'}
-              onClick={onClose}
-              className={({ isActive }) =>
-                `flex min-h-14 items-center gap-3 rounded-xl px-2 text-[17px] focus-visible:outline-2 focus-visible:outline-mint ${isActive ? 'bg-mint/12 font-semibold text-white' : 'text-on-dark'}`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <Icon name={item.icon} size={24} className={isActive ? 'text-mint' : ''} />
-                  <span className="flex-1">{item.label}</span>
-                  <Icon name="chevronRight" size={18} className="text-[#7f8bab]" />
-                </>
-              )}
-            </NavLink>
+          <div className="mb-2 grid grid-cols-2 gap-2.5">
+            {shortcuts.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                onClick={onClose}
+                className={({ isActive }) =>
+                  `flex min-h-16 items-center gap-2.5 rounded-xl px-3.5 text-[15px] font-semibold focus-visible:outline-2 focus-visible:outline-mint ${isActive ? 'bg-mint/16 text-white' : 'bg-ink-2 text-white'}`
+                }
+              >
+                <Icon name={item.icon} size={22} className="text-mint" />
+                {item.label}
+              </NavLink>
+            ))}
+          </div>
+          {groups.map((group) => (
+            <div key={group.key} role="group" aria-label={group.label ?? undefined}>
+              {group.label ? (
+                <p className="px-1 pt-4 pb-1 text-[11px] font-semibold tracking-wider text-on-dark-2 uppercase">
+                  {group.label}
+                </p>
+              ) : null}
+              {group.items.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.to === '/'}
+                  onClick={onClose}
+                  className={({ isActive }) =>
+                    `flex min-h-[52px] items-center gap-3 rounded-xl px-2 text-base focus-visible:outline-2 focus-visible:outline-mint ${isActive ? 'bg-mint/12 font-semibold text-white' : 'text-on-dark'}`
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <Icon name={item.icon} size={22} className={isActive ? 'text-mint' : ''} />
+                      <span className="flex-1">{item.label}</span>
+                      <Icon name="chevronRight" size={18} className="text-on-dark-2" />
+                    </>
+                  )}
+                </NavLink>
+              ))}
+            </div>
           ))}
         </nav>
 
