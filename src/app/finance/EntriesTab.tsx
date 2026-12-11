@@ -509,7 +509,7 @@ export function EntriesTab({ orgId }: { orgId: string }) {
       </div>
 
       <StatStrip>
-        <Stat label="A receber" value={money(totals.receivableOpen)} />
+        <Stat label="A receber" value={money(totals.receivableOpen)} tone="good" />
         <Stat label="A pagar" value={money(totals.payableOpen)} tone="warn" />
         <Stat label="Já recebido" value={money(totals.received)} />
         <Stat label="Já pago" value={money(totals.paid)} />

@@ -42,6 +42,7 @@ import {
   inRange,
   initialPeriod,
   methodLabel,
+  periodChip,
   rangeOf,
   tdClass,
   thClass,
@@ -57,12 +58,14 @@ import {
   MoneyField,
   PaymentMethodSelect,
   PeriodFilter,
-  RowAction,
   Stat,
   StatStrip,
 } from './financeShared'
 import { ActionRow } from '../../components/ui/ActionRow'
+import { ActionMenu, type ActionItem } from '../../components/ui/ActionMenu'
 import { useConfirm, useNotify } from '../../components/ui/ConfirmDialog'
+import { FilterBar } from '../../components/ui/FilterBar'
+import { useIsWide } from '../../lib/useBreakpoint'
 
 type DirectionFilter = 'all' | 'in' | 'out'
 const DIRECTION_OPTIONS: { value: DirectionFilter; label: string }[] = [
@@ -81,6 +84,7 @@ const ORIGIN_TONE: Record<TransactionOrigin, BadgeTone> = {
 /** Movimentações: todo dinheiro que entrou ou saiu de uma conta, venha de onde vier. */
 export function TransactionsTab({ orgId }: { orgId: string }) {
   const queryClient = useQueryClient()
+  const wide = useIsWide()
   const { accounts: accountsQuery, categories: categoriesQuery } = useFinanceLookups(orgId)
   const transactionsQuery = useQuery({
     queryKey: financeKeys.transactions(orgId),
@@ -154,6 +158,26 @@ export function TransactionsTab({ orgId }: { orgId: string }) {
     }
   }
 
+  const accountName = (id: string) => accounts.find((a) => a.id === id)?.name ?? '—'
+  const nameOf = (tx: FinancialTransaction) =>
+    tx.counterparty_name ?? tx.description ?? TRANSACTION_ORIGIN_LABEL[transactionOrigin(tx)]
+  const attachmentCount = (tx: FinancialTransaction) =>
+    attachmentsOf(attachmentsQuery.data, { transaction_id: tx.id }).length
+  const menuItems = (tx: FinancialTransaction): ActionItem[] => {
+    const origin = transactionOrigin(tx)
+    return [
+      {
+        label: attachmentCount(tx) > 0 ? 'Comprovantes' : 'Anexar comprovante',
+        onSelect: () => setAttaching(tx),
+      },
+      {
+        label: origin === 'received' || origin === 'paid' ? 'Desfazer' : 'Excluir',
+        danger: true,
+        onSelect: () => void remove(tx),
+      },
+    ]
+  }
+
   let content
   if (transactionsQuery.isLoading) {
     content = <LoadingBlock />
@@ -167,115 +191,211 @@ export function TransactionsTab({ orgId }: { orgId: string }) {
         description="Recebimentos, pagamentos, lançamentos diretos e transferências aparecem aqui."
       />
     )
-  } else {
+  } else if (wide) {
     content = (
       <Card className="overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] border-collapse text-sm">
-            <thead>
-              <tr className="bg-subtle text-left text-xs text-muted">
-                <th scope="col" className={thClass}>
-                  Data
-                </th>
-                <th scope="col" className={thClass}>
-                  Descrição
-                </th>
-                <th scope="col" className={`${thClass} text-right`}>
-                  Valor
-                </th>
-                <th scope="col" className={thClass}>
-                  Conta
-                </th>
-                <th scope="col" className={thClass}>
-                  Categoria
-                </th>
-                <th scope="col" className={thClass}>
-                  Origem
-                </th>
-                <th scope="col" className={thClass}>
-                  <span className="sr-only">Ações</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {listed.map((tx) => {
-                const origin = transactionOrigin(tx)
-                const incoming = tx.direction === 'in'
-                return (
-                  <tr key={tx.id} className="border-t border-divider align-top">
-                    <td className={`${tdClass} whitespace-nowrap`}>{formatDay(tx.occurred_on)}</td>
-                    <td className={tdClass}>
-                      <span className="font-semibold text-ink">
-                        {tx.counterparty_name ?? tx.description ?? '—'}
-                      </span>
-                      {tx.counterparty_name && tx.description ? (
-                        <span className="block text-[13px] text-muted">{tx.description}</span>
-                      ) : null}
-                      <span className="block text-xs text-muted">
-                        {[
-                          tx.payment_method ? methodLabel(tx.payment_method) : null,
-                          tx.document_number ? `Doc. ${tx.document_number}` : null,
-                          tx.notes,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </span>
-                      {tx.sale_id ? (
-                        <Link
-                          to={`/sales?id=${tx.sale_id}`}
-                          className="text-[13px] text-link hover:underline"
-                        >
-                          Ver venda
-                        </Link>
-                      ) : null}
-                    </td>
-                    <td
-                      className={`${tdClass} text-right font-semibold whitespace-nowrap ${incoming ? 'text-link-hover' : 'text-danger'}`}
-                    >
-                      {incoming ? '+ ' : '− '}
-                      {money(tx.amount)}
-                    </td>
-                    <td className={tdClass}>
-                      {accounts.find((a) => a.id === tx.account_id)?.name ?? '—'}
-                    </td>
-                    <td className={`${tdClass} text-muted`}>
-                      {categories.find((c) => c.id === tx.category_id)?.name ?? '—'}
-                    </td>
-                    <td className={tdClass}>
-                      <Badge tone={ORIGIN_TONE[origin]}>{TRANSACTION_ORIGIN_LABEL[origin]}</Badge>
-                    </td>
-                    <td className={`${tdClass} text-right whitespace-nowrap`}>
-                      <div className="flex items-center justify-end gap-1">
+        <table className="w-full border-collapse text-sm">
+          <thead>
+            <tr className="bg-subtle text-left text-xs text-muted">
+              <th scope="col" className={thClass}>
+                Data
+              </th>
+              <th scope="col" className={thClass}>
+                Descrição
+              </th>
+              <th scope="col" className={`${thClass} text-right`}>
+                Valor
+              </th>
+              <th scope="col" className={thClass}>
+                Conta
+              </th>
+              <th scope="col" className={thClass}>
+                Categoria
+              </th>
+              <th scope="col" className={thClass}>
+                Origem
+              </th>
+              <th scope="col" className={thClass}>
+                <span className="sr-only">Ações</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {listed.map((tx) => {
+              const origin = transactionOrigin(tx)
+              const incoming = tx.direction === 'in'
+              return (
+                <tr key={tx.id} className="border-t border-divider align-top">
+                  <td className={`${tdClass} whitespace-nowrap`}>{formatDay(tx.occurred_on)}</td>
+                  <td className={tdClass}>
+                    <span className="font-semibold text-ink">
+                      {tx.counterparty_name ?? tx.description ?? '—'}
+                    </span>
+                    {tx.counterparty_name && tx.description ? (
+                      <span className="block text-[13px] text-muted">{tx.description}</span>
+                    ) : null}
+                    <span className="block text-xs text-muted">
+                      {[
+                        tx.payment_method ? methodLabel(tx.payment_method) : null,
+                        tx.document_number ? `Doc. ${tx.document_number}` : null,
+                        tx.notes,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                    {tx.sale_id ? (
+                      <Link
+                        to={`/sales?id=${tx.sale_id}`}
+                        className="text-[13px] text-link hover:underline"
+                      >
+                        Ver venda
+                      </Link>
+                    ) : null}
+                  </td>
+                  <td
+                    className={`${tdClass} text-right font-semibold whitespace-nowrap ${incoming ? 'text-link-hover' : 'text-danger'}`}
+                  >
+                    {incoming ? '+ ' : '− '}
+                    {money(tx.amount)}
+                  </td>
+                  <td className={tdClass}>
+                    {accounts.find((a) => a.id === tx.account_id)?.name ?? '—'}
+                  </td>
+                  <td className={`${tdClass} text-muted`}>
+                    {categories.find((c) => c.id === tx.category_id)?.name ?? '—'}
+                  </td>
+                  <td className={tdClass}>
+                    <Badge tone={ORIGIN_TONE[origin]}>{TRANSACTION_ORIGIN_LABEL[origin]}</Badge>
+                  </td>
+                  <td className={`${tdClass} text-right whitespace-nowrap`}>
+                    <div className="flex items-center justify-end gap-1">
+                      {attachmentCount(tx) > 0 ? (
                         <AttachmentButton
-                          count={
-                            attachmentsOf(attachmentsQuery.data, { transaction_id: tx.id }).length
-                          }
+                          count={attachmentCount(tx)}
                           onClick={() => setAttaching(tx)}
                         />
-                        <RowAction danger onClick={() => void remove(tx)}>
-                          {origin === 'received' || origin === 'paid' ? 'Desfazer' : 'Excluir'}
-                        </RowAction>
-                      </div>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+                      ) : null}
+                      <ActionMenu label={`Mais ações de ${nameOf(tx)}`} items={menuItems(tx)} />
+                    </div>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
       </Card>
+    )
+  } else {
+    const days: { day: string; rows: FinancialTransaction[]; net: number }[] = []
+    for (const tx of listed) {
+      // Com todas as contas à vista, a transferência é uma linha só: fica a ponta de saída.
+      const pair = accountId === 'all' && tx.transfer_id != null
+      if (
+        pair &&
+        tx.direction === 'in' &&
+        listed.some((o) => o.transfer_id === tx.transfer_id && o.direction === 'out')
+      )
+        continue
+      let group = days.find((d) => d.day === tx.occurred_on)
+      if (!group) {
+        group = { day: tx.occurred_on, rows: [], net: 0 }
+        days.push(group)
+      }
+      group.rows.push(tx)
+      if (!pair) group.net += tx.direction === 'in' ? tx.amount : -tx.amount
+    }
+    content = (
+      <div className="flex flex-col gap-5">
+        {days.map((group) => {
+          const net = Math.round(group.net * 100) / 100
+          return (
+            <section
+              key={group.day}
+              aria-label={formatDay(group.day)}
+              className="flex flex-col gap-2"
+            >
+              <h3 className="flex items-baseline justify-between gap-3 text-[13px] font-semibold text-ink">
+                {formatDay(group.day)}
+                <span
+                  className={`font-normal tabular-nums ${net < 0 ? 'text-danger' : 'text-muted'}`}
+                >
+                  saldo do dia {money(net)}
+                </span>
+              </h3>
+              <ul className="divide-y divide-divider rounded-[14px] border border-line-soft bg-white">
+                {group.rows.map((tx) => {
+                  const origin = transactionOrigin(tx)
+                  const incoming = tx.direction === 'in'
+                  const other =
+                    accountId === 'all' && tx.transfer_id != null
+                      ? listed.find((o) => o.transfer_id === tx.transfer_id && o.id !== tx.id)
+                      : undefined
+                  return (
+                    <li key={tx.id} className="flex items-center gap-2 py-2.5 pr-1 pl-4">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-ink">{nameOf(tx)}</p>
+                        <p className="truncate text-[13px] text-muted">
+                          {other
+                            ? `${accountName(tx.account_id)} → ${accountName(other.account_id)}`
+                            : [
+                                accountName(tx.account_id),
+                                categories.find((c) => c.id === tx.category_id)?.name,
+                                tx.payment_method ? methodLabel(tx.payment_method) : null,
+                              ]
+                                .filter(Boolean)
+                                .join(' · ')}
+                        </p>
+                        <p className="mt-1 flex flex-wrap items-center gap-2">
+                          <Badge tone={ORIGIN_TONE[origin]}>
+                            {TRANSACTION_ORIGIN_LABEL[origin]}
+                          </Badge>
+                          {tx.sale_id ? (
+                            <Link
+                              to={`/sales?id=${tx.sale_id}`}
+                              className="text-[13px] text-link hover:underline"
+                            >
+                              Ver venda
+                            </Link>
+                          ) : null}
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 text-sm font-semibold whitespace-nowrap tabular-nums ${other ? 'text-ink' : incoming ? 'text-link-hover' : 'text-danger'}`}
+                      >
+                        {other ? '' : incoming ? '+ ' : '− '}
+                        {money(tx.amount)}
+                      </span>
+                      {attachmentCount(tx) > 0 ? (
+                        <AttachmentButton
+                          count={attachmentCount(tx)}
+                          onClick={() => setAttaching(tx)}
+                        />
+                      ) : null}
+                      <ActionMenu label={`Mais ações de ${nameOf(tx)}`} items={menuItems(tx)} />
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          )
+        })}
+      </div>
     )
   }
 
+  const accountLabel = accounts.find((a) => a.id === accountId)?.name ?? ''
+  const categoryName = categories.find((c) => c.id === categoryId)?.name ?? ''
+  const periodLabel = periodChip(period)
+  const chips = [
+    periodLabel ? { label: periodLabel, onRemove: () => setPeriod(initialPeriod()) } : null,
+    accountId !== 'all' ? { label: accountLabel, onRemove: () => setAccountId('all') } : null,
+    categoryId !== 'all' ? { label: categoryName, onRemove: () => setCategoryId('all') } : null,
+  ].filter((chip): chip is { label: string; onRemove: () => void } => chip != null)
+  const countLabel = `${listed.length} ${listed.length === 1 ? 'movimentação' : 'movimentações'}`
+
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <section
-          aria-label="Período"
-          className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-end"
-        >
-          <PeriodFilter label="Data" state={period} onChange={setPeriod} />
-        </section>
+      <div className="flex flex-wrap items-center justify-end gap-3">
         <div className="flex flex-wrap gap-3">
           <ExportMenu
             disabled={listed.length === 0}
@@ -291,12 +411,8 @@ export function TransactionsTab({ orgId }: { orgId: string }) {
                     direction !== 'all'
                       ? `Tipo: ${DIRECTION_OPTIONS.find((o) => o.value === direction)?.label}`
                       : null,
-                    accountId !== 'all'
-                      ? `Conta: ${accounts.find((a) => a.id === accountId)?.name}`
-                      : null,
-                    categoryId !== 'all'
-                      ? `Categoria: ${categories.find((c) => c.id === categoryId)?.name}`
-                      : null,
+                    accountId !== 'all' ? `Conta: ${accountLabel}` : null,
+                    categoryId !== 'all' ? `Categoria: ${categoryName}` : null,
                     search.trim() ? `Busca: ${search.trim()}` : null,
                   ].filter((f): f is string => f != null),
                 },
@@ -327,52 +443,60 @@ export function TransactionsTab({ orgId }: { orgId: string }) {
         </p>
       ) : null}
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-end">
-        <Segmented
-          label="Tipo"
-          options={DIRECTION_OPTIONS}
-          value={direction}
-          onChange={setDirection}
-          tone="light"
-          size="lg"
-        />
-        <SelectField
-          label="Conta"
-          value={accountId}
-          onChange={(e) => setAccountId(e.target.value)}
-          wrapperClassName="lg:w-[200px]"
+      <section aria-label="Filtros">
+        <FilterBar
+          search={{
+            label: 'Buscar',
+            placeholder: 'Descrição, cliente, fornecedor ou documento',
+            value: search,
+            onChange: setSearch,
+          }}
+          primary={
+            <div className="no-scrollbar -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+              <Segmented
+                label="Tipo"
+                options={DIRECTION_OPTIONS}
+                value={direction}
+                onChange={setDirection}
+                tone="light"
+                size="lg"
+                className="max-sm:min-w-full"
+              />
+            </div>
+          }
+          chips={chips}
+          summary={countLabel}
+          applyLabel={`Ver ${countLabel}`}
         >
-          <option value="all">Todas as contas</option>
-          {accounts.map((account) => (
-            <option key={account.id} value={account.id}>
-              {account.name}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField
-          label="Categoria"
-          value={categoryId}
-          onChange={(e) => setCategoryId(e.target.value)}
-          wrapperClassName="lg:w-[200px]"
-        >
-          <option value="all">Todas as categorias</option>
-          {categories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
-          ))}
-        </SelectField>
-        <label className="flex flex-1 flex-col gap-1.5 text-[13px] font-medium text-label lg:min-w-[200px]">
-          Buscar
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Descrição, cliente, fornecedor ou documento"
-            className="h-10 rounded-[9px] border border-line bg-white px-3 text-base font-normal text-ink outline-none focus:border-mint-dark sm:text-sm"
-          />
-        </label>
-      </div>
+          <PeriodFilter label="Data" state={period} onChange={setPeriod} />
+          <SelectField
+            label="Conta"
+            value={accountId}
+            onChange={(e) => setAccountId(e.target.value)}
+            wrapperClassName="lg:w-[190px]"
+          >
+            <option value="all">Todas as contas</option>
+            {accounts.map((account) => (
+              <option key={account.id} value={account.id}>
+                {account.name}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField
+            label="Categoria"
+            value={categoryId}
+            onChange={(e) => setCategoryId(e.target.value)}
+            wrapperClassName="lg:w-[190px]"
+          >
+            <option value="all">Todas as categorias</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </SelectField>
+        </FilterBar>
+      </section>
 
       <Message message={message} />
       {content}

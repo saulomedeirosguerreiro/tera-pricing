@@ -274,6 +274,56 @@ describe('FinancePage', () => {
   })
 })
 
+describe('Movimentações', () => {
+  const tx = (over: Record<string, unknown>) => ({
+    id: 't1',
+    occurred_on: today,
+    direction: 'in',
+    amount: 300,
+    account_id: 'acc1',
+    category_id: 'c1',
+    transfer_id: null,
+    entry_id: null,
+    sale_id: null,
+    description: 'Venda no balcão',
+    counterparty_name: null,
+    payment_method: null,
+    document_number: null,
+    notes: null,
+    ...over,
+  })
+
+  it('no celular agrupa por dia e mostra a transferência numa linha só', async () => {
+    setViewport(390)
+    api.listAccounts.mockResolvedValue([
+      { id: 'acc1', name: 'Caixa Principal', is_default: true, archived_at: null, balance: 840 },
+      { id: 'acc2', name: 'Banco', is_default: false, archived_at: null, balance: 0 },
+    ])
+    api.listTransactions.mockResolvedValue([
+      tx({}),
+      tx({ id: 't2', direction: 'out', amount: 120, description: 'Filamento' }),
+      tx({ id: 't3', direction: 'out', amount: 500, transfer_id: 'tr1', description: null }),
+      tx({
+        id: 't4',
+        direction: 'in',
+        amount: 500,
+        transfer_id: 'tr1',
+        account_id: 'acc2',
+        description: null,
+      }),
+    ])
+    wrap(<FinancePage />, '/?tab=transactions')
+    const list = await screen.findByRole('list')
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(within(list).getAllByRole('listitem')).toHaveLength(3)
+    expect(within(list).getByText('Caixa Principal → Banco')).toBeInTheDocument()
+    expect(screen.getByText('saldo do dia R$ 180,00')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mais ações de Filamento' }))
+    expect(await screen.findByRole('menuitem', { name: 'Excluir' })).toBeInTheDocument()
+  })
+})
+
 describe('Contas recorrentes', () => {
   it('gera as contas que faltam ao abrir o financeiro, e não para o operador', async () => {
     wrap(<FinancePage />)
