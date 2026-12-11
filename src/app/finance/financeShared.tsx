@@ -138,10 +138,13 @@ export function PeriodFilter({
   )
 }
 
-/** Faixa de totais no topo de cada aba. */
-export function StatStrip({ children }: { children: ReactNode }) {
+/** Faixa de totais no topo de cada aba. No celular é uma linha só, que rola de lado. */
+export function StatStrip({ children, label = 'Totais' }: { children: ReactNode; label?: string }) {
   return (
-    <section aria-label="Totais" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <section
+      aria-label={label}
+      className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4"
+    >
       {children}
     </section>
   )
@@ -162,13 +165,13 @@ export function Stat({
       : tone === 'bad'
         ? 'text-danger'
         : tone === 'warn'
-          ? 'text-[#8a3d0c]'
+          ? 'text-warn-ink'
           : 'text-ink'
   return (
-    <div className="rounded-[14px] border border-line-soft bg-white p-4">
-      <p className="text-[13px] text-muted">{label}</p>
+    <div className="min-w-0 shrink-0 rounded-[14px] border border-line-soft bg-white px-4 py-3 max-sm:min-w-[9.5rem] sm:p-4">
+      <p className="text-[13px] whitespace-nowrap text-muted">{label}</p>
       <p
-        className={`mt-1 font-display text-[20px] leading-tight font-bold sm:text-[24px] ${color}`}
+        className={`mt-1 font-display text-[18px] leading-tight font-bold whitespace-nowrap tabular-nums sm:text-[20px] xl:text-[24px] ${color}`}
       >
         {value}
       </p>

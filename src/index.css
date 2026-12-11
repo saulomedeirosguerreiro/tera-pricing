@@ -33,6 +33,15 @@
   --color-warn-dark: #b4531a;
   --color-bad: #d64545;
   --color-danger: #b42c2c;
+  /* Superfícies de aviso e de erro suave (antes soltas nas telas do financeiro). */
+  --color-warn-surface: #fff7ea;
+  --color-warn-line: #f3c98b;
+  --color-warn-ink: #7a4a06;
+  --color-bad-surface: #fdf3f3;
+  --color-bad-line: #f3c7c7;
+  /* Direção do dinheiro: entra (azul) e sai (laranja), nos gráficos e nas barras. */
+  --color-in: #257de0;
+  --color-out: #f47230;
 
   --font-sans: Inter, system-ui, 'Segoe UI', sans-serif;
   --font-display: 'Space Grotesk', Inter, sans-serif;
