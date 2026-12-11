@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Badge } from '../../../components/ui/Badge'
 import { Card, CardHeader } from '../../../components/ui/Card'
 import type { FinancialAccount, FinancialEntry } from '../../../lib/api/finance'
@@ -55,16 +56,20 @@ export function CategoryRanking({
   slices,
   color,
   empty,
+  toolbar,
 }: {
   title: string
   subtitle: string
   slices: CategorySlice[]
   color: string
   empty: string
+  /** No celular, o alternador Saídas/Entradas fica dentro do card. */
+  toolbar?: ReactNode
 }) {
   return (
     <Card className="p-5">
       <CardHeader title={title} subtitle={subtitle} />
+      {toolbar ? <div className="mb-4">{toolbar}</div> : null}
       {slices.length === 0 ? (
         <p className={emptyClass}>{empty}</p>
       ) : (
@@ -153,16 +158,15 @@ function AgingBlock({ title, aging, color }: { title: string; aging: Aging; colo
       </div>
       <ul className="flex flex-col gap-2">
         {aging.rows.map((row) => (
-          <li
-            key={row.key}
-            className="grid grid-cols-[7.5rem_1fr_auto] items-center gap-3 text-[13px]"
-          >
-            <span className="text-label">{row.label}</span>
+          <li key={row.key} className="text-[13px]">
+            <div className="mb-1 flex items-baseline justify-between gap-3">
+              <span className="min-w-0 text-label">{row.label}</span>
+              <span className="shrink-0 text-right tabular-nums">
+                <span className="font-semibold text-ink">{money(row.amount)}</span>
+                <span className="ml-1.5 text-muted">({row.count})</span>
+              </span>
+            </div>
             <Meter share={max > 0 ? row.amount / max : 0} color={color} />
-            <span className="text-right tabular-nums">
-              <span className="font-semibold text-ink">{money(row.amount)}</span>
-              <span className="ml-1.5 text-muted">({row.count})</span>
-            </span>
           </li>
         ))}
       </ul>
@@ -232,7 +236,7 @@ export function DueList({
           {entries.slice(0, LIMIT).map((entry) => {
             const receivable = entry.direction === 'receivable'
             return (
-              <li key={entry.id} className="flex items-center gap-3 py-2">
+              <li key={entry.id} className="flex items-center gap-2 py-2 sm:gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-ink">
                     {entry.counterparty_name || entry.description || 'Sem descrição'}

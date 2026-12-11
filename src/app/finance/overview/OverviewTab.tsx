@@ -18,6 +18,7 @@ import {
   balanceHistory,
   cashFlowSeries,
   categoryBreakdown,
+  daysBetween,
   dueSoon,
   flowTotals,
   granularityFor,
@@ -31,6 +32,7 @@ import {
 import { dateBR } from '../../../lib/finance/export'
 import { money } from '../../../lib/format'
 import { todayIso } from '../../../lib/quotes/commissionReport'
+import { useIsTablet } from '../../../lib/useBreakpoint'
 import { SettleSheet } from '../EntrySheets'
 import { initialPeriod, rangeOf, useFinanceLookups } from '../financeHelpers'
 import { PeriodFilter, Stat, StatStrip } from '../financeShared'
@@ -53,6 +55,11 @@ const HORIZONS: { value: Horizon; label: string }[] = [
   { value: '90', label: '90 dias' },
 ]
 const HISTORY_DAYS = 30
+const MAX_NARROW_DAYS = 14
+const CATEGORY_SIDES: { value: 'out' | 'in'; label: string }[] = [
+  { value: 'out', label: 'Saídas' },
+  { value: 'in', label: 'Entradas' },
+]
 const GRANULARITY_LABEL = { day: 'por dia', week: 'por semana', month: 'por mês' }
 
 /** O gráfico é a leitura visual; quem usa leitor de tela recebe a tabela logo abaixo dele. */
@@ -82,6 +89,8 @@ export function OverviewTab({ orgId, onOpenTab }: Props) {
   const [period, setPeriod] = useState(initialPeriod)
   const [horizon, setHorizon] = useState<Horizon>('30')
   const [settling, setSettling] = useState<FinancialEntry | null>(null)
+  const [categorySide, setCategorySide] = useState<'out' | 'in'>('out')
+  const roomy = useIsTablet()
 
   const today = todayIso()
   const picked = rangeOf(period)
@@ -96,7 +105,12 @@ export function OverviewTab({ orgId, onOpenTab }: Props) {
     const activeIds = new Set(accounts.map((account) => account.id))
     const balance =
       Math.round(accounts.reduce((sum, account) => sum + account.balance, 0) * 100) / 100
-    const granularity = granularityFor(range)
+    // Tela estreita: mais de 14 barras por dia ficam ilegíveis, então o mês vira semanas.
+    const natural = granularityFor(range)
+    const granularity =
+      !roomy && natural === 'day' && daysBetween(range.from, range.to) + 1 > MAX_NARROW_DAYS
+        ? 'week'
+        : natural
     const history = balanceHistory(
       balance,
       transactions.filter((tx) => activeIds.has(tx.account_id)),
@@ -137,7 +151,17 @@ export function OverviewTab({ orgId, onOpenTab }: Props) {
       late: overdueEntries(entries, today),
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [transactions, entries, allAccounts, categories, picked?.from, picked?.to, horizon, today])
+  }, [
+    transactions,
+    entries,
+    allAccounts,
+    categories,
+    picked?.from,
+    picked?.to,
+    horizon,
+    today,
+    roomy,
+  ])
 
   if (transactionsQuery.isPending || entriesQuery.isPending || accountsQuery.isPending) {
     return <LoadingBlock />
@@ -183,6 +207,15 @@ export function OverviewTab({ orgId, onOpenTab }: Props) {
       </>
     ) : undefined
   const horizonEnd = addDays(today, Number(horizon))
+  const categoryToggle = roomy ? undefined : (
+    <Segmented
+      label="Categorias"
+      options={CATEGORY_SIDES}
+      value={categorySide}
+      onChange={setCategorySide}
+      tone="light"
+    />
+  )
 
   return (
     <div className="flex flex-col gap-4">
@@ -192,7 +225,7 @@ export function OverviewTab({ orgId, onOpenTab }: Props) {
 
       <section
         aria-label="Indicadores"
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+        className="grid grid-cols-2 gap-3 xl:grid-cols-4 max-sm:[&>*:first-child]:col-span-2 max-sm:[&>*:last-child]:col-span-2"
       >
         <KpiCard
           dark
@@ -237,6 +270,27 @@ export function OverviewTab({ orgId, onOpenTab }: Props) {
           tone={view.payable.overdue > 0 ? 'bad' : undefined}
         />
       </StatStrip>
+
+      <section aria-label="Precisa de atenção" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <DueList
+          title="Em atraso"
+          subtitle="Contas vencidas ainda em aberto, da mais antiga para a mais recente"
+          entries={view.late}
+          today={today}
+          empty="Nenhuma conta em atraso."
+          onSettle={setSettling}
+          onSeeAll={() => onOpenTab('entries')}
+        />
+        <DueList
+          title="Próximos 7 dias"
+          subtitle="Contas que vencem de hoje até a semana que vem"
+          entries={view.soon}
+          today={today}
+          empty="Nada vence nos próximos 7 dias."
+          onSettle={setSettling}
+          onSeeAll={() => onOpenTab('entries')}
+        />
+      </section>
 
       <Card className="p-5">
         <CardHeader
@@ -297,7 +351,7 @@ export function OverviewTab({ orgId, onOpenTab }: Props) {
             tone="light"
           />
         </div>
-        <dl className="mb-3 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
+        <dl className="mb-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3 max-sm:[&>*:last-child]:col-span-2">
           <div>
             <dt className="text-[13px] text-muted">Saldo hoje</dt>
             <dd className="font-display text-lg font-bold text-ink">{money(view.balance)}</dd>
@@ -324,7 +378,7 @@ export function OverviewTab({ orgId, onOpenTab }: Props) {
         {projection.firstNegative ? (
           <p
             role="status"
-            className="mb-3 flex items-center gap-2 rounded-xl border border-[#f3c7c7] bg-[#fdf3f3] px-3 py-2 text-sm text-danger"
+            className="mb-3 flex items-center gap-2 rounded-xl border border-bad-line bg-bad-surface px-3 py-2 text-sm text-danger"
           >
             <Icon name="alert" size={16} />
             Pela previsão, o saldo fica negativo em {dateBR(projection.firstNegative)}.
@@ -365,43 +419,31 @@ export function OverviewTab({ orgId, onOpenTab }: Props) {
       </Card>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <CategoryRanking
-          title="Saídas por categoria"
-          subtitle="Para onde o dinheiro foi no período"
-          slices={view.outByCategory}
-          color={SERIES.outflow}
-          empty="Nenhuma saída neste período."
-        />
-        <CategoryRanking
-          title="Entradas por categoria"
-          subtitle="De onde o dinheiro veio no período"
-          slices={view.inByCategory}
-          color={SERIES.inflow}
-          empty="Nenhuma entrada neste período."
-        />
+        {roomy || categorySide === 'out' ? (
+          <CategoryRanking
+            title="Saídas por categoria"
+            subtitle="Para onde o dinheiro foi no período"
+            slices={view.outByCategory}
+            color={SERIES.outflow}
+            empty="Nenhuma saída neste período."
+            toolbar={categoryToggle}
+          />
+        ) : null}
+        {roomy || categorySide === 'in' ? (
+          <CategoryRanking
+            title="Entradas por categoria"
+            subtitle="De onde o dinheiro veio no período"
+            slices={view.inByCategory}
+            color={SERIES.inflow}
+            empty="Nenhuma entrada neste período."
+            toolbar={categoryToggle}
+          />
+        ) : null}
         <AccountBalances accounts={view.accounts} total={view.balance} color={SERIES.balance} />
         <AgingCard
           receivable={view.receivable}
           payable={view.payable}
           colors={{ receivable: SERIES.inflow, payable: SERIES.outflow }}
-        />
-        <DueList
-          title="Próximos 7 dias"
-          subtitle="Contas que vencem de hoje até a semana que vem"
-          entries={view.soon}
-          today={today}
-          empty="Nada vence nos próximos 7 dias."
-          onSettle={setSettling}
-          onSeeAll={() => onOpenTab('entries')}
-        />
-        <DueList
-          title="Em atraso"
-          subtitle="Contas vencidas ainda em aberto, da mais antiga para a mais recente"
-          entries={view.late}
-          today={today}
-          empty="Nenhuma conta em atraso."
-          onSettle={setSettling}
-          onSeeAll={() => onOpenTab('entries')}
         />
       </div>
 

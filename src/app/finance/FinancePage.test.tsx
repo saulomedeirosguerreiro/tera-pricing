@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FinancialEntry } from '../../lib/api/finance'
 import type { Sale } from '../../lib/api/sales'
 import { todayIso } from '../../lib/quotes/commissionReport'
+import { setViewport } from '../../test/viewport'
 import { SaleLedger } from '../sales/SaleLedger'
 import FinancePage from './FinancePage'
 
@@ -567,6 +568,20 @@ describe('Visão geral', () => {
 
     expect(screen.getByText('Sem categoria')).toBeInTheDocument()
     expect(await screen.findByTestId('cash-flow-chart')).toBeInTheDocument()
+  })
+
+  it('no celular põe as pendências antes dos gráficos e alterna as categorias', async () => {
+    setViewport(390)
+    wrap(<FinancePage />, '/')
+    const late = await screen.findByRole('heading', { name: 'Em atraso' })
+    const flow = screen.getByRole('heading', { name: 'Fluxo de caixa' })
+    expect(late.compareDocumentPosition(flow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    expect(screen.getByRole('heading', { name: 'Saídas por categoria' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Entradas por categoria' })).toBeNull()
+    await userEvent.click(screen.getByRole('radio', { name: 'Entradas' }))
+    expect(screen.getByRole('heading', { name: 'Entradas por categoria' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Saídas por categoria' })).toBeNull()
   })
 
   it('avisa quando a previsão deixa o saldo negativo', async () => {

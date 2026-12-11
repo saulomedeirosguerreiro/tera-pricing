@@ -92,13 +92,13 @@ export default function FinancePage() {
         />
       </div>
       {pendingDays > 0 && tab !== 'closing' ? (
-        <p className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-[#f3c98b] bg-[#fff7ea] px-4 py-3 text-sm text-[#7a4a06]">
+        <p className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-warn-line bg-warn-surface px-4 py-3 text-sm text-warn-ink">
           {pendingDays === 1
             ? 'Há 1 dia com movimentação sem fechamento de caixa.'
             : `Há ${pendingDays} dias com movimentação sem fechamento de caixa.`}
           <button
             type="button"
-            className="font-semibold underline focus-visible:outline-2 focus-visible:outline-mint-dark"
+            className="-my-2 inline-flex min-h-11 items-center font-semibold underline focus-visible:outline-2 focus-visible:outline-mint-dark"
             onClick={() => setParams({ tab: 'closing' }, { replace: true })}
           >
             Fechar agora
