@@ -256,27 +256,29 @@ export function OverviewTab({ orgId, onOpenTab }: Props) {
             <ChartFrame>
               <CashFlowChart data={view.flow} />
             </ChartFrame>
-            <table className="sr-only">
-              <caption>Fluxo de caixa {GRANULARITY_LABEL[view.granularity]}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Período</th>
-                  <th scope="col">Entradas</th>
-                  <th scope="col">Saídas</th>
-                  <th scope="col">Resultado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {view.flow.map((bucket) => (
-                  <tr key={bucket.key}>
-                    <th scope="row">{bucket.title}</th>
-                    <td>{money(bucket.inflow)}</td>
-                    <td>{money(bucket.outflow)}</td>
-                    <td>{money(bucket.net)}</td>
+            <div className="sr-only">
+              <table>
+                <caption>Fluxo de caixa {GRANULARITY_LABEL[view.granularity]}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Período</th>
+                    <th scope="col">Entradas</th>
+                    <th scope="col">Saídas</th>
+                    <th scope="col">Resultado</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {view.flow.map((bucket) => (
+                    <tr key={bucket.key}>
+                      <th scope="row">{bucket.title}</th>
+                      <td>{money(bucket.inflow)}</td>
+                      <td>{money(bucket.outflow)}</td>
+                      <td>{money(bucket.net)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </>
         )}
       </Card>
@@ -339,25 +341,27 @@ export function OverviewTab({ orgId, onOpenTab }: Props) {
             firstNegative={projection.firstNegative}
           />
         </ChartFrame>
-        <table className="sr-only">
-          <caption>Saldo realizado e previsto por dia</caption>
-          <thead>
-            <tr>
-              <th scope="col">Dia</th>
-              <th scope="col">Saldo</th>
-              <th scope="col">Tipo</th>
-            </tr>
-          </thead>
-          <tbody>
-            {view.balanceRows.map((row) => (
-              <tr key={row.date}>
-                <th scope="row">{dateBR(row.date)}</th>
-                <td>{money(row.actual ?? row.projected)}</td>
-                <td>{row.actual != null ? 'Realizado' : 'Previsto'}</td>
+        <div className="sr-only">
+          <table>
+            <caption>Saldo realizado e previsto por dia</caption>
+            <thead>
+              <tr>
+                <th scope="col">Dia</th>
+                <th scope="col">Saldo</th>
+                <th scope="col">Tipo</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {view.balanceRows.map((row) => (
+                <tr key={row.date}>
+                  <th scope="row">{dateBR(row.date)}</th>
+                  <td>{money(row.actual ?? row.projected)}</td>
+                  <td>{row.actual != null ? 'Realizado' : 'Previsto'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Card>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
