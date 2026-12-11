@@ -129,7 +129,7 @@ export function PlanEditor({ plan, accounts, receivable, errors }: PlanEditorPro
           <Icon name="plus" size={14} />
           Adicionar parcela
         </Button>
-        <p className={`text-[13px] ${mismatch ? 'font-semibold text-[#8a3d0c]' : 'text-muted'}`}>
+        <p className={`text-[13px] ${mismatch ? 'font-semibold text-warn-ink' : 'text-muted'}`}>
           Soma das parcelas: {money(sum)}
           {mismatch ? ` · total informado ${money(total)}` : ''}
         </p>

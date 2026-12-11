@@ -3,7 +3,7 @@ import { SelectField, TextField } from '../../components/TextField'
 import { Segmented } from '../../components/ui/Segmented'
 import type { FinancialAccount } from '../../lib/api/finance'
 import { money } from '../../lib/format'
-import type { FinancePeriod, FormMessage, PeriodState } from './financeHelpers'
+import { PERIOD_OPTIONS, type FormMessage, type PeriodState } from './financeHelpers'
 import { PAYMENT_METHOD_PRESETS } from '../../lib/quotes/paymentMethods'
 
 /** Campo de valor em reais: texto com teclado numérico; a leitura é do parseMoneyInput. */
@@ -69,14 +69,6 @@ export function Message({ message }: { message: FormMessage }) {
     </p>
   )
 }
-
-const PERIOD_OPTIONS: { value: FinancePeriod; label: string }[] = [
-  { value: 'this-month', label: 'Este mês' },
-  { value: 'last-month', label: 'Mês passado' },
-  { value: 'this-year', label: 'Este ano' },
-  { value: 'all', label: 'Tudo' },
-  { value: 'custom', label: 'Período' },
-]
 
 const dateInputClass =
   'h-11 rounded-[9px] border border-line-soft px-2 text-base font-normal text-ink lg:text-sm'

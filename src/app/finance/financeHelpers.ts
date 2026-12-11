@@ -50,6 +50,20 @@ export type FormMessage = { kind: 'ok' | 'error'; text: string } | null
 export type FinancePeriod = PeriodKey | 'all'
 export type PeriodState = { key: FinancePeriod; custom: { from: string; to: string } }
 
+export const PERIOD_OPTIONS: { value: FinancePeriod; label: string }[] = [
+  { value: 'this-month', label: 'Este mês' },
+  { value: 'last-month', label: 'Mês passado' },
+  { value: 'this-year', label: 'Este ano' },
+  { value: 'all', label: 'Tudo' },
+  { value: 'custom', label: 'Período' },
+]
+
+/** Etiqueta do período quando ele não é o padrão (este mês); null no padrão. */
+export function periodChip(state: PeriodState): string | null {
+  if (state.key === 'this-month') return null
+  return PERIOD_OPTIONS.find((option) => option.value === state.key)?.label ?? null
+}
+
 export function initialPeriod(): PeriodState {
   return { key: 'this-month', custom: periodRange('this-month') }
 }

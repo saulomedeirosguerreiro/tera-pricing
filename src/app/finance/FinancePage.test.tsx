@@ -231,6 +231,34 @@ describe('FinancePage', () => {
     expect(await screen.findByRole('button', { name: '2 comprovantes' })).toBeInTheDocument()
   })
 
+  it('no celular agrupa as contas em cards e guarda as ações secundárias no menu', async () => {
+    setViewport(390)
+    api.listEntries.mockResolvedValue([
+      entry({ id: 'e1', paid_amount: 300 }),
+      entry({ id: 'e2', direction: 'payable', counterparty_name: 'Ana', amount: 168 }),
+      entry({ id: 'e4', counterparty_name: 'Lume', amount: 90, paid_amount: 90, status: 'paid' }),
+    ])
+    wrap(<FinancePage />)
+    const upcoming = await screen.findByRole('region', { name: 'Próximas' })
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(within(upcoming).getAllByRole('listitem')).toHaveLength(2)
+    const settled = screen.getByRole('region', { name: 'Quitadas e canceladas' })
+    expect(within(settled).getByText('Lume')).toBeInTheDocument()
+    expect(within(settled).queryByRole('button', { name: 'Receber' })).toBeNull()
+
+    await userEvent.click(within(upcoming).getByRole('button', { name: 'Mais ações de Ana' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Detalhes' }))
+    expect(await screen.findByRole('dialog', { name: 'Conta a pagar' })).toBeInTheDocument()
+  })
+
+  it('a baixa oferece atalhos para o valor todo ou a metade', async () => {
+    wrap(<FinancePage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Receber' }))
+    const sheet = screen.getByRole('dialog', { name: 'Registrar recebimento' })
+    await userEvent.click(within(sheet).getByRole('button', { name: /Metade/ }))
+    expect(within(sheet).getByLabelText('Valor recebido')).toHaveValue('270,00')
+  })
+
   it('não deixa receber mais do que está em aberto', async () => {
     wrap(<FinancePage />)
     await userEvent.click(await screen.findByRole('button', { name: 'Receber' }))

@@ -324,11 +324,35 @@ export function SettleSheet({ orgId, entry, accounts, onClose }: SettleSheetProp
       }
     >
       <div className="flex flex-col gap-4">
-        <p className="rounded-[10px] bg-ice p-3 text-[13px] text-ink">
-          <strong>{entry.counterparty_name ?? entry.description ?? 'Conta'}</strong> · vence em{' '}
-          {formatDay(entry.due_date)} · em aberto <strong>{money(open)}</strong>
-          {entry.paid_amount > 0 ? ` (de ${money(entry.amount)})` : ''}
-        </p>
+        <div className="rounded-[12px] bg-ice p-4">
+          <p className="text-[13px] text-muted">
+            <strong className="text-ink">
+              {entry.counterparty_name ?? entry.description ?? 'Conta'}
+            </strong>{' '}
+            · vence em {formatDay(entry.due_date)}
+          </p>
+          <p className="mt-1 font-display text-[26px] leading-tight font-bold text-ink tabular-nums">
+            {money(open)}
+          </p>
+          <p className="text-[13px] text-muted">
+            em aberto{entry.paid_amount > 0 ? ` (de ${money(entry.amount)})` : ''}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {[
+              { label: 'Tudo', value: open },
+              { label: 'Metade', value: Math.round(open * 50) / 100 },
+            ].map((shortcut) => (
+              <button
+                key={shortcut.label}
+                type="button"
+                onClick={() => set('amount', moneyText(shortcut.value))}
+                className="inline-flex h-11 items-center rounded-full border border-line bg-white px-4 text-[13px] font-semibold text-ink hover:border-mint-dark focus-visible:outline-2 focus-visible:outline-mint-dark lg:h-9"
+              >
+                {shortcut.label} · {money(shortcut.value)}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <MoneyField
             label={receivable ? 'Valor recebido' : 'Valor pago'}
@@ -474,7 +498,7 @@ export function EditEntrySheet({
           value={values.description}
           onChange={(e) => set('description', e.target.value)}
         />
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           <MoneyField
             label="Valor"
             value={values.amount}
