@@ -139,7 +139,7 @@ export default function CustomersPage() {
     )
   } else {
     content = (
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(340px,400px)_minmax(0,1fr)]">
+      <div className="grid items-start gap-4 lg:grid-cols-[290px_minmax(0,1fr)] xl:grid-cols-[minmax(340px,400px)_minmax(0,1fr)]">
         <CustomerList
           customers={filtered}
           counts={counts}

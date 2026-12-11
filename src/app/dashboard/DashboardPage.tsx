@@ -19,13 +19,12 @@ import { TopProducts } from './TopProducts'
 import { useDashboardData, type DashboardData } from './useDashboardData'
 import { NotificationBell } from '../../components/layout/NotificationBell'
 
-const DESKTOP_PERIODS: { value: PeriodKey; label: string }[] = [
+const PERIODS: { value: PeriodKey; label: string }[] = [
   { value: '7d', label: '7 dias' },
   { value: '30d', label: '30 dias' },
   { value: '90d', label: 'Trimestre' },
   { value: '365d', label: 'Ano' },
 ]
-const MOBILE_PERIODS = DESKTOP_PERIODS.filter((p) => p.value !== '90d')
 
 const VS_PREVIOUS = <span className="text-muted">vs. período anterior</span>
 
@@ -76,7 +75,6 @@ export default function DashboardPage() {
     )
   }
 
-  const periodOptions = period === '90d' ? DESKTOP_PERIODS : MOBILE_PERIODS
   const periodDays = PERIOD_DAYS[period]
 
   return (
@@ -96,7 +94,7 @@ export default function DashboardPage() {
           label="Período"
           tone="mint"
           size="lg"
-          options={periodOptions}
+          options={PERIODS}
           value={period}
           onChange={setPeriod}
           className="mt-4 w-full"
@@ -108,12 +106,7 @@ export default function DashboardPage() {
           title={title}
           subtitle={`Resumo da operação de ${month}`}
           actions={
-            <Segmented
-              label="Período"
-              options={DESKTOP_PERIODS}
-              value={period}
-              onChange={setPeriod}
-            />
+            <Segmented label="Período" options={PERIODS} value={period} onChange={setPeriod} />
           }
         />
       </div>
@@ -167,7 +160,7 @@ export default function DashboardPage() {
       </section>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
-        <Card className="hidden p-5 lg:col-span-2 lg:block">
+        <Card className="p-4 sm:p-5 lg:col-span-2">
           <CardHeader
             title="Orçado x aceito por semana"
             action={
@@ -182,7 +175,7 @@ export default function DashboardPage() {
         <div className="lg:row-span-2">
           <RecentQuotes items={data.recent} now={now} />
         </div>
-        <div className="hidden lg:col-span-2 lg:block">
+        <div className="lg:col-span-2">
           <TopProducts
             items={data.top.items}
             showMargin={data.showCosts}
