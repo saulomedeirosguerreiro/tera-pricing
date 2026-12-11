@@ -12,6 +12,7 @@ import {
 import { Button } from '../../components/Button'
 import { DecimalInput } from '../../components/DecimalInput'
 import { Icon } from '../../components/icons'
+import { AnimatedItem, AnimatedList } from '../../components/motion/AnimatedList'
 import { inputClass } from '../../components/TextField'
 import { Card, CardHeader } from '../../components/ui/Card'
 import type { ProductInput } from '../../lib/validation/products'
@@ -199,78 +200,89 @@ export function FilamentsCard({
           ))}
           <span />
         </div>
-        {fields.map((field, index) => {
-          const rowMessage = firstRowMessage(errors.filaments?.[index])
-          return (
-            <div key={field.id} className="border-t border-divider py-3 first:border-t-0 lg:py-2.5">
-              <div className={ROW_GRID}>
-                <ColorCell
-                  control={control}
-                  register={register}
-                  setValue={setValue}
-                  index={index}
-                />
-                <NumberCell label="Modelo (g)">
-                  <DecimalCell
-                    control={control}
-                    name={`filaments.${index}.model_grams`}
-                    label="Modelo (g)"
-                    index={index}
-                    placeholder="0,00"
-                  />
-                </NumberCell>
-                <NumberCell label="Suporte (g)">
-                  <DecimalCell
-                    control={control}
-                    name={`filaments.${index}.support_grams`}
-                    label="Suporte (g)"
-                    index={index}
-                    placeholder="0,00"
-                  />
-                </NumberCell>
-                <NumberCell label="Purga (g)">
-                  <DecimalCell
-                    control={control}
-                    name={`filaments.${index}.purge_grams`}
-                    label="Purga (g)"
-                    index={index}
-                    placeholder="0,00"
-                    highlight
-                  />
-                </NumberCell>
-                <NumberCell label="Torre (g)">
-                  <DecimalCell
-                    control={control}
-                    name={`filaments.${index}.tower_grams`}
-                    label="Torre (g)"
-                    index={index}
-                    placeholder="0,00"
-                    highlight
-                  />
-                </NumberCell>
-                <NumberCell label="R$/kg">
-                  <DecimalCell
-                    control={control}
-                    name={`filaments.${index}.price_per_kg`}
-                    label="R$/kg"
-                    index={index}
-                    emptyValue={null}
-                    placeholder="padrão"
-                  />
-                </NumberCell>
-                <button
-                  type="button"
-                  onClick={() => remove(index)}
-                  className="flex h-11 w-11 items-center justify-center justify-self-end rounded-lg text-muted transition-colors hover:bg-divider hover:text-bad focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-mint-dark lg:h-9 lg:w-9"
-                >
-                  <Icon name="close" size={15} strokeWidth={2} />
-                  <span className="sr-only">Remover filamento {index + 1}</span>
-                </button>
-              </div>
-              {rowMessage ? <p className="mt-1 text-xs text-bad">{rowMessage}</p> : null}
-            </div>
-          )
-        })}
+        {/* Só a entrada anima: os campos são registrados por índice, então a linha removida
+            não pode continuar montada durante uma animação de saída. */}
+        <AnimatedList>
+          {fields.map((field, index) => {
+            const rowMessage = firstRowMessage(errors.filaments?.[index])
+            return (
+              <AnimatedItem
+                as="div"
+                exitless
+                key={field.id}
+                className="border-t border-divider first:border-t-0"
+              >
+                <div className="py-3 lg:py-2.5">
+                  <div className={ROW_GRID}>
+                    <ColorCell
+                      control={control}
+                      register={register}
+                      setValue={setValue}
+                      index={index}
+                    />
+                    <NumberCell label="Modelo (g)">
+                      <DecimalCell
+                        control={control}
+                        name={`filaments.${index}.model_grams`}
+                        label="Modelo (g)"
+                        index={index}
+                        placeholder="0,00"
+                      />
+                    </NumberCell>
+                    <NumberCell label="Suporte (g)">
+                      <DecimalCell
+                        control={control}
+                        name={`filaments.${index}.support_grams`}
+                        label="Suporte (g)"
+                        index={index}
+                        placeholder="0,00"
+                      />
+                    </NumberCell>
+                    <NumberCell label="Purga (g)">
+                      <DecimalCell
+                        control={control}
+                        name={`filaments.${index}.purge_grams`}
+                        label="Purga (g)"
+                        index={index}
+                        placeholder="0,00"
+                        highlight
+                      />
+                    </NumberCell>
+                    <NumberCell label="Torre (g)">
+                      <DecimalCell
+                        control={control}
+                        name={`filaments.${index}.tower_grams`}
+                        label="Torre (g)"
+                        index={index}
+                        placeholder="0,00"
+                        highlight
+                      />
+                    </NumberCell>
+                    <NumberCell label="R$/kg">
+                      <DecimalCell
+                        control={control}
+                        name={`filaments.${index}.price_per_kg`}
+                        label="R$/kg"
+                        index={index}
+                        emptyValue={null}
+                        placeholder="padrão"
+                      />
+                    </NumberCell>
+                    <button
+                      type="button"
+                      onClick={() => remove(index)}
+                      className="flex h-11 w-11 items-center justify-center justify-self-end rounded-lg text-muted transition-colors hover:bg-divider hover:text-bad focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-mint-dark lg:h-9 lg:w-9"
+                    >
+                      <Icon name="close" size={15} strokeWidth={2} />
+                      <span className="sr-only">Remover filamento {index + 1}</span>
+                    </button>
+                  </div>
+                  {rowMessage ? <p className="mt-1 text-xs text-bad">{rowMessage}</p> : null}
+                </div>
+              </AnimatedItem>
+            )
+          })}
+        </AnimatedList>
       </div>
       <FilamentsTotal control={control} />
       {errors.filaments?.message ? (

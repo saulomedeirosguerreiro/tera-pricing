@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Button } from '../../../components/Button'
 import { EmptyState, ErrorState, LoadingBlock } from '../../../components/EmptyState'
 import { Icon } from '../../../components/icons'
+import { AnimatedItem, AnimatedList } from '../../../components/motion/AnimatedList'
 import { Badge } from '../../../components/ui/Badge'
 import { Sheet } from '../../../components/ui/Sheet'
 import {
@@ -110,64 +111,70 @@ export function RecurrencesSheet({ orgId, accounts, categories, onClose }: Props
             description="Cadastre aluguel, internet, mensalidades: as contas entram sozinhas todo mês."
           />
         ) : null}
-        <ul className="flex flex-col gap-3">
-          {items.map((recurrence) => {
-            const next = recurrence.active ? nextOccurrences(recurrence, today, 1)[0] : undefined
-            return (
-              <li key={recurrence.id} className="rounded-xl border border-line-soft p-3 sm:p-4">
-                <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                  <div className="min-w-0">
-                    <p className="text-[15px] font-semibold text-ink">
-                      {recurrence.description}
-                      {recurrence.counterparty_name ? (
-                        <span className="font-normal text-muted">
-                          {' '}
-                          · {recurrence.counterparty_name}
-                        </span>
-                      ) : null}
-                    </p>
-                    <p className="text-[13px] text-muted">
-                      {scheduleLabel(recurrence.frequency, recurrence.start_date)} ·{' '}
-                      {endLabel(recurrence)}
-                    </p>
-                    <p className="text-[13px] text-muted">
-                      {!recurrence.active
-                        ? 'Pausada: nenhuma conta nova é gerada.'
-                        : next
-                          ? `Próxima em ${formatDay(next)}`
-                          : 'Encerrada: não há próximas datas.'}
-                    </p>
+        <ul className="flex flex-col">
+          <AnimatedList>
+            {items.map((recurrence) => {
+              const next = recurrence.active ? nextOccurrences(recurrence, today, 1)[0] : undefined
+              return (
+                <AnimatedItem key={recurrence.id}>
+                  <div className="pb-3">
+                    <div className="rounded-xl border border-line-soft p-3 sm:p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                        <div className="min-w-0">
+                          <p className="text-[15px] font-semibold text-ink">
+                            {recurrence.description}
+                            {recurrence.counterparty_name ? (
+                              <span className="font-normal text-muted">
+                                {' '}
+                                · {recurrence.counterparty_name}
+                              </span>
+                            ) : null}
+                          </p>
+                          <p className="text-[13px] text-muted">
+                            {scheduleLabel(recurrence.frequency, recurrence.start_date)} ·{' '}
+                            {endLabel(recurrence)}
+                          </p>
+                          <p className="text-[13px] text-muted">
+                            {!recurrence.active
+                              ? 'Pausada: nenhuma conta nova é gerada.'
+                              : next
+                                ? `Próxima em ${formatDay(next)}`
+                                : 'Encerrada: não há próximas datas.'}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p
+                            className={`text-[15px] font-bold ${recurrence.direction === 'receivable' ? 'text-link-hover' : 'text-danger'}`}
+                          >
+                            {money(recurrence.amount)}
+                          </p>
+                          <Badge tone={recurrence.active ? (next ? 'green' : 'slate') : 'orange'}>
+                            {!recurrence.active ? 'Pausada' : next ? 'Ativa' : 'Encerrada'}
+                          </Badge>
+                        </div>
+                      </div>
+                      <div className="mt-1 -ml-2 flex flex-wrap gap-1">
+                        <RowAction onClick={() => setForm(recurrence)}>Editar</RowAction>
+                        <RowAction
+                          onClick={() =>
+                            void run(
+                              () => setRecurrenceActive(recurrence.id, !recurrence.active),
+                              'Não foi possível atualizar a recorrência.',
+                            )
+                          }
+                        >
+                          {recurrence.active ? 'Pausar' : 'Retomar'}
+                        </RowAction>
+                        <RowAction danger onClick={() => void remove(recurrence)}>
+                          Excluir
+                        </RowAction>
+                      </div>
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <p
-                      className={`text-[15px] font-bold ${recurrence.direction === 'receivable' ? 'text-link-hover' : 'text-danger'}`}
-                    >
-                      {money(recurrence.amount)}
-                    </p>
-                    <Badge tone={recurrence.active ? (next ? 'green' : 'slate') : 'orange'}>
-                      {!recurrence.active ? 'Pausada' : next ? 'Ativa' : 'Encerrada'}
-                    </Badge>
-                  </div>
-                </div>
-                <div className="mt-1 -ml-2 flex flex-wrap gap-1">
-                  <RowAction onClick={() => setForm(recurrence)}>Editar</RowAction>
-                  <RowAction
-                    onClick={() =>
-                      void run(
-                        () => setRecurrenceActive(recurrence.id, !recurrence.active),
-                        'Não foi possível atualizar a recorrência.',
-                      )
-                    }
-                  >
-                    {recurrence.active ? 'Pausar' : 'Retomar'}
-                  </RowAction>
-                  <RowAction danger onClick={() => void remove(recurrence)}>
-                    Excluir
-                  </RowAction>
-                </div>
-              </li>
-            )
-          })}
+                </AnimatedItem>
+              )
+            })}
+          </AnimatedList>
         </ul>
         <Message message={message} />
       </div>

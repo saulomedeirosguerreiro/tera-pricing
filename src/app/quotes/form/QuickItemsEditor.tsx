@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useBlocker } from 'react-router'
 import { Button } from '../../../components/Button'
 import { Icon } from '../../../components/icons'
+import { AnimatedItem, AnimatedList } from '../../../components/motion/AnimatedList'
 import { inputClass } from '../../../components/TextField'
 import { ImageDropzone } from '../../../components/ui/ImageDropzone'
 import { addQuickQuoteItem, uploadQuoteItemImage } from '../../../lib/api/quotes'
@@ -254,114 +255,118 @@ export function QuickItemsEditor({
         <span />
       </div>
 
-      <ul className="flex flex-col gap-2.5">
-        {rows.map((row, index) => {
-          const total = rowTotal(row)
-          const quantity = Number(row.quantity)
-          const isLast = index === rows.length - 1
-          const n = index + 1
-          return (
-            <li
-              key={row.key}
-              className="rounded-xl border border-line-soft bg-white p-3 lg:border-0 lg:bg-transparent lg:p-0"
-            >
-              <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2.5 lg:grid-cols-[44px_minmax(0,1fr)_108px_64px_92px_36px] lg:items-center">
-                <ImageDropzone
-                  variant="thumb"
-                  label={`Imagem do item ${n}`}
-                  previewUrl={row.preview}
-                  fileName={row.file?.name}
-                  onFile={(file) => setFile(row.key, file)}
-                  disabled={saving}
-                />
-                <input
-                  ref={(el) => {
-                    if (el) nameRefs.current.set(row.key, el)
-                    else nameRefs.current.delete(row.key)
-                  }}
-                  aria-label={`Nome do item ${n}`}
-                  placeholder="Nome do item"
-                  autoComplete="off"
-                  disabled={saving}
-                  className={`${inputClass} !h-11 text-base sm:text-sm lg:!h-10`}
-                  value={row.name}
-                  onChange={(e) => update(row.key, { name: e.target.value })}
-                />
-                <button
-                  type="button"
-                  onClick={() => removeRow(row.key)}
-                  disabled={saving}
-                  aria-label={`Remover item ${n}`}
-                  className="flex size-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-[#fdf3f3] hover:text-bad focus-visible:outline-2 focus-visible:outline-mint-dark disabled:opacity-50 lg:order-last lg:size-9"
-                >
-                  <Icon name="trash" size={16} />
-                </button>
-                <div className="col-span-3 grid grid-cols-[minmax(0,1fr)_88px] gap-2.5 lg:contents">
-                  <label className="flex flex-col gap-1.5 text-xs text-muted lg:block">
-                    <span className="lg:sr-only">Preço por unidade</span>
-                    <span className="relative block">
-                      <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted">
-                        R$
-                      </span>
+      <ul className="flex flex-col">
+        <AnimatedList>
+          {rows.map((row, index) => {
+            const total = rowTotal(row)
+            const quantity = Number(row.quantity)
+            const isLast = index === rows.length - 1
+            const n = index + 1
+            return (
+              <AnimatedItem key={row.key}>
+                {/* O respiro entre linhas fica dentro do item, para fechar junto com a altura. */}
+                <div className="pb-2.5">
+                  <div className="rounded-xl border border-line-soft bg-white p-3 lg:border-0 lg:bg-transparent lg:p-0">
+                    <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2.5 lg:grid-cols-[44px_minmax(0,1fr)_108px_64px_92px_36px] lg:items-center">
+                      <ImageDropzone
+                        variant="thumb"
+                        label={`Imagem do item ${n}`}
+                        previewUrl={row.preview}
+                        fileName={row.file?.name}
+                        onFile={(file) => setFile(row.key, file)}
+                        disabled={saving}
+                      />
                       <input
-                        aria-label={`Preço por unidade do item ${n}`}
-                        inputMode="decimal"
-                        placeholder="0,00"
+                        ref={(el) => {
+                          if (el) nameRefs.current.set(row.key, el)
+                          else nameRefs.current.delete(row.key)
+                        }}
+                        aria-label={`Nome do item ${n}`}
+                        placeholder="Nome do item"
                         autoComplete="off"
                         disabled={saving}
-                        className={`${inputClass} !h-11 pl-9 text-right text-base sm:text-sm lg:!h-10`}
-                        value={row.price}
-                        onChange={(e) => update(row.key, { price: e.target.value })}
+                        className={`${inputClass} !h-11 text-base sm:text-sm lg:!h-10`}
+                        value={row.name}
+                        onChange={(e) => update(row.key, { name: e.target.value })}
                       />
-                    </span>
-                  </label>
-                  <label className="flex flex-col gap-1.5 text-xs text-muted lg:block">
-                    <span className="lg:sr-only">Quantidade</span>
-                    <input
-                      aria-label={`Quantidade do item ${n}`}
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      step="1"
-                      disabled={saving}
-                      className={`${inputClass} !h-11 text-right text-base sm:text-sm lg:!h-10`}
-                      value={row.quantity}
-                      onChange={(e) => update(row.key, { quantity: e.target.value })}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && isLast) {
-                          e.preventDefault()
-                          addRow()
-                        }
-                      }}
-                    />
-                  </label>
-                  <p
-                    className="col-span-2 text-right text-[13px] text-muted lg:col-span-1"
-                    aria-live="polite"
-                  >
-                    {total == null ? (
-                      '—'
-                    ) : quantity > 1 ? (
-                      <>
-                        <span className="block text-xs lg:hidden">
-                          {quantity} × {money(parseMoneyInput(row.price))}
-                        </span>
-                        <strong className="text-[15px] text-ink">{money(total)}</strong>
-                      </>
-                    ) : (
-                      <strong className="text-[15px] text-ink">{money(total)}</strong>
-                    )}
-                  </p>
+                      <button
+                        type="button"
+                        onClick={() => removeRow(row.key)}
+                        disabled={saving}
+                        aria-label={`Remover item ${n}`}
+                        className="flex size-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-[#fdf3f3] hover:text-bad focus-visible:outline-2 focus-visible:outline-mint-dark disabled:opacity-50 lg:order-last lg:size-9"
+                      >
+                        <Icon name="trash" size={16} />
+                      </button>
+                      <div className="col-span-3 grid grid-cols-[minmax(0,1fr)_88px] gap-2.5 lg:contents">
+                        <label className="flex flex-col gap-1.5 text-xs text-muted lg:block">
+                          <span className="lg:sr-only">Preço por unidade</span>
+                          <span className="relative block">
+                            <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted">
+                              R$
+                            </span>
+                            <input
+                              aria-label={`Preço por unidade do item ${n}`}
+                              inputMode="decimal"
+                              placeholder="0,00"
+                              autoComplete="off"
+                              disabled={saving}
+                              className={`${inputClass} !h-11 pl-9 text-right text-base sm:text-sm lg:!h-10`}
+                              value={row.price}
+                              onChange={(e) => update(row.key, { price: e.target.value })}
+                            />
+                          </span>
+                        </label>
+                        <label className="flex flex-col gap-1.5 text-xs text-muted lg:block">
+                          <span className="lg:sr-only">Quantidade</span>
+                          <input
+                            aria-label={`Quantidade do item ${n}`}
+                            type="number"
+                            inputMode="numeric"
+                            min={1}
+                            step="1"
+                            disabled={saving}
+                            className={`${inputClass} !h-11 text-right text-base sm:text-sm lg:!h-10`}
+                            value={row.quantity}
+                            onChange={(e) => update(row.key, { quantity: e.target.value })}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' && isLast) {
+                                e.preventDefault()
+                                addRow()
+                              }
+                            }}
+                          />
+                        </label>
+                        <p
+                          className="col-span-2 text-right text-[13px] text-muted lg:col-span-1"
+                          aria-live="polite"
+                        >
+                          {total == null ? (
+                            '—'
+                          ) : quantity > 1 ? (
+                            <>
+                              <span className="block text-xs lg:hidden">
+                                {quantity} × {money(parseMoneyInput(row.price))}
+                              </span>
+                              <strong className="text-[15px] text-ink">{money(total)}</strong>
+                            </>
+                          ) : (
+                            <strong className="text-[15px] text-ink">{money(total)}</strong>
+                          )}
+                        </p>
+                      </div>
+                    </div>
+                    {row.error ? (
+                      <p role="alert" className="mt-1.5 text-xs font-medium text-bad lg:pl-[54px]">
+                        {row.error}
+                      </p>
+                    ) : null}
+                  </div>
                 </div>
-              </div>
-              {row.error ? (
-                <p role="alert" className="mt-1.5 text-xs font-medium text-bad lg:pl-[54px]">
-                  {row.error}
-                </p>
-              ) : null}
-            </li>
-          )
-        })}
+              </AnimatedItem>
+            )
+          })}
+        </AnimatedList>
       </ul>
 
       <button
@@ -369,7 +374,7 @@ export function QuickItemsEditor({
         onClick={addRow}
         disabled={saving}
         title="Adicionar item (atalho: N)"
-        className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed border-dash bg-white text-[13px] font-semibold text-muted transition-colors hover:border-mint-dark hover:bg-mint-tint hover:text-ink focus-visible:outline-2 focus-visible:outline-mint-dark disabled:opacity-50"
+        className="mt-0.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed border-dash bg-white text-[13px] font-semibold text-muted transition-colors hover:border-mint-dark hover:bg-mint-tint hover:text-ink focus-visible:outline-2 focus-visible:outline-mint-dark disabled:opacity-50"
       >
         <Icon name="plus" size={16} strokeWidth={2.2} />
         Adicionar item

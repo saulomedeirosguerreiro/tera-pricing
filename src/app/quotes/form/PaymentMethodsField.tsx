@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Icon } from '../../../components/icons'
+import { AnimatedChip, AnimatedList } from '../../../components/motion/AnimatedList'
 import {
   PAYMENT_METHOD_PRESETS,
   addCustomPaymentMethod,
@@ -51,19 +52,21 @@ export function PaymentMethodsField({
             </button>
           )
         })}
-        {customMethods.map((method) => (
-          <span key={method} className={`${BADGE_BASE} ${BADGE_ON} pr-1`}>
-            {method}
-            <button
-              type="button"
-              onClick={() => onChange(removePaymentMethod(value, method))}
-              aria-label={`Remover ${method}`}
-              className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-white/70 focus-visible:outline-2 focus-visible:outline-mint-dark"
-            >
-              <Icon name="close" size={13} strokeWidth={2.4} />
-            </button>
-          </span>
-        ))}
+        <AnimatedList mode="popLayout">
+          {customMethods.map((method) => (
+            <AnimatedChip as="span" key={method} className={`${BADGE_BASE} ${BADGE_ON} pr-1`}>
+              {method}
+              <button
+                type="button"
+                onClick={() => onChange(removePaymentMethod(value, method))}
+                aria-label={`Remover ${method}`}
+                className="flex h-7 w-7 items-center justify-center rounded-full hover:bg-white/70 focus-visible:outline-2 focus-visible:outline-mint-dark"
+              >
+                <Icon name="close" size={13} strokeWidth={2.4} />
+              </button>
+            </AnimatedChip>
+          ))}
+        </AnimatedList>
       </div>
       <div className="flex items-center gap-2">
         <input

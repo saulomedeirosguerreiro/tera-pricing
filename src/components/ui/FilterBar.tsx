@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { useIsDesktop } from '../../lib/useBreakpoint'
 import { Button } from '../Button'
 import { Icon } from '../icons'
+import { AnimatedChip, AnimatedList } from '../motion/AnimatedList'
 import { Sheet } from './Sheet'
 
 export type FilterChip = { label: string; onRemove: () => void }
@@ -82,18 +83,21 @@ export function FilterBar({
       {primary}
       {chips.length > 0 || summary ? (
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
-          {chips.map((chip) => (
-            <button
-              key={chip.label}
-              type="button"
-              onClick={chip.onRemove}
-              aria-label={`Remover filtro ${chip.label}`}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white pr-2.5 pl-3 font-medium text-ink"
-            >
-              {chip.label}
-              <Icon name="close" size={14} />
-            </button>
-          ))}
+          <AnimatedList mode="popLayout">
+            {chips.map((chip) => (
+              <AnimatedChip
+                as="button"
+                key={chip.label}
+                type="button"
+                onClick={chip.onRemove}
+                aria-label={`Remover filtro ${chip.label}`}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line bg-white pr-2.5 pl-3 font-medium text-ink"
+              >
+                {chip.label}
+                <Icon name="close" size={14} />
+              </AnimatedChip>
+            ))}
+          </AnimatedList>
           {summary ? <span className="text-muted">{summary}</span> : null}
         </div>
       ) : null}

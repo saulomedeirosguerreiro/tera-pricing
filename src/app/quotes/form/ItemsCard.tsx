@@ -1,11 +1,15 @@
+import { AnimatePresence } from 'motion/react'
+import * as m from 'motion/react-m'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '../../../components/Button'
 import { Icon } from '../../../components/icons'
+import { AnimatedItem, AnimatedList, AnimatedRow } from '../../../components/motion/AnimatedList'
 import { Badge } from '../../../components/ui/Badge'
 import { Card, CardHeader } from '../../../components/ui/Card'
 import { inputClass } from '../../../components/TextField'
 import { publicAssetUrl } from '../../../lib/api/organizations'
 import type { Product } from '../../../lib/api/products'
+import { enterTransition, exitTransition } from '../../../lib/motion/tokens'
 import type { QuoteItemLine } from '../../../lib/api/quotes'
 import { daysLabel, money } from '../../../lib/format'
 import {
@@ -36,6 +40,12 @@ type ItemsCardProps = {
 
 const TH = 'px-3 py-2.5 font-semibold'
 const HIGHLIGHT = 'bg-mint-tint'
+// Troca entre o estado vazio e a lista: um sai, depois o outro entra.
+const SWAP = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1, transition: enterTransition },
+  exit: { opacity: 0, transition: exitTransition },
+}
 
 function isTypingTarget(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false
@@ -131,95 +141,112 @@ export function ItemsCard({
       <p className="sr-only" role="status">
         {announce}
       </p>
-      {items.length === 0 && isQuick ? null : items.length === 0 ? (
-        <div className="mx-4 mb-4 flex flex-col items-center gap-3 rounded-xl border-[1.5px] border-dashed border-dash px-4 py-8 text-center sm:mx-[22px]">
-          <span className="flex size-12 items-center justify-center rounded-full bg-mint-soft text-link">
-            <Icon name="box" size={22} />
-          </span>
-          <div>
-            <p className="text-[15px] font-semibold text-ink">Nenhum item ainda</p>
-            <p className="mt-0.5 text-[13px] text-muted">
-              Busque um produto do catálogo ou cadastre um novo sem sair daqui.
-            </p>
-          </div>
-          {addButton}
-        </div>
-      ) : (
-        <>
-          <div className="hidden overflow-x-auto lg:block">
-            <table className="w-full min-w-[620px] border-collapse text-sm">
-              <thead>
-                <tr className="bg-subtle text-xs text-muted">
-                  <th scope="col" className={`${TH} pl-[22px] text-left`}>
-                    {isQuick ? 'Item' : 'Produto'}
-                  </th>
-                  <th scope="col" className={`${TH} text-right`}>
-                    Qtd.
-                  </th>
-                  <th scope="col" className={`${TH} text-right`}>
-                    Preço un.
-                  </th>
-                  {isQuick ? null : (
-                    <th scope="col" className={`${TH} text-right`}>
-                      Prazo
-                    </th>
-                  )}
-                  <th scope="col" className={`${TH} text-right`}>
-                    Total
-                  </th>
-                  <th scope="col" className="w-12 pr-[22px]">
-                    <span className="sr-only">Remover</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <ItemTableRow
-                    key={`${item.id}-${item.total_snapshot}`}
-                    item={item}
-                    tierList={tierList}
-                    timing={timingByItem[item.id]}
-                    showTiming={!isQuick}
-                    onChanged={onChanged}
-                    onDiscount={(i) => setDiscountItemId(i.id)}
-                    highlighted={highlight.has(item.id)}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <ul className="divide-y divide-divider px-4 lg:hidden">
-            {items.map((item) => (
-              <ItemCardRow
-                key={`${item.id}-${item.total_snapshot}`}
-                item={item}
-                tierList={tierList}
-                timing={timingByItem[item.id]}
-                onChanged={onChanged}
-                onDiscount={(i) => setDiscountItemId(i.id)}
-                highlighted={highlight.has(item.id)}
-              />
-            ))}
-          </ul>
-
-          {isQuick ? null : (
-            <div className="border-t border-divider px-4 py-3 sm:px-[22px]">
-              <button
-                type="button"
-                onClick={() => setSheetOpen(true)}
-                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed border-dash text-[13px] font-semibold text-muted transition-colors hover:border-mint-dark hover:bg-mint-tint hover:text-ink focus-visible:outline-2 focus-visible:outline-mint-dark"
-              >
-                <Icon name="plus" size={16} strokeWidth={2.2} />
-                Adicionar item
-                <kbd className="ml-1 hidden rounded border border-line-soft bg-white px-1.5 font-sans text-[11px] text-muted lg:inline">
-                  N
-                </kbd>
-              </button>
+      <AnimatePresence mode="wait" initial={false}>
+        {items.length === 0 && isQuick ? null : items.length === 0 ? (
+          <m.div
+            key="empty"
+            {...SWAP}
+            className="mx-4 mb-4 flex flex-col items-center gap-3 rounded-xl border-[1.5px] border-dashed border-dash px-4 py-8 text-center sm:mx-[22px]"
+          >
+            <span className="flex size-12 items-center justify-center rounded-full bg-mint-soft text-link">
+              <Icon name="box" size={22} />
+            </span>
+            <div>
+              <p className="text-[15px] font-semibold text-ink">Nenhum item ainda</p>
+              <p className="mt-0.5 text-[13px] text-muted">
+                Busque um produto do catálogo ou cadastre um novo sem sair daqui.
+              </p>
             </div>
-          )}
-        </>
-      )}
+            {addButton}
+          </m.div>
+        ) : (
+          <m.div key="list" {...SWAP}>
+            <div className="hidden overflow-x-auto lg:block">
+              <table className="w-full min-w-[620px] border-collapse text-sm">
+                <thead>
+                  <tr className="bg-subtle text-xs text-muted">
+                    <th scope="col" className={`${TH} pl-[22px] text-left`}>
+                      {isQuick ? 'Item' : 'Produto'}
+                    </th>
+                    <th scope="col" className={`${TH} text-right`}>
+                      Qtd.
+                    </th>
+                    <th scope="col" className={`${TH} text-right`}>
+                      Preço un.
+                    </th>
+                    {isQuick ? null : (
+                      <th scope="col" className={`${TH} text-right`}>
+                        Prazo
+                      </th>
+                    )}
+                    <th scope="col" className={`${TH} text-right`}>
+                      Total
+                    </th>
+                    <th scope="col" className="w-12 pr-[22px]">
+                      <span className="sr-only">Remover</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <AnimatedList>
+                    {items.map((item) => (
+                      <AnimatedRow
+                        key={item.id}
+                        className={`border-t border-divider align-top transition-colors duration-700 ${highlight.has(item.id) ? HIGHLIGHT : ''}`}
+                      >
+                        {/* A key interna zera o editor quando o total muda, sem remontar a linha. */}
+                        <ItemTableCells
+                          key={item.total_snapshot}
+                          item={item}
+                          tierList={tierList}
+                          timing={timingByItem[item.id]}
+                          showTiming={!isQuick}
+                          onChanged={onChanged}
+                          onDiscount={(i) => setDiscountItemId(i.id)}
+                        />
+                      </AnimatedRow>
+                    ))}
+                  </AnimatedList>
+                </tbody>
+              </table>
+            </div>
+
+            <ul className="divide-y divide-divider px-4 lg:hidden">
+              <AnimatedList>
+                {items.map((item) => (
+                  <AnimatedItem key={item.id} className="-mx-4">
+                    <ItemCardRow
+                      key={item.total_snapshot}
+                      item={item}
+                      tierList={tierList}
+                      timing={timingByItem[item.id]}
+                      onChanged={onChanged}
+                      onDiscount={(i) => setDiscountItemId(i.id)}
+                      highlighted={highlight.has(item.id)}
+                    />
+                  </AnimatedItem>
+                ))}
+              </AnimatedList>
+            </ul>
+
+            {isQuick ? null : (
+              <div className="border-t border-divider px-4 py-3 sm:px-[22px]">
+                <button
+                  type="button"
+                  onClick={() => setSheetOpen(true)}
+                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border-[1.5px] border-dashed border-dash text-[13px] font-semibold text-muted transition-colors hover:border-mint-dark hover:bg-mint-tint hover:text-ink focus-visible:outline-2 focus-visible:outline-mint-dark"
+                >
+                  <Icon name="plus" size={16} strokeWidth={2.2} />
+                  Adicionar item
+                  <kbd className="ml-1 hidden rounded border border-line-soft bg-white px-1.5 font-sans text-[11px] text-muted lg:inline">
+                    N
+                  </kbd>
+                </button>
+              </div>
+            )}
+          </m.div>
+        )}
+      </AnimatePresence>
 
       {isQuick ? (
         <QuickItemsEditor
@@ -310,22 +337,19 @@ type RowProps = {
   showTiming?: boolean
 }
 
-function ItemTableRow({
+function ItemTableCells({
   item,
   tierList,
   timing,
   onChanged,
   onDiscount,
-  highlighted,
   showTiming = true,
 }: RowProps) {
   const editor = useItemTotalEditor(item, onChanged)
   const note = tierNote(item, tierList)
   const hasDiscount = toDiscount(item.discount_kind, item.discount_value) != null
   return (
-    <tr
-      className={`border-t border-divider align-top transition-colors duration-700 ${highlighted ? HIGHLIGHT : ''}`}
-    >
+    <>
       <td className="py-3 pr-3 pl-[22px]">
         <span className="flex items-start gap-2.5">
           <ItemThumb item={item} size="size-9" />
@@ -371,7 +395,7 @@ function ItemTableRow({
       <td className="py-3 pr-[22px] text-right">
         <RemoveButton item={item} busy={editor.busy} onClick={editor.remove} />
       </td>
-    </tr>
+    </>
   )
 }
 
@@ -380,9 +404,7 @@ function ItemCardRow({ item, tierList, timing, onChanged, onDiscount, highlighte
   const note = tierNote(item, tierList)
   const hasDiscount = toDiscount(item.discount_kind, item.discount_value) != null
   return (
-    <li
-      className={`-mx-4 px-4 py-3 transition-colors duration-700 ${highlighted ? HIGHLIGHT : ''}`}
-    >
+    <div className={`px-4 py-3 transition-colors duration-700 ${highlighted ? HIGHLIGHT : ''}`}>
       <div className="flex items-start justify-between gap-2">
         <ItemThumb item={item} size="size-11" />
         <span className="min-w-0 flex-1">
@@ -422,7 +444,7 @@ function ItemCardRow({ item, tierList, timing, onChanged, onDiscount, highlighte
       <SuggestedNote item={item} />
       <GiftNote item={item} />
       {editor.error ? <p className="mt-1 text-xs text-bad">{editor.error}</p> : null}
-    </li>
+    </div>
   )
 }
 

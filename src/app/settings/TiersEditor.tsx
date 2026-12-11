@@ -1,5 +1,8 @@
+import * as m from 'motion/react-m'
 import { useId, useState } from 'react'
 import { Icon } from '../../components/icons'
+import { AnimatedChip, AnimatedList } from '../../components/motion/AnimatedList'
+import { enterTransition } from '../../lib/motion/tokens'
 import { tiers as parseTiers } from '../../lib/calc/tiers'
 
 type TiersEditorProps = {
@@ -34,23 +37,25 @@ export function TiersEditor({ value, onChange, error }: TiersEditorProps) {
         Faixas de quantidade da tabela B2B
       </p>
       <ul className="flex flex-wrap items-center gap-2">
-        {list.map((quantity) => (
-          <li
-            key={quantity}
-            className="flex h-[34px] items-center gap-1.5 rounded-full bg-divider pr-1.5 pl-3 text-[13px] font-semibold text-ink"
-          >
-            {quantity} un
-            <button
-              type="button"
-              aria-label={`Remover faixa de ${quantity} un`}
-              onClick={() => commit(list.filter((q) => q !== quantity))}
-              className="flex h-6 w-6 items-center justify-center rounded-full text-muted hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-mint-dark"
+        <AnimatedList mode="popLayout">
+          {list.map((quantity) => (
+            <AnimatedChip
+              key={quantity}
+              className="flex h-[34px] items-center gap-1.5 rounded-full bg-divider pr-1.5 pl-3 text-[13px] font-semibold text-ink"
             >
-              <Icon name="close" size={13} strokeWidth={2.2} />
-            </button>
-          </li>
-        ))}
-        <li>
+              {quantity} un
+              <button
+                type="button"
+                aria-label={`Remover faixa de ${quantity} un`}
+                onClick={() => commit(list.filter((q) => q !== quantity))}
+                className="flex h-6 w-6 items-center justify-center rounded-full text-muted hover:bg-white hover:text-ink focus-visible:outline-2 focus-visible:outline-mint-dark"
+              >
+                <Icon name="close" size={13} strokeWidth={2.2} />
+              </button>
+            </AnimatedChip>
+          ))}
+        </AnimatedList>
+        <m.li layout transition={enterTransition}>
           {adding ? (
             <input
               autoFocus
@@ -82,7 +87,7 @@ export function TiersEditor({ value, onChange, error }: TiersEditorProps) {
               + faixa
             </button>
           )}
-        </li>
+        </m.li>
       </ul>
       {error ? <p className="mt-1.5 text-xs text-bad">{error}</p> : null}
     </div>

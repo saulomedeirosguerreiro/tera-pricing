@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { Button } from '../../components/Button'
 import { EmptyState, ErrorState, LoadingBlock } from '../../components/EmptyState'
 import { Icon } from '../../components/icons'
+import { AnimatedList, AnimatedRow, FadeItem } from '../../components/motion/AnimatedList'
 import { SelectField, TextField } from '../../components/TextField'
 import { Badge, type BadgeTone } from '../../components/ui/Badge'
 import { Card } from '../../components/ui/Card'
@@ -106,6 +107,8 @@ export function TransactionsTab({ orgId }: { orgId: string }) {
   const accounts = accountsQuery.data ?? []
   const categories = categoriesQuery.data ?? []
 
+  // Trocar de filtro troca a lista de uma vez; só inclusão/exclusão dentro do filtro anima.
+  const filterKey = JSON.stringify([period, direction, accountId, categoryId, search])
   const listed = useMemo(() => {
     const term = normalizeSearch(search)
     return (transactionsQuery.data ?? []).filter((tx) => {
@@ -221,66 +224,68 @@ export function TransactionsTab({ orgId }: { orgId: string }) {
             </tr>
           </thead>
           <tbody>
-            {listed.map((tx) => {
-              const origin = transactionOrigin(tx)
-              const incoming = tx.direction === 'in'
-              return (
-                <tr key={tx.id} className="border-t border-divider align-top">
-                  <td className={`${tdClass} whitespace-nowrap`}>{formatDay(tx.occurred_on)}</td>
-                  <td className={tdClass}>
-                    <span className="font-semibold text-ink">
-                      {tx.counterparty_name ?? tx.description ?? '—'}
-                    </span>
-                    {tx.counterparty_name && tx.description ? (
-                      <span className="block text-[13px] text-muted">{tx.description}</span>
-                    ) : null}
-                    <span className="block text-xs text-muted">
-                      {[
-                        tx.payment_method ? methodLabel(tx.payment_method) : null,
-                        tx.document_number ? `Doc. ${tx.document_number}` : null,
-                        tx.notes,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </span>
-                    {tx.sale_id ? (
-                      <Link
-                        to={`/sales?id=${tx.sale_id}`}
-                        className="text-[13px] text-link hover:underline"
-                      >
-                        Ver venda
-                      </Link>
-                    ) : null}
-                  </td>
-                  <td
-                    className={`${tdClass} text-right font-semibold whitespace-nowrap ${incoming ? 'text-link-hover' : 'text-danger'}`}
-                  >
-                    {incoming ? '+ ' : '− '}
-                    {money(tx.amount)}
-                  </td>
-                  <td className={tdClass}>
-                    {accounts.find((a) => a.id === tx.account_id)?.name ?? '—'}
-                  </td>
-                  <td className={`${tdClass} text-muted`}>
-                    {categories.find((c) => c.id === tx.category_id)?.name ?? '—'}
-                  </td>
-                  <td className={tdClass}>
-                    <Badge tone={ORIGIN_TONE[origin]}>{TRANSACTION_ORIGIN_LABEL[origin]}</Badge>
-                  </td>
-                  <td className={`${tdClass} text-right whitespace-nowrap`}>
-                    <div className="flex items-center justify-end gap-1">
-                      {attachmentCount(tx) > 0 ? (
-                        <AttachmentButton
-                          count={attachmentCount(tx)}
-                          onClick={() => setAttaching(tx)}
-                        />
+            <AnimatedList resetKey={filterKey}>
+              {listed.map((tx) => {
+                const origin = transactionOrigin(tx)
+                const incoming = tx.direction === 'in'
+                return (
+                  <AnimatedRow key={tx.id} className="border-t border-divider align-top">
+                    <td className={`${tdClass} whitespace-nowrap`}>{formatDay(tx.occurred_on)}</td>
+                    <td className={tdClass}>
+                      <span className="font-semibold text-ink">
+                        {tx.counterparty_name ?? tx.description ?? '—'}
+                      </span>
+                      {tx.counterparty_name && tx.description ? (
+                        <span className="block text-[13px] text-muted">{tx.description}</span>
                       ) : null}
-                      <ActionMenu label={`Mais ações de ${nameOf(tx)}`} items={menuItems(tx)} />
-                    </div>
-                  </td>
-                </tr>
-              )
-            })}
+                      <span className="block text-xs text-muted">
+                        {[
+                          tx.payment_method ? methodLabel(tx.payment_method) : null,
+                          tx.document_number ? `Doc. ${tx.document_number}` : null,
+                          tx.notes,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                      {tx.sale_id ? (
+                        <Link
+                          to={`/sales?id=${tx.sale_id}`}
+                          className="text-[13px] text-link hover:underline"
+                        >
+                          Ver venda
+                        </Link>
+                      ) : null}
+                    </td>
+                    <td
+                      className={`${tdClass} text-right font-semibold whitespace-nowrap ${incoming ? 'text-link-hover' : 'text-danger'}`}
+                    >
+                      {incoming ? '+ ' : '− '}
+                      {money(tx.amount)}
+                    </td>
+                    <td className={tdClass}>
+                      {accounts.find((a) => a.id === tx.account_id)?.name ?? '—'}
+                    </td>
+                    <td className={`${tdClass} text-muted`}>
+                      {categories.find((c) => c.id === tx.category_id)?.name ?? '—'}
+                    </td>
+                    <td className={tdClass}>
+                      <Badge tone={ORIGIN_TONE[origin]}>{TRANSACTION_ORIGIN_LABEL[origin]}</Badge>
+                    </td>
+                    <td className={`${tdClass} text-right whitespace-nowrap`}>
+                      <div className="flex items-center justify-end gap-1">
+                        {attachmentCount(tx) > 0 ? (
+                          <AttachmentButton
+                            count={attachmentCount(tx)}
+                            onClick={() => setAttaching(tx)}
+                          />
+                        ) : null}
+                        <ActionMenu label={`Mais ações de ${nameOf(tx)}`} items={menuItems(tx)} />
+                      </div>
+                    </td>
+                  </AnimatedRow>
+                )
+              })}
+            </AnimatedList>
           </tbody>
         </table>
       </Card>
@@ -323,58 +328,60 @@ export function TransactionsTab({ orgId }: { orgId: string }) {
                 </span>
               </h3>
               <ul className="divide-y divide-divider rounded-[14px] border border-line-soft bg-white">
-                {group.rows.map((tx) => {
-                  const origin = transactionOrigin(tx)
-                  const incoming = tx.direction === 'in'
-                  const other =
-                    accountId === 'all' && tx.transfer_id != null
-                      ? listed.find((o) => o.transfer_id === tx.transfer_id && o.id !== tx.id)
-                      : undefined
-                  return (
-                    <li key={tx.id} className="flex items-center gap-2 py-2.5 pr-1 pl-4">
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-ink">{nameOf(tx)}</p>
-                        <p className="truncate text-[13px] text-muted">
-                          {other
-                            ? `${accountName(tx.account_id)} → ${accountName(other.account_id)}`
-                            : [
-                                accountName(tx.account_id),
-                                categories.find((c) => c.id === tx.category_id)?.name,
-                                tx.payment_method ? methodLabel(tx.payment_method) : null,
-                              ]
-                                .filter(Boolean)
-                                .join(' · ')}
-                        </p>
-                        <p className="mt-1 flex flex-wrap items-center gap-2">
-                          <Badge tone={ORIGIN_TONE[origin]}>
-                            {TRANSACTION_ORIGIN_LABEL[origin]}
-                          </Badge>
-                          {tx.sale_id ? (
-                            <Link
-                              to={`/sales?id=${tx.sale_id}`}
-                              className="text-[13px] text-link hover:underline"
-                            >
-                              Ver venda
-                            </Link>
-                          ) : null}
-                        </p>
-                      </div>
-                      <span
-                        className={`shrink-0 text-sm font-semibold whitespace-nowrap tabular-nums ${other ? 'text-ink' : incoming ? 'text-link-hover' : 'text-danger'}`}
-                      >
-                        {other ? '' : incoming ? '+ ' : '− '}
-                        {money(tx.amount)}
-                      </span>
-                      {attachmentCount(tx) > 0 ? (
-                        <AttachmentButton
-                          count={attachmentCount(tx)}
-                          onClick={() => setAttaching(tx)}
-                        />
-                      ) : null}
-                      <ActionMenu label={`Mais ações de ${nameOf(tx)}`} items={menuItems(tx)} />
-                    </li>
-                  )
-                })}
+                <AnimatedList resetKey={filterKey}>
+                  {group.rows.map((tx) => {
+                    const origin = transactionOrigin(tx)
+                    const incoming = tx.direction === 'in'
+                    const other =
+                      accountId === 'all' && tx.transfer_id != null
+                        ? listed.find((o) => o.transfer_id === tx.transfer_id && o.id !== tx.id)
+                        : undefined
+                    return (
+                      <FadeItem key={tx.id} className="flex items-center gap-2 py-2.5 pr-1 pl-4">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-ink">{nameOf(tx)}</p>
+                          <p className="truncate text-[13px] text-muted">
+                            {other
+                              ? `${accountName(tx.account_id)} → ${accountName(other.account_id)}`
+                              : [
+                                  accountName(tx.account_id),
+                                  categories.find((c) => c.id === tx.category_id)?.name,
+                                  tx.payment_method ? methodLabel(tx.payment_method) : null,
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                          </p>
+                          <p className="mt-1 flex flex-wrap items-center gap-2">
+                            <Badge tone={ORIGIN_TONE[origin]}>
+                              {TRANSACTION_ORIGIN_LABEL[origin]}
+                            </Badge>
+                            {tx.sale_id ? (
+                              <Link
+                                to={`/sales?id=${tx.sale_id}`}
+                                className="text-[13px] text-link hover:underline"
+                              >
+                                Ver venda
+                              </Link>
+                            ) : null}
+                          </p>
+                        </div>
+                        <span
+                          className={`shrink-0 text-sm font-semibold whitespace-nowrap tabular-nums ${other ? 'text-ink' : incoming ? 'text-link-hover' : 'text-danger'}`}
+                        >
+                          {other ? '' : incoming ? '+ ' : '− '}
+                          {money(tx.amount)}
+                        </span>
+                        {attachmentCount(tx) > 0 ? (
+                          <AttachmentButton
+                            count={attachmentCount(tx)}
+                            onClick={() => setAttaching(tx)}
+                          />
+                        ) : null}
+                        <ActionMenu label={`Mais ações de ${nameOf(tx)}`} items={menuItems(tx)} />
+                      </FadeItem>
+                    )
+                  })}
+                </AnimatedList>
               </ul>
             </section>
           )

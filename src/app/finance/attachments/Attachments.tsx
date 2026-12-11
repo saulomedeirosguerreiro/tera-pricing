@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useDropzone, type FileRejection } from 'react-dropzone'
 import { Button } from '../../../components/Button'
 import { Icon } from '../../../components/icons'
+import { AnimatedItem, AnimatedList } from '../../../components/motion/AnimatedList'
 import { Sheet } from '../../../components/ui/Sheet'
 import {
   ATTACHMENT_ACCEPT,
@@ -103,21 +104,27 @@ function FileDrop({
 function FileRow({
   name,
   size,
+  animated = false,
   children,
 }: {
   name: string
   size: number
+  /** Só para listas com id estável, dentro de um AnimatedList. */
+  animated?: boolean
   children: React.ReactNode
 }) {
+  const Row = animated ? AnimatedItem : 'li'
   return (
-    <li className="flex items-center gap-3 px-3 py-2">
-      <Icon name="clip" size={16} className="shrink-0 text-muted" />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm text-ink">{name}</span>
-        <span className="block text-xs text-muted">{fileSize(size)}</span>
-      </span>
-      {children}
-    </li>
+    <Row>
+      <div className="flex items-center gap-3 px-3 py-2">
+        <Icon name="clip" size={16} className="shrink-0 text-muted" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm text-ink">{name}</span>
+          <span className="block text-xs text-muted">{fileSize(size)}</span>
+        </span>
+        {children}
+      </div>
+    </Row>
   )
 }
 
@@ -231,24 +238,31 @@ export function AttachmentList({
       {compact ? null : <span className="text-[13px] font-medium text-label">{label}</span>}
       {items.length > 0 ? (
         <ul className="divide-y divide-divider rounded-xl border border-line-soft">
-          {items.map((attachment) => (
-            <FileRow key={attachment.id} name={attachment.file_name} size={attachment.size_bytes}>
-              <button
-                type="button"
-                className={`${linkButton} text-link`}
-                onClick={() => void open(attachment)}
+          <AnimatedList>
+            {items.map((attachment) => (
+              <FileRow
+                animated
+                key={attachment.id}
+                name={attachment.file_name}
+                size={attachment.size_bytes}
               >
-                Abrir
-              </button>
-              <button
-                type="button"
-                className={`${linkButton} text-danger`}
-                onClick={() => void remove(attachment)}
-              >
-                Excluir
-              </button>
-            </FileRow>
-          ))}
+                <button
+                  type="button"
+                  className={`${linkButton} text-link`}
+                  onClick={() => void open(attachment)}
+                >
+                  Abrir
+                </button>
+                <button
+                  type="button"
+                  className={`${linkButton} text-danger`}
+                  onClick={() => void remove(attachment)}
+                >
+                  Excluir
+                </button>
+              </FileRow>
+            ))}
+          </AnimatedList>
         </ul>
       ) : query.isLoading || compact ? null : (
         <p className="text-[13px] text-muted">Nenhum comprovante anexado.</p>

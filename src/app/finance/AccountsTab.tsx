@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { Button } from '../../components/Button'
 import { EmptyState, ErrorState, LoadingBlock } from '../../components/EmptyState'
 import { Icon } from '../../components/icons'
+import { AnimatedChip, AnimatedList } from '../../components/motion/AnimatedList'
 import { SelectField, TextAreaField, TextField } from '../../components/TextField'
 import { Badge } from '../../components/ui/Badge'
 import { Segmented } from '../../components/ui/Segmented'
@@ -132,60 +133,62 @@ export function AccountsTab({ orgId }: { orgId: string }) {
         />
       ) : (
         <ul aria-label="Contas" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {listed.map((account) => (
-            <li
-              key={account.id}
-              className={`flex flex-col gap-3 rounded-[14px] border border-line-soft bg-white p-4 ${account.archived_at ? 'opacity-75' : ''}`}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="flex items-center gap-2">
-                    <span
-                      className="h-3 w-3 shrink-0 rounded-full"
-                      style={{ backgroundColor: account.color }}
-                      aria-hidden="true"
-                    />
-                    <span className="truncate text-[15px] font-semibold text-ink">
-                      {account.name}
-                    </span>
-                  </p>
-                  <p className="mt-0.5 truncate pl-5 text-[13px] text-muted">
-                    {accountKindLabel(account.kind)}
-                    {account.description ? ` · ${account.description}` : ''}
-                  </p>
+          <AnimatedList mode="popLayout" resetKey={scope}>
+            {listed.map((account) => (
+              <AnimatedChip
+                key={account.id}
+                className={`flex flex-col gap-3 rounded-[14px] border border-line-soft bg-white p-4 ${account.archived_at ? 'opacity-75' : ''}`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-2">
+                      <span
+                        className="h-3 w-3 shrink-0 rounded-full"
+                        style={{ backgroundColor: account.color }}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate text-[15px] font-semibold text-ink">
+                        {account.name}
+                      </span>
+                    </p>
+                    <p className="mt-0.5 truncate pl-5 text-[13px] text-muted">
+                      {accountKindLabel(account.kind)}
+                      {account.description ? ` · ${account.description}` : ''}
+                    </p>
+                  </div>
+                  <ActionMenu
+                    label={`Mais ações de ${account.name}`}
+                    className="-mt-1.5 -mr-2 shrink-0"
+                    items={[
+                      { label: 'Editar', onSelect: () => setEditing(account) },
+                      {
+                        label: account.archived_at ? 'Reativar' : 'Arquivar',
+                        onSelect: () =>
+                          void run(
+                            () => setAccountArchived(account.id, account.archived_at == null),
+                            'Não foi possível atualizar a conta.',
+                          ),
+                      },
+                      { label: 'Excluir', danger: true, onSelect: () => void remove(account) },
+                    ]}
+                  />
                 </div>
-                <ActionMenu
-                  label={`Mais ações de ${account.name}`}
-                  className="-mt-1.5 -mr-2 shrink-0"
-                  items={[
-                    { label: 'Editar', onSelect: () => setEditing(account) },
-                    {
-                      label: account.archived_at ? 'Reativar' : 'Arquivar',
-                      onSelect: () =>
-                        void run(
-                          () => setAccountArchived(account.id, account.archived_at == null),
-                          'Não foi possível atualizar a conta.',
-                        ),
-                    },
-                    { label: 'Excluir', danger: true, onSelect: () => void remove(account) },
-                  ]}
-                />
-              </div>
-              <div className="flex items-end justify-between gap-3">
-                <p
-                  className={`font-display text-[24px] leading-none font-bold tabular-nums ${account.balance < 0 ? 'text-danger' : 'text-ink'}`}
-                >
-                  {money(account.balance)}
-                </p>
-                <span className="flex flex-wrap justify-end gap-1.5">
-                  {account.is_default ? <Badge tone="mint">Padrão</Badge> : null}
-                  <Badge tone={account.archived_at ? 'slate' : 'green'}>
-                    {account.archived_at ? 'Arquivada' : 'Ativa'}
-                  </Badge>
-                </span>
-              </div>
-            </li>
-          ))}
+                <div className="flex items-end justify-between gap-3">
+                  <p
+                    className={`font-display text-[24px] leading-none font-bold tabular-nums ${account.balance < 0 ? 'text-danger' : 'text-ink'}`}
+                  >
+                    {money(account.balance)}
+                  </p>
+                  <span className="flex flex-wrap justify-end gap-1.5">
+                    {account.is_default ? <Badge tone="mint">Padrão</Badge> : null}
+                    <Badge tone={account.archived_at ? 'slate' : 'green'}>
+                      {account.archived_at ? 'Arquivada' : 'Ativa'}
+                    </Badge>
+                  </span>
+                </div>
+              </AnimatedChip>
+            ))}
+          </AnimatedList>
         </ul>
       )}
 

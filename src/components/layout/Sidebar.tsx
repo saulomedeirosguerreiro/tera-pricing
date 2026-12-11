@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { AnimatePresence } from 'motion/react'
+import * as m from 'motion/react-m'
+import { useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router'
 import { publicAssetUrl } from '../../lib/api/organizations'
 import { listOperationProfiles } from '../../lib/api/operationProfiles'
@@ -8,6 +10,7 @@ import { useAuth } from '../../lib/auth/AuthProvider'
 import { useOrg } from '../../lib/org/OrgProvider'
 import { supabase } from '../../lib/supabase/client'
 import { Icon, TeraLogo } from '../icons'
+import { slideSpring } from '../../lib/motion/tokens'
 import { initials } from '../../lib/text'
 import { canSeeCosts, displayNameFromEmail, navGroupsFor, ROLE_LABEL } from './nav'
 
@@ -19,6 +22,38 @@ function readCollapsed(): boolean {
   } catch {
     return false
   }
+}
+
+/**
+ * Texto que só existe com o menu aberto: surge em fade depois que a largura começa a abrir e
+ * some rápido ao recolher. Nada anima no primeiro render.
+ */
+function Reveal({
+  show,
+  exit = false,
+  className,
+  children,
+}: {
+  show: boolean
+  /** Anima também a saída: só onde o layout em volta não muda ao recolher. */
+  exit?: boolean
+  className?: string
+  children: ReactNode
+}) {
+  return (
+    <AnimatePresence initial={false}>
+      {show ? (
+        <m.div
+          className={className}
+          initial={{ opacity: 0, x: -6 }}
+          animate={{ opacity: 1, x: 0, transition: { duration: 0.18, delay: 0.06 } }}
+          exit={exit ? { opacity: 0, transition: { duration: 0.08 } } : undefined}
+        >
+          {children}
+        </m.div>
+      ) : null}
+    </AnimatePresence>
+  )
 }
 
 /** Menu lateral do desktop (≥ lg): 248 px aberto, 76 px recolhido, estado salvo no navegador. */
@@ -60,7 +95,8 @@ export function Sidebar() {
   const userName = displayNameFromEmail(session?.user.email)
 
   return (
-    <aside
+    <m.aside
+      layoutRoot
       aria-label="Menu lateral"
       className={`sticky top-0 z-30 hidden h-dvh shrink-0 bg-ink text-white transition-[width] duration-200 lg:block ${collapsed ? 'w-[76px]' : 'w-[248px]'}`}
     >
@@ -85,9 +121,9 @@ export function Sidebar() {
             aria-label="tera — ir para o painel"
           >
             <TeraLogo size={36} />
-            {collapsed ? null : (
+            <Reveal show={!collapsed}>
               <span className="font-display text-xl font-bold tracking-tight">tera</span>
-            )}
+            </Reveal>
           </Link>
         </div>
 
@@ -112,34 +148,35 @@ export function Sidebar() {
                   {initials(org.name)}
                 </span>
               )}
-              {collapsed ? null : (
-                <div className="min-w-0 flex-1">
-                  {memberships.length > 1 ? (
-                    <label className="block">
-                      <span className="sr-only">Empresa ativa</span>
-                      <select
-                        value={org.id}
-                        onChange={(e) => setActiveOrgId(e.target.value)}
-                        className="w-full cursor-pointer truncate bg-transparent text-sm font-semibold text-white outline-none focus-visible:outline-2 focus-visible:outline-mint [&>option]:text-ink"
-                      >
-                        {memberships.map((m) => (
-                          <option key={m.organizationId} value={m.organizationId}>
-                            {m.organization.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  ) : (
-                    <p className="truncate text-sm font-semibold">{org.name}</p>
-                  )}
-                  <p className="text-xs text-on-dark-2">{role ? ROLE_LABEL[role] : ''}</p>
-                </div>
-              )}
+              <Reveal show={!collapsed} className="min-w-0 flex-1">
+                {memberships.length > 1 ? (
+                  <label className="block">
+                    <span className="sr-only">Empresa ativa</span>
+                    <select
+                      value={org.id}
+                      onChange={(e) => setActiveOrgId(e.target.value)}
+                      className="w-full cursor-pointer truncate bg-transparent text-sm font-semibold text-white outline-none focus-visible:outline-2 focus-visible:outline-mint [&>option]:text-ink"
+                    >
+                      {memberships.map((m) => (
+                        <option key={m.organizationId} value={m.organizationId}>
+                          {m.organization.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <p className="truncate text-sm font-semibold">{org.name}</p>
+                )}
+                <p className="text-xs text-on-dark-2">{role ? ROLE_LABEL[role] : ''}</p>
+              </Reveal>
             </div>
           </div>
         ) : null}
 
-        <div className="no-scrollbar -mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1">
+        <m.div
+          layoutScroll
+          className="no-scrollbar -mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1"
+        >
           <nav aria-label="Navegação principal" className="flex flex-col gap-1">
             {navGroupsFor(role).map((group) => (
               <div
@@ -162,27 +199,44 @@ export function Sidebar() {
                     end={item.to === '/'}
                     title={collapsed ? item.label : undefined}
                     className={({ isActive }) =>
-                      `group flex min-h-11 items-center gap-3 rounded-[10px] text-sm transition-colors focus-visible:outline-2 focus-visible:outline-mint ${collapsed ? 'justify-center' : 'px-3'} ${isActive ? 'bg-mint/12 font-semibold text-white' : 'text-on-dark hover:bg-white/6 hover:text-white'}`
+                      `group relative flex min-h-11 items-center gap-3 overflow-hidden rounded-[10px] text-sm transition-[color,background-color,padding] duration-200 focus-visible:outline-2 focus-visible:outline-mint ${collapsed ? 'px-4' : 'px-3'} ${isActive ? 'font-semibold text-white' : 'text-on-dark hover:bg-white/6 hover:text-white'}`
                     }
                   >
                     {({ isActive }) => (
                       <>
-                        <Icon name={item.icon} size={20} className={isActive ? 'text-mint' : ''} />
-                        {collapsed ? (
-                          <span className="sr-only">{item.label}</span>
-                        ) : (
-                          <>
-                            <span className="flex-1">{item.label}</span>
-                            {item.to === '/quotes' && openQuotes > 0 ? (
-                              <span
-                                className="rounded-full bg-mint/16 px-2 py-0.5 text-[11px] font-semibold text-mint"
-                                aria-label={`${openQuotes} em aberto`}
-                              >
-                                {openQuotes}
-                              </span>
-                            ) : null}
-                          </>
-                        )}
+                        {isActive ? (
+                          // Fundo do item ativo: um só elemento que desliza de um item ao outro.
+                          <m.span
+                            layoutId="sidebar-active"
+                            transition={slideSpring}
+                            aria-hidden="true"
+                            className="absolute inset-0 rounded-[10px] bg-mint/12"
+                          />
+                        ) : null}
+                        <Icon
+                          name={item.icon}
+                          size={20}
+                          className={`relative shrink-0 ${isActive ? 'text-mint' : ''}`}
+                        />
+                        {collapsed ? <span className="sr-only">{item.label}</span> : null}
+                        <Reveal
+                          show={!collapsed}
+                          exit
+                          className="relative flex min-w-0 flex-1 items-center gap-3 whitespace-nowrap"
+                        >
+                          <span className="flex-1">{item.label}</span>
+                          {item.to === '/quotes' && openQuotes > 0 ? (
+                            <m.span
+                              key={openQuotes}
+                              initial={{ scale: 0.6, opacity: 0 }}
+                              animate={{ scale: 1, opacity: 1 }}
+                              className="rounded-full bg-mint/16 px-2 py-0.5 text-[11px] font-semibold text-mint"
+                              aria-label={`${openQuotes} em aberto`}
+                            >
+                              {openQuotes}
+                            </m.span>
+                          ) : null}
+                        </Reveal>
                       </>
                     )}
                   </NavLink>
@@ -191,25 +245,26 @@ export function Sidebar() {
             ))}
           </nav>
 
-          {!collapsed && showCosts && profile ? (
-            <div className="mt-auto mb-2 shrink-0 rounded-xl border border-white/10 bg-white/[0.04] p-3 short:p-2.5 tiny:hidden">
-              <p className="text-[11px] font-semibold tracking-wider text-[#7f8bab] uppercase">
-                Modelo de operação
-              </p>
-              <p className="mt-1 text-sm font-semibold">{profile.name}</p>
-              <p className="text-xs text-on-dark-2">
-                {profile.machines} {profile.machines === 1 ? 'impressora' : 'impressoras'} ·{' '}
-                {profile.hours_per_day} h/dia
-              </p>
-              <Link
-                to="/settings?tab=profiles"
-                className="mt-2 inline-block rounded text-xs font-semibold text-mint hover:underline focus-visible:outline-2 focus-visible:outline-mint"
-              >
-                Ajustar custos →
-              </Link>
-            </div>
-          ) : null}
-        </div>
+          <Reveal
+            show={!collapsed && showCosts && !!profile}
+            className="mt-auto mb-2 shrink-0 rounded-xl border border-white/10 bg-white/[0.04] p-3 short:p-2.5 tiny:hidden"
+          >
+            <p className="text-[11px] font-semibold tracking-wider text-[#7f8bab] uppercase">
+              Modelo de operação
+            </p>
+            <p className="mt-1 text-sm font-semibold">{profile?.name}</p>
+            <p className="text-xs text-on-dark-2">
+              {profile?.machines} {profile?.machines === 1 ? 'impressora' : 'impressoras'} ·{' '}
+              {profile?.hours_per_day} h/dia
+            </p>
+            <Link
+              to="/settings?tab=profiles"
+              className="mt-2 inline-block rounded text-xs font-semibold text-mint hover:underline focus-visible:outline-2 focus-visible:outline-mint"
+            >
+              Ajustar custos →
+            </Link>
+          </Reveal>
+        </m.div>
 
         <div
           className={`flex shrink-0 items-center gap-2.5 border-t border-white/10 pt-3 ${collapsed ? 'flex-col' : 'px-1'}`}
@@ -221,12 +276,10 @@ export function Sidebar() {
           >
             {initials(userName)}
           </span>
-          {collapsed ? null : (
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold">{userName}</p>
-              <p className="truncate text-xs text-on-dark-2">{role ? ROLE_LABEL[role] : ''}</p>
-            </div>
-          )}
+          <Reveal show={!collapsed} className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold">{userName}</p>
+            <p className="truncate text-xs text-on-dark-2">{role ? ROLE_LABEL[role] : ''}</p>
+          </Reveal>
           <button
             type="button"
             onClick={() => void supabase.auth.signOut()}
@@ -238,6 +291,6 @@ export function Sidebar() {
           </button>
         </div>
       </div>
-    </aside>
+    </m.aside>
   )
 }

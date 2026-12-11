@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 import { Button } from '../../components/Button'
 import { EmptyState, ErrorState, LoadingBlock } from '../../components/EmptyState'
 import { Icon } from '../../components/icons'
+import { AnimatedList, AnimatedRow, FadeItem } from '../../components/motion/AnimatedList'
 import { SelectField } from '../../components/TextField'
 import { Badge } from '../../components/ui/Badge'
 import { Card } from '../../components/ui/Card'
@@ -133,6 +134,8 @@ export function EntriesTab({ orgId }: { orgId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [entriesQuery.data, range?.from, range?.to],
   )
+  // Trocar de filtro troca a lista de uma vez; só inclusão/exclusão dentro do filtro anima.
+  const filterKey = JSON.stringify([period, direction, situation, categoryId, search])
   const listed = useMemo(() => {
     const term = normalizeSearch(search)
     return inPeriod.filter((entry) => {
@@ -256,87 +259,89 @@ export function EntriesTab({ orgId }: { orgId: string }) {
             </tr>
           </thead>
           <tbody>
-            {listed.map((entry) => {
-              const current = entrySituation(entry, today)
-              const receivable = entry.direction === 'receivable'
-              const open = entryOpenAmount(entry)
-              const category = categories.find((c) => c.id === entry.category_id)
-              return (
-                <tr key={entry.id} className="border-t border-divider align-top">
-                  <td className={tdClass}>
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-ink">
-                        {entry.counterparty_name ?? '—'}
+            <AnimatedList resetKey={filterKey}>
+              {listed.map((entry) => {
+                const current = entrySituation(entry, today)
+                const receivable = entry.direction === 'receivable'
+                const open = entryOpenAmount(entry)
+                const category = categories.find((c) => c.id === entry.category_id)
+                return (
+                  <AnimatedRow key={entry.id} className="border-t border-divider align-top">
+                    <td className={tdClass}>
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-ink">
+                          {entry.counterparty_name ?? '—'}
+                        </span>
+                        {tags(entry)}
                       </span>
-                      {tags(entry)}
-                    </span>
-                    {entry.description ? (
-                      <span className="mt-0.5 block text-[13px] text-muted">
-                        {entry.description}
-                      </span>
-                    ) : null}
-                    {entry.sale_id ? (
-                      <Link
-                        to={`/sales?id=${entry.sale_id}`}
-                        className="mt-0.5 inline-block text-[13px] text-link hover:underline"
-                      >
-                        Ver venda
-                      </Link>
-                    ) : null}
-                  </td>
-                  <td className={`${tdClass} text-right tabular-nums`}>
-                    <span
-                      className={`font-semibold ${current === 'cancelled' ? 'text-muted line-through' : 'text-ink'}`}
-                    >
-                      {money(entry.amount)}
-                    </span>
-                    {entry.paid_amount > 0 && open > 0 ? (
-                      <span className="block text-xs text-muted">falta {money(open)}</span>
-                    ) : null}
-                  </td>
-                  <td className={`${tdClass} text-muted`}>{category?.name ?? '—'}</td>
-                  <td className={tdClass}>
-                    {formatDay(entry.due_date)}
-                    {current !== 'paid' && current !== 'cancelled' ? (
+                      {entry.description ? (
+                        <span className="mt-0.5 block text-[13px] text-muted">
+                          {entry.description}
+                        </span>
+                      ) : null}
+                      {entry.sale_id ? (
+                        <Link
+                          to={`/sales?id=${entry.sale_id}`}
+                          className="mt-0.5 inline-block text-[13px] text-link hover:underline"
+                        >
+                          Ver venda
+                        </Link>
+                      ) : null}
+                    </td>
+                    <td className={`${tdClass} text-right tabular-nums`}>
                       <span
-                        className={`block text-xs ${current === 'overdue' ? 'font-semibold text-danger' : 'text-muted'}`}
+                        className={`font-semibold ${current === 'cancelled' ? 'text-muted line-through' : 'text-ink'}`}
                       >
-                        {dueLabel(entry.due_date, today)}
+                        {money(entry.amount)}
                       </span>
-                    ) : null}
-                  </td>
-                  <td className={tdClass}>
-                    <Badge tone={ENTRY_SITUATION_TONE[current]}>
-                      {entrySituationLabel(current, entry.direction)}
-                    </Badge>
-                    {entry.settled_on ? (
-                      <span className="block text-xs text-muted">
-                        em {formatDay(entry.settled_on)}
-                      </span>
-                    ) : null}
-                  </td>
-                  <td className={`${tdClass} text-right whitespace-nowrap`}>
-                    <div className="flex items-center justify-end gap-1">
-                      {open > 0 ? (
-                        <RowAction onClick={() => setSettling(entry)}>
-                          {receivable ? 'Receber' : 'Pagar'}
-                        </RowAction>
+                      {entry.paid_amount > 0 && open > 0 ? (
+                        <span className="block text-xs text-muted">falta {money(open)}</span>
                       ) : null}
-                      {attachmentCount(entry.id) > 0 ? (
-                        <AttachmentButton
-                          count={attachmentCount(entry.id)}
-                          onClick={() => setEditing(entry)}
+                    </td>
+                    <td className={`${tdClass} text-muted`}>{category?.name ?? '—'}</td>
+                    <td className={tdClass}>
+                      {formatDay(entry.due_date)}
+                      {current !== 'paid' && current !== 'cancelled' ? (
+                        <span
+                          className={`block text-xs ${current === 'overdue' ? 'font-semibold text-danger' : 'text-muted'}`}
+                        >
+                          {dueLabel(entry.due_date, today)}
+                        </span>
+                      ) : null}
+                    </td>
+                    <td className={tdClass}>
+                      <Badge tone={ENTRY_SITUATION_TONE[current]}>
+                        {entrySituationLabel(current, entry.direction)}
+                      </Badge>
+                      {entry.settled_on ? (
+                        <span className="block text-xs text-muted">
+                          em {formatDay(entry.settled_on)}
+                        </span>
+                      ) : null}
+                    </td>
+                    <td className={`${tdClass} text-right whitespace-nowrap`}>
+                      <div className="flex items-center justify-end gap-1">
+                        {open > 0 ? (
+                          <RowAction onClick={() => setSettling(entry)}>
+                            {receivable ? 'Receber' : 'Pagar'}
+                          </RowAction>
+                        ) : null}
+                        {attachmentCount(entry.id) > 0 ? (
+                          <AttachmentButton
+                            count={attachmentCount(entry.id)}
+                            onClick={() => setEditing(entry)}
+                          />
+                        ) : null}
+                        <ActionMenu
+                          label={`Mais ações de ${nameOf(entry)}`}
+                          items={menuItems(entry)}
                         />
-                      ) : null}
-                      <ActionMenu
-                        label={`Mais ações de ${nameOf(entry)}`}
-                        items={menuItems(entry)}
-                      />
-                    </div>
-                  </td>
-                </tr>
-              )
-            })}
+                      </div>
+                    </td>
+                  </AnimatedRow>
+                )
+              })}
+            </AnimatedList>
           </tbody>
         </table>
         <p className="border-t border-divider px-5 py-3 text-[13px] text-muted">
@@ -370,96 +375,98 @@ export function EntriesTab({ orgId }: { orgId: string }) {
               )}
             </h3>
             <ul className="grid gap-3 md:grid-cols-2">
-              {group.entries.map((entry) => {
-                const current = entrySituation(entry, today)
-                const receivable = entry.direction === 'receivable'
-                const open = entryOpenAmount(entry)
-                const category = categories.find((c) => c.id === entry.category_id)
-                const live = current !== 'paid' && current !== 'cancelled'
-                return (
-                  <li
-                    key={entry.id}
-                    className="flex flex-col gap-2 rounded-[14px] border border-line-soft bg-white p-4"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate text-[15px] font-semibold text-ink">
-                          {nameOf(entry)}
-                        </p>
-                        <p className="truncate text-[13px] text-muted">
-                          {[entry.counterparty_name ? entry.description : null, category?.name]
-                            .filter(Boolean)
-                            .join(' · ') || 'Sem categoria'}
-                        </p>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <p
-                          className={`font-display text-[18px] leading-tight font-bold tabular-nums ${current === 'cancelled' ? 'text-muted line-through' : 'text-ink'}`}
-                        >
-                          {money(live && open > 0 ? open : entry.amount)}
-                        </p>
-                        {entry.paid_amount > 0 && open > 0 ? (
-                          <p className="text-xs text-muted">de {money(entry.amount)}</p>
-                        ) : null}
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {tags(entry)}
-                      <Badge tone={ENTRY_SITUATION_TONE[current]}>
-                        {entrySituationLabel(current, entry.direction)}
-                      </Badge>
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="min-w-0 text-[13px] text-muted">
-                        {entry.settled_on
-                          ? `em ${formatDay(entry.settled_on)}`
-                          : `vence ${formatDay(entry.due_date)}`}
-                        {live ? (
-                          <span
-                            className={current === 'overdue' ? 'font-semibold text-danger' : ''}
+              <AnimatedList resetKey={filterKey}>
+                {group.entries.map((entry) => {
+                  const current = entrySituation(entry, today)
+                  const receivable = entry.direction === 'receivable'
+                  const open = entryOpenAmount(entry)
+                  const category = categories.find((c) => c.id === entry.category_id)
+                  const live = current !== 'paid' && current !== 'cancelled'
+                  return (
+                    <FadeItem
+                      key={entry.id}
+                      className="flex flex-col gap-2 rounded-[14px] border border-line-soft bg-white p-4"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-[15px] font-semibold text-ink">
+                            {nameOf(entry)}
+                          </p>
+                          <p className="truncate text-[13px] text-muted">
+                            {[entry.counterparty_name ? entry.description : null, category?.name]
+                              .filter(Boolean)
+                              .join(' · ') || 'Sem categoria'}
+                          </p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p
+                            className={`font-display text-[18px] leading-tight font-bold tabular-nums ${current === 'cancelled' ? 'text-muted line-through' : 'text-ink'}`}
                           >
-                            {' '}
-                            · {dueLabel(entry.due_date, today)}
-                          </span>
-                        ) : null}
-                        {entry.sale_id ? (
-                          <>
-                            {' · '}
-                            <Link
-                              to={`/sales?id=${entry.sale_id}`}
-                              className="text-link hover:underline"
+                            {money(live && open > 0 ? open : entry.amount)}
+                          </p>
+                          {entry.paid_amount > 0 && open > 0 ? (
+                            <p className="text-xs text-muted">de {money(entry.amount)}</p>
+                          ) : null}
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {tags(entry)}
+                        <Badge tone={ENTRY_SITUATION_TONE[current]}>
+                          {entrySituationLabel(current, entry.direction)}
+                        </Badge>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="min-w-0 text-[13px] text-muted">
+                          {entry.settled_on
+                            ? `em ${formatDay(entry.settled_on)}`
+                            : `vence ${formatDay(entry.due_date)}`}
+                          {live ? (
+                            <span
+                              className={current === 'overdue' ? 'font-semibold text-danger' : ''}
                             >
-                              Ver venda
-                            </Link>
-                          </>
-                        ) : null}
-                      </p>
-                      <div className="-mr-2 flex shrink-0 items-center gap-1">
-                        {attachmentCount(entry.id) > 0 ? (
-                          <AttachmentButton
-                            count={attachmentCount(entry.id)}
-                            onClick={() => setEditing(entry)}
+                              {' '}
+                              · {dueLabel(entry.due_date, today)}
+                            </span>
+                          ) : null}
+                          {entry.sale_id ? (
+                            <>
+                              {' · '}
+                              <Link
+                                to={`/sales?id=${entry.sale_id}`}
+                                className="text-link hover:underline"
+                              >
+                                Ver venda
+                              </Link>
+                            </>
+                          ) : null}
+                        </p>
+                        <div className="-mr-2 flex shrink-0 items-center gap-1">
+                          {attachmentCount(entry.id) > 0 ? (
+                            <AttachmentButton
+                              count={attachmentCount(entry.id)}
+                              onClick={() => setEditing(entry)}
+                            />
+                          ) : null}
+                          {open > 0 ? (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              className="!h-11"
+                              onClick={() => setSettling(entry)}
+                            >
+                              {receivable ? 'Receber' : 'Pagar'}
+                            </Button>
+                          ) : null}
+                          <ActionMenu
+                            label={`Mais ações de ${nameOf(entry)}`}
+                            items={menuItems(entry)}
                           />
-                        ) : null}
-                        {open > 0 ? (
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            className="!h-11"
-                            onClick={() => setSettling(entry)}
-                          >
-                            {receivable ? 'Receber' : 'Pagar'}
-                          </Button>
-                        ) : null}
-                        <ActionMenu
-                          label={`Mais ações de ${nameOf(entry)}`}
-                          items={menuItems(entry)}
-                        />
+                        </div>
                       </div>
-                    </div>
-                  </li>
-                )
-              })}
+                    </FadeItem>
+                  )
+                })}
+              </AnimatedList>
             </ul>
           </section>
         ))}
