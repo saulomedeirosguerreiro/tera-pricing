@@ -5,7 +5,6 @@ import { EmptyState, ErrorState, LoadingBlock } from '../../components/EmptyStat
 import { Icon } from '../../components/icons'
 import { SelectField, TextAreaField, TextField } from '../../components/TextField'
 import { Badge } from '../../components/ui/Badge'
-import { Card } from '../../components/ui/Card'
 import { Segmented } from '../../components/ui/Segmented'
 import { Sheet } from '../../components/ui/Sheet'
 import {
@@ -28,9 +27,10 @@ import {
   type AccountFormValues,
   type TransferFormValues,
 } from '../../lib/validation/finance'
-import { AccountSelect, Message, MoneyField, RowAction, Stat, StatStrip } from './financeShared'
-import { tdClass, thClass, useFinanceLookups, type FormMessage } from './financeHelpers'
+import { AccountSelect, Message, MoneyField, Stat, StatStrip } from './financeShared'
+import { useFinanceLookups, type FormMessage } from './financeHelpers'
 import { ActionRow } from '../../components/ui/ActionRow'
+import { ActionMenu } from '../../components/ui/ActionMenu'
 import { useConfirm } from '../../components/ui/ConfirmDialog'
 
 type Scope = 'active' | 'all' | 'archived'
@@ -88,14 +88,16 @@ export function AccountsTab({ orgId }: { orgId: string }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Segmented
-          label="Contas exibidas"
-          options={SCOPE_OPTIONS}
-          value={scope}
-          onChange={setScope}
-          tone="light"
-          size="lg"
-        />
+        <div className="no-scrollbar -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <Segmented
+            label="Contas exibidas"
+            options={SCOPE_OPTIONS}
+            value={scope}
+            onChange={setScope}
+            tone="light"
+            size="lg"
+          />
+        </div>
         <div className="flex flex-wrap gap-3">
           <Button
             variant="secondary"
@@ -129,82 +131,62 @@ export function AccountsTab({ orgId }: { orgId: string }) {
           description="Cadastre as contas e caixas em que a empresa guarda dinheiro."
         />
       ) : (
-        <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse text-sm">
-              <thead>
-                <tr className="bg-subtle text-left text-xs text-muted">
-                  <th scope="col" className={thClass}>
-                    Conta
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Tipo
-                  </th>
-                  <th scope="col" className={`${thClass} text-right`}>
-                    Saldo
-                  </th>
-                  <th scope="col" className={thClass}>
-                    Situação
-                  </th>
-                  <th scope="col" className={thClass}>
-                    <span className="sr-only">Ações</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {listed.map((account) => (
-                  <tr key={account.id} className="border-t border-divider">
-                    <td className={tdClass}>
-                      <span className="flex items-center gap-2.5">
-                        <span
-                          className="h-3 w-3 shrink-0 rounded-full"
-                          style={{ backgroundColor: account.color }}
-                          aria-hidden="true"
-                        />
-                        <span className="font-semibold text-ink">{account.name}</span>
-                        {account.is_default ? <Badge tone="mint">Padrão</Badge> : null}
-                      </span>
-                      {account.description ? (
-                        <span className="mt-0.5 block pl-[22px] text-[13px] text-muted">
-                          {account.description}
-                        </span>
-                      ) : null}
-                    </td>
-                    <td className={`${tdClass} text-muted`}>{accountKindLabel(account.kind)}</td>
-                    <td
-                      className={`${tdClass} text-right font-semibold ${account.balance < 0 ? 'text-danger' : 'text-link-hover'}`}
-                    >
-                      {money(account.balance)}
-                    </td>
-                    <td className={tdClass}>
-                      <Badge tone={account.archived_at ? 'slate' : 'green'}>
-                        {account.archived_at ? 'Arquivada' : 'Ativa'}
-                      </Badge>
-                    </td>
-                    <td className={`${tdClass} text-right whitespace-nowrap`}>
-                      <div className="flex items-center justify-end gap-1">
-                        <RowAction onClick={() => setEditing(account)}>Editar</RowAction>
-                        <RowAction
-                          onClick={() =>
-                            void run(
-                              () => setAccountArchived(account.id, account.archived_at == null),
-                              'Não foi possível atualizar a conta.',
-                            )
-                          }
-                        >
-                          {account.archived_at ? 'Reativar' : 'Arquivar'}
-                        </RowAction>
-                        <RowAction danger onClick={() => void remove(account)}>
-                          Excluir
-                        </RowAction>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+        <ul aria-label="Contas" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {listed.map((account) => (
+            <li
+              key={account.id}
+              className={`flex flex-col gap-3 rounded-[14px] border border-line-soft bg-white p-4 ${account.archived_at ? 'opacity-75' : ''}`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-2">
+                    <span
+                      className="h-3 w-3 shrink-0 rounded-full"
+                      style={{ backgroundColor: account.color }}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate text-[15px] font-semibold text-ink">
+                      {account.name}
+                    </span>
+                  </p>
+                  <p className="mt-0.5 truncate pl-5 text-[13px] text-muted">
+                    {accountKindLabel(account.kind)}
+                    {account.description ? ` · ${account.description}` : ''}
+                  </p>
+                </div>
+                <ActionMenu
+                  label={`Mais ações de ${account.name}`}
+                  className="-mt-1.5 -mr-2 shrink-0"
+                  items={[
+                    { label: 'Editar', onSelect: () => setEditing(account) },
+                    {
+                      label: account.archived_at ? 'Reativar' : 'Arquivar',
+                      onSelect: () =>
+                        void run(
+                          () => setAccountArchived(account.id, account.archived_at == null),
+                          'Não foi possível atualizar a conta.',
+                        ),
+                    },
+                    { label: 'Excluir', danger: true, onSelect: () => void remove(account) },
+                  ]}
+                />
+              </div>
+              <div className="flex items-end justify-between gap-3">
+                <p
+                  className={`font-display text-[24px] leading-none font-bold tabular-nums ${account.balance < 0 ? 'text-danger' : 'text-ink'}`}
+                >
+                  {money(account.balance)}
+                </p>
+                <span className="flex flex-wrap justify-end gap-1.5">
+                  {account.is_default ? <Badge tone="mint">Padrão</Badge> : null}
+                  <Badge tone={account.archived_at ? 'slate' : 'green'}>
+                    {account.archived_at ? 'Arquivada' : 'Ativa'}
+                  </Badge>
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
 
       {editing ? (
