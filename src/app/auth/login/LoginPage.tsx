@@ -71,7 +71,7 @@ export default function LoginPage() {
             Privacidade
           </Link>
           <a
-            href={supportWhatsappUrl('Olá! Preciso de ajuda com o tera.')}
+            href={supportWhatsappUrl()}
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-ink"

@@ -152,7 +152,7 @@ export function AccountSheet({ open, onClose }: { open: boolean; onClose: () => 
 
         <Section title="Ajuda e documentos">
           <a
-            href={supportWhatsappUrl('Olá! Preciso de ajuda com o tera.')}
+            href={supportWhatsappUrl()}
             target="_blank"
             rel="noopener noreferrer"
             onClick={onClose}

@@ -95,7 +95,7 @@ export default function ProfilePage() {
           <CardHeader title="Ajuda e documentos" subtitle="Atendimento e termos do serviço" />
           <div className="overflow-hidden rounded-xl border border-line-soft">
             <a
-              href={supportWhatsappUrl('Olá! Preciso de ajuda com o tera.')}
+              href={supportWhatsappUrl()}
               target="_blank"
               rel="noopener noreferrer"
               className={ROW}

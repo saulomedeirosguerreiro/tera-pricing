@@ -14,7 +14,7 @@ export function SupportButton() {
   const crowded = CROWDED.some((re) => re.test(pathname))
   return (
     <a
-      href={supportWhatsappUrl('Olá! Preciso de ajuda com o tera.')}
+      href={supportWhatsappUrl()}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Falar com o atendimento no WhatsApp"

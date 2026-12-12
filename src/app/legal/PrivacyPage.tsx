@@ -111,7 +111,7 @@ export default function PrivacyPage() {
         <p>
           Para exclusão da conta ou qualquer outro pedido, fale com a gente no WhatsApp{' '}
           <a
-            href={supportWhatsappUrl('Olá! Tenho um pedido sobre meus dados no tera.')}
+            href={supportWhatsappUrl('Olá! Tenho um pedido sobre meus dados no Tera Pricing.')}
             target="_blank"
             rel="noopener noreferrer"
             className={linkClass}

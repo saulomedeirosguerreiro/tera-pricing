@@ -233,12 +233,7 @@ function SettingsMenu({
       </MenuGroup>
 
       <MenuGroup title="Sobre">
-        <a
-          href={supportWhatsappUrl('Olá! Preciso de ajuda com o tera.')}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={ROW}
-        >
+        <a href={supportWhatsappUrl()} target="_blank" rel="noopener noreferrer" className={ROW}>
           <RowIcon name="message" />
           <span className="flex-1 text-[15px] font-semibold text-ink">
             Falar com o atendimento
