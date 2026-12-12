@@ -44,6 +44,10 @@ VITE_SUPABASE_ANON_KEY=sb_publishable_3RmhSuVnJL4_3e2trEJvwQ_RCYLTfBH
 nunca a `secret`/`service_role`). Depois de configurar, um novo deploy (push no GitHub, já que a
 Vercel está integrada ao repositório) usa essas variáveis.
 
+São as duas únicas variáveis do front — a assinatura não entra aqui. As chaves do Stripe ficam
+nas Edge Functions (`npx supabase secrets set`, modelo em `supabase/functions/.env.example`) e
+três segredos ficam no Vault do banco; o passo a passo está em `docs/09-assinatura.md`.
+
 ## 3. O que falta pra considerar "em produção" de verdade
 
 1. Criar a primeira empresa de verdade pelo onboarding (`/onboarding`), já contra o banco remoto.
@@ -54,3 +58,6 @@ Vercel está integrada ao repositório) usa essas variáveis.
    projeto); DNS criado no Registro.br. Depois de validado, atualizar **Authentication → URL
    Configuration** no Supabase (`Site URL` e `Redirect URLs`) pro domínio real — hoje ainda aponta
    pra `localhost`, herdado do projeto recém-criado.
+5. Cobrança: criar produto, preços e webhook na conta Stripe de produção
+   (`node scripts/stripe-setup.mjs`), publicar as quatro funções de cobrança, gravar os secrets e
+   os segredos do Vault, e rodar `npx supabase db push`. Tudo em `docs/09-assinatura.md`.
