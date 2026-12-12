@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, Navigate, useNavigate } from 'react-router'
+import { Navigate, useNavigate } from 'react-router'
 import { Button } from '../../components/Button'
 import { Icon } from '../../components/icons'
 import { LoadingScreen } from '../../components/LoadingScreen'
@@ -15,22 +15,11 @@ import { AuthLayout } from '../auth/components/AuthLayout'
 import { FormError, FormHeading, StatusBadgeIcon } from '../auth/components/FormHeading'
 import { Stepper } from '../auth/components/Stepper'
 
-const NEXT_STEPS = [
-  {
-    to: '/settings?tab=profiles',
-    title: 'Configurar modelo de operação',
-    hint: 'Custos de máquina, energia e mão de obra',
-  },
-  { to: '/products/new', title: 'Cadastrar o primeiro produto', hint: 'Peça, filamento e tempo' },
-  { to: '/customers', title: 'Adicionar um cliente', hint: 'Para quem você vai orçar' },
-] as const
-
 export default function OnboardingPage() {
   const navigate = useNavigate()
   const { memberships, loading, setActiveOrgId, refetch } = useOrg()
   const [formError, setFormError] = useState<string | null>(null)
   const [logo, setLogo] = useState<File | null>(null)
-  const [logoWarning, setLogoWarning] = useState<string | null>(null)
   const [created, setCreated] = useState(false)
   const [logoPreview, setLogoPreview] = useState<string | null>(null)
   const {
@@ -53,14 +42,13 @@ export default function OnboardingPage() {
     setLogoPreview(URL.createObjectURL(file))
   }
 
-  async function attachLogo(orgId: string, file: File) {
+  async function attachLogo(orgId: string, file: File): Promise<string | null> {
     try {
       const path = await uploadLogo(orgId, file)
       await updateBranding(orgId, { logo_path: path })
+      return null
     } catch {
-      setLogoWarning(
-        'A empresa foi criada, mas não conseguimos enviar o logo. Envie-o depois em Configurações.',
-      )
+      return 'A empresa foi criada, mas não conseguimos enviar o logo. Envie-o depois em Configurações.'
     }
   }
 
@@ -68,10 +56,12 @@ export default function OnboardingPage() {
     setFormError(null)
     try {
       const orgId = await createOrganization(values.name)
-      if (logo) await attachLogo(orgId, logo)
+      const logoWarning = logo ? await attachLogo(orgId, logo) : null
       setActiveOrgId(orgId)
-      await refetch()
       setCreated(true)
+      await refetch()
+      // A empresa nasce sem assinatura: o próximo passo é escolher o plano (7 dias grátis).
+      void navigate('/billing', { replace: true, state: logoWarning ? { logoWarning } : null })
     } catch (err) {
       setFormError(friendlyError(err, 'Não foi possível criar a empresa.'))
     }
@@ -90,40 +80,15 @@ export default function OnboardingPage() {
             <Icon name="check" size={26} strokeWidth={2.4} />
           </StatusBadgeIcon>
           <FormHeading
-            title="Tudo pronto!"
-            description="Três passos para o seu primeiro orçamento:"
+            title="Empresa criada!"
+            description="Agora escolha seu plano: 7 dias grátis para testar tudo."
           />
-          {logoWarning ? (
-            <p role="status" className="text-[13px] text-warn-dark">
-              {logoWarning}
-            </p>
-          ) : null}
-          <ol className="flex flex-col gap-2">
-            {NEXT_STEPS.map((step, i) => (
-              <li key={step.to}>
-                <Link
-                  to={step.to}
-                  replace
-                  className="flex min-h-14 items-center gap-3 rounded-2xl border border-line-soft px-4 py-2 text-ink transition hover:border-dash hover:bg-subtle focus-visible:outline-2 focus-visible:outline-mint-dark lg:rounded-xl lg:py-3"
-                >
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-ink text-[13px] font-bold text-white">
-                    {i + 1}
-                  </span>
-                  <span className="flex-1 text-[15px] lg:text-sm">
-                    <strong className="block font-semibold">{step.title}</strong>
-                    <span className="hidden text-xs text-muted lg:block">{step.hint}</span>
-                  </span>
-                  <Icon name="chevronRight" size={16} strokeWidth={2} className="text-[#7b869b]" />
-                </Link>
-              </li>
-            ))}
-          </ol>
           <Button
             size="lg"
             className="mt-auto w-full lg:mt-0"
-            onClick={() => void navigate('/', { replace: true })}
+            onClick={() => void navigate('/billing', { replace: true })}
           >
-            Ir para o painel
+            Escolher plano
           </Button>
         </div>
       ) : (

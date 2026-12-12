@@ -1,0 +1,109 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { BillingStatus } from '../../lib/api/billing'
+import { BillingSection } from './BillingSection'
+
+const api = vi.hoisted(() => ({
+  getBillingStatus: vi.fn(),
+  openBillingPortal: vi.fn(),
+  goTo: vi.fn(),
+}))
+vi.mock('../../lib/api/billing', async (orig) => ({ ...(await orig<object>()), ...api }))
+vi.mock('../../lib/org/OrgProvider', () => ({
+  useOrg: () => ({ activeMembership: null, memberships: [] }),
+}))
+
+const base: BillingStatus = {
+  status: 'trialing',
+  exempt: false,
+  has_access: true,
+  plan_interval: 'year',
+  plan_amount: 39990,
+  trial_ends_at: '2026-12-16T15:00:00Z',
+  trial_days_left: 7,
+  current_period_end: '2026-12-16T15:00:00Z',
+  cancel_at_period_end: false,
+  next_charge_at: '2026-12-16T15:00:00Z',
+  next_charge_amount: 39990,
+  past_due_since: null,
+  card_brand: 'visa',
+  card_last4: '4242',
+  trial_eligible: false,
+  has_customer: true,
+}
+
+function renderSection() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <BillingSection orgId="org1" />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+afterEach(() => {
+  cleanup()
+  vi.clearAllMocks()
+})
+
+describe('BillingSection', () => {
+  it('teste grátis: plano, próxima cobrança, cartão e portal', async () => {
+    api.getBillingStatus.mockResolvedValue(base)
+    api.openBillingPortal.mockResolvedValue('https://billing.stripe.com/p/session')
+    renderSection()
+    expect((await screen.findAllByText('Teste grátis')).length).toBe(2)
+    expect(screen.getByText(/Anual · R\$\s399,90\/ano/)).toBeInTheDocument()
+    expect(screen.getByText('até 16/12/2026 (faltam 7 dias)')).toBeInTheDocument()
+    expect(screen.getByText(/16\/12\/2026 · R\$\s399,90/)).toBeInTheDocument()
+    expect(screen.getByText('VISA final 4242')).toBeInTheDocument()
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Gerenciar assinatura' }))
+    await waitFor(() =>
+      expect(api.goTo).toHaveBeenCalledWith('https://billing.stripe.com/p/session'),
+    )
+  })
+
+  it('cancelada no fim do período: mostra até quando tem acesso, sem próxima cobrança', async () => {
+    api.getBillingStatus.mockResolvedValue({
+      ...base,
+      status: 'active',
+      cancel_at_period_end: true,
+      next_charge_at: null,
+      next_charge_amount: null,
+      current_period_end: '2027-12-16T15:00:00Z',
+    })
+    renderSection()
+    expect(await screen.findByText('acesso até 16/12/2027, sem nova cobrança')).toBeInTheDocument()
+    expect(screen.queryByText('Próxima cobrança')).not.toBeInTheDocument()
+  })
+
+  it('sem assinatura: escolher plano', async () => {
+    api.getBillingStatus.mockResolvedValue({
+      ...base,
+      status: 'none',
+      has_access: false,
+      has_customer: false,
+      plan_interval: null,
+      plan_amount: null,
+      trial_ends_at: null,
+      next_charge_at: null,
+      next_charge_amount: null,
+      card_last4: null,
+    })
+    renderSection()
+    expect(await screen.findByRole('button', { name: 'Escolher plano' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Gerenciar assinatura' })).not.toBeInTheDocument()
+  })
+
+  it('isenta: acesso liberado, sem botões de cobrança', async () => {
+    api.getBillingStatus.mockResolvedValue({ ...base, exempt: true, status: 'none' })
+    renderSection()
+    expect(await screen.findByText('Liberada')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Gerenciar assinatura' })).not.toBeInTheDocument()
+  })
+})

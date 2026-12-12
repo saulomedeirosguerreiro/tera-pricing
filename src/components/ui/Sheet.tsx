@@ -12,6 +12,8 @@ type SheetProps = {
   wide?: boolean
   /** "center": altura do conteúdo em vez de esticar até o máximo. */
   fit?: boolean
+  /** false: painel sem saída (bloqueio) — sem X, sem Esc e sem fechar clicando fora. */
+  dismissible?: boolean
 }
 
 /**
@@ -27,6 +29,7 @@ export function Sheet({
   placement = 'side',
   wide = false,
   fit = false,
+  dismissible = true,
 }: SheetProps) {
   const ref = useRef<HTMLDialogElement>(null)
 
@@ -54,15 +57,15 @@ export function Sheet({
       // React bubbles close/cancel from a Sheet nested inside this one (e.g. a photo viewer):
       // only this dialog's own events close it.
       onClose={(e) => {
-        if (e.target === e.currentTarget) onClose()
+        if (e.target === e.currentTarget && dismissible) onClose()
       }}
       onCancel={(e) => {
         if (e.target !== e.currentTarget) return
         e.preventDefault()
-        onClose()
+        if (dismissible) onClose()
       }}
       onClick={(e) => {
-        if (e.target === ref.current) onClose()
+        if (e.target === ref.current && dismissible) onClose()
       }}
       className={`mt-auto mb-0 flex max-h-[92vh] w-full max-w-none flex-col overflow-hidden rounded-t-3xl bg-white p-0 text-ink backdrop:bg-ink/45 open:flex [&:not([open])]:hidden ${desktop}`}
     >
@@ -72,14 +75,16 @@ export function Sheet({
       />
       <header className="flex shrink-0 items-center justify-between gap-3 border-b border-divider px-4 py-3 sm:px-6 sm:py-4">
         <h2 className="text-[17px] font-bold">{title}</h2>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Fechar"
-          className="flex h-11 w-11 items-center justify-center rounded-xl text-muted hover:bg-divider hover:text-ink focus-visible:outline-2 focus-visible:outline-mint-dark"
-        >
-          <Icon name="close" size={20} />
-        </button>
+        {dismissible ? (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fechar"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-muted hover:bg-divider hover:text-ink focus-visible:outline-2 focus-visible:outline-mint-dark"
+          >
+            <Icon name="close" size={20} />
+          </button>
+        ) : null}
       </header>
       <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
         {children}

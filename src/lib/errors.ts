@@ -72,6 +72,8 @@ const KNOWN_PATTERNS: [RegExp, string][] = [
   [/reason is required to reopen/i, 'Informe o motivo da reabertura.'],
   [/not allowed to close the cash day/i, 'Só proprietário ou admin fecha e reabre o caixa.'],
   [/idx_financial_categories_name|idx_financial_accounts/i, 'Já existe um registro com esse nome.'],
+  [/subscription_inactive/i, 'Sua assinatura não está ativa. Assine para voltar a criar e editar.'],
+  [/billing fields are managed by stripe/i, 'Os dados da assinatura são atualizados pelo Stripe.'],
   [/row-level security/i, 'Você não tem permissão para fazer essa ação.'],
   [/failed to fetch|network/i, 'Falha de conexão. Verifique sua internet e tente de novo.'],
 ]

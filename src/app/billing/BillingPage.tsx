@@ -1,0 +1,274 @@
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { Button } from '../../components/Button'
+import { Icon, TeraLogo } from '../../components/icons'
+import { LoadingScreen } from '../../components/LoadingScreen'
+import { canSeeCosts } from '../../components/layout/nav'
+import { Card } from '../../components/ui/Card'
+import { Segmented } from '../../components/ui/Segmented'
+import { BillingError, getBillingStatus, goTo, startCheckout } from '../../lib/api/billing'
+import { type Interval, PLANS, TRIAL_DAYS } from '../../lib/billing/access'
+import { friendlyError } from '../../lib/errors'
+import { money } from '../../lib/format'
+import { useOrg } from '../../lib/org/OrgProvider'
+import { supabase } from '../../lib/supabase/client'
+import { usePortal } from './useBilling'
+import { DataExportList } from './DataExportList'
+
+const FEATURES = [
+  'Produtos, orçamentos e pedidos sem limite',
+  'PDF do orçamento com a sua marca',
+  'Clientes, vendedores e comissões',
+  'Contas a pagar e a receber, caixa e lembretes',
+  'Equipe com papéis de acesso',
+]
+
+const POLL_MS = 2000
+const POLL_FOR_MS = 60_000
+
+/** Quanto se economiza no anual frente a 12 mensalidades (≈ 33%). */
+const YEARLY_SAVING = Math.round((1 - PLANS.year.amount / (PLANS.month.amount * 12)) * 100)
+
+/** Tela de planos: assinatura com 7 dias grátis (cartão obrigatório) e a volta do Checkout. */
+export default function BillingPage() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [params] = useSearchParams()
+  const { activeMembership, refetch } = useOrg()
+  const org = activeMembership?.organization
+  const canManage = canSeeCosts(activeMembership?.role)
+  const [interval, setPlanInterval] = useState<Interval>('month')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [startedAt] = useState(() => Date.now())
+  const portal = usePortal(org?.id)
+  const returning = params.get('checkout') === 'ok'
+  const logoWarning = (location.state as { logoWarning?: string } | null)?.logoWarning
+
+  const status = useQuery({
+    queryKey: ['billing', org?.id],
+    queryFn: () => getBillingStatus(org!.id),
+    enabled: !!org,
+    // Na volta do Checkout, espera o webhook do Stripe confirmar a assinatura.
+    refetchInterval: (query) =>
+      returning && !query.state.data?.has_access && Date.now() - startedAt < POLL_FOR_MS
+        ? POLL_MS
+        : false,
+  })
+
+  const confirmed = returning && status.data?.has_access
+  useEffect(() => {
+    if (!confirmed) return
+    void refetch().then(() => navigate('/', { replace: true }))
+  }, [confirmed, refetch, navigate])
+
+  if (!org || status.isLoading) return <LoadingScreen />
+
+  async function subscribe() {
+    setBusy(true)
+    setError(null)
+    try {
+      goTo(await startCheckout(org!.id, interval))
+    } catch (err) {
+      setError(
+        err instanceof BillingError
+          ? err.message
+          : friendlyError(err, 'Não foi possível abrir o pagamento agora.'),
+      )
+      setBusy(false)
+    }
+  }
+
+  const data = status.data
+  const live = data && ['trialing', 'active'].includes(data.status)
+  const fixCard = data && ['past_due', 'unpaid'].includes(data.status) && data.has_customer
+  const trial = data?.trial_eligible ?? true
+  const plan = PLANS[interval]
+
+  let body: React.ReactNode
+  if (returning && !data?.has_access) {
+    body = (
+      <Card className="p-6 sm:p-8">
+        <h1 className="font-display text-2xl font-bold text-ink">Confirmando sua assinatura…</h1>
+        <p className="mt-2 text-sm text-muted" role="status">
+          {status.dataUpdatedAt - startedAt < POLL_FOR_MS
+            ? 'Estamos recebendo a confirmação do Stripe. Isso leva poucos segundos.'
+            : 'A confirmação está demorando mais que o normal. Atualize a página em instantes; se o pagamento foi feito, o acesso é liberado automaticamente.'}
+        </p>
+      </Card>
+    )
+  } else if (data?.exempt || (live && !returning)) {
+    body = (
+      <Card className="p-6 sm:p-8">
+        <h1 className="font-display text-2xl font-bold text-ink">
+          {data?.exempt ? 'Sua empresa tem acesso liberado' : 'Sua assinatura está ativa'}
+        </h1>
+        <p className="mt-2 text-sm text-muted">
+          {data?.exempt
+            ? 'Não é preciso assinar: o acesso ao Tera está liberado para esta empresa.'
+            : 'Para trocar o cartão, mudar o plano ou cancelar, use Configurações › Assinatura.'}
+        </p>
+        <div className="mt-6 flex flex-wrap gap-2">
+          <Button size="lg" onClick={() => void navigate('/')}>
+            Ir para o painel
+          </Button>
+          {!data?.exempt && canManage ? (
+            <Button
+              size="lg"
+              variant="secondary"
+              onClick={() => void navigate('/settings?tab=billing')}
+            >
+              Ver assinatura
+            </Button>
+          ) : null}
+        </div>
+      </Card>
+    )
+  } else if (!canManage) {
+    body = (
+      <Card className="p-6 sm:p-8">
+        <h1 className="font-display text-2xl font-bold text-ink">Assinatura da empresa</h1>
+        <p className="mt-2 text-sm text-ink">
+          Só o proprietário ou um admin pode assinar. Peça a ele para escolher o plano.
+        </p>
+        <p className="mt-4 mb-2 text-[13px] font-semibold text-muted">Exportar meus dados</p>
+        <DataExportList organizationId={org.id} canManage={false} />
+      </Card>
+    )
+  } else if (fixCard) {
+    body = (
+      <Card className="p-6 sm:p-8">
+        <h1 className="font-display text-2xl font-bold text-ink">Atualize o cartão</h1>
+        <p className="mt-2 text-sm text-ink">
+          Não conseguimos cobrar o cartão da assinatura. Troque o cartão no portal de pagamento e o
+          acesso volta assim que a cobrança for aprovada.
+        </p>
+        <Button
+          size="lg"
+          className="mt-6"
+          disabled={portal.busy}
+          onClick={() => void portal.open()}
+        >
+          {portal.busy ? 'Abrindo…' : 'Atualizar cartão'}
+        </Button>
+        {portal.error ? <p className="mt-2 text-[13px] text-danger">{portal.error}</p> : null}
+      </Card>
+    )
+  } else {
+    body = (
+      <>
+        <div className="text-center">
+          <h1 className="font-display text-[26px] font-bold tracking-tight text-ink sm:text-[32px]">
+            {trial ? 'Comece com 7 dias grátis' : 'Assine o Tera'}
+          </h1>
+          <p className="mt-2 text-[15px] text-muted">
+            {trial
+              ? `${TRIAL_DAYS} dias grátis. Cobrança automática depois. Cancele quando quiser.`
+              : `Cobrança hoje e automática a cada ${interval === 'month' ? 'mês' : 'ano'}. Cancele quando quiser.`}
+          </p>
+        </div>
+
+        <div className="no-scrollbar mt-6 -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <div className="flex w-max min-w-full justify-center">
+            <Segmented
+              label="Período do plano"
+              size="lg"
+              value={interval}
+              onChange={setPlanInterval}
+              options={[
+                { value: 'month', label: 'Mensal' },
+                { value: 'year', label: `Anual · economize cerca de ${YEARLY_SAVING}%` },
+              ]}
+            />
+          </div>
+        </div>
+
+        <Card className="mt-6 p-6 sm:p-8">
+          <p className="text-[13px] font-semibold tracking-wider text-muted uppercase">
+            Plano Tera · {plan.label}
+          </p>
+          <p className="mt-2 flex items-baseline gap-1">
+            <span className="font-display text-[40px] leading-none font-bold text-ink">
+              {money(plan.amount)}
+            </span>
+            <span className="text-[15px] text-muted">{plan.per}</span>
+          </p>
+          <p className="mt-1 text-[13px] text-muted">
+            {interval === 'year'
+              ? `Equivale a ${money(Math.round((plan.amount / 12) * 100) / 100)} por mês, cobrado de uma vez.`
+              : 'Cobrado todo mês no cartão.'}
+          </p>
+          <ul className="mt-5 flex flex-col gap-2">
+            {FEATURES.map((feature) => (
+              <li key={feature} className="flex items-start gap-2 text-sm text-ink">
+                <Icon
+                  name="check"
+                  size={18}
+                  strokeWidth={2.4}
+                  className="mt-px shrink-0 text-link"
+                />
+                {feature}
+              </li>
+            ))}
+          </ul>
+          <Button
+            size="lg"
+            className="mt-6 w-full"
+            disabled={busy}
+            onClick={() => void subscribe()}
+          >
+            {busy ? 'Abrindo pagamento…' : trial ? 'Começar 7 dias grátis' : 'Assinar'}
+          </Button>
+          {error ? (
+            <p role="alert" className="mt-2 text-[13px] text-danger">
+              {error}
+            </p>
+          ) : null}
+          <p className="mt-3 text-center text-xs text-muted">
+            {trial
+              ? `Hoje você paga ${money(0)}. Pedimos o cartão agora e a primeira cobrança de ${money(plan.amount)} só acontece depois de ${TRIAL_DAYS} dias. Avisamos antes.`
+              : `Pagamento com cartão de crédito, processado pelo Stripe.`}
+          </p>
+        </Card>
+      </>
+    )
+  }
+
+  return (
+    <div className="min-h-dvh bg-ice">
+      <header className="bg-ink">
+        <div className="mx-auto flex h-16 max-w-[560px] items-center justify-between gap-3 px-4 sm:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            <TeraLogo size={32} />
+            <span className="truncate text-sm font-semibold text-white">{org.name}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => void supabase.auth.signOut()}
+            className="flex h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium text-on-dark hover:text-white focus-visible:outline-2 focus-visible:outline-mint"
+          >
+            <Icon name="logout" size={18} />
+            Sair
+          </button>
+        </div>
+      </header>
+      <main className="mx-auto max-w-[560px] px-4 pt-8 pb-[calc(3rem+env(safe-area-inset-bottom))] sm:pt-12">
+        {logoWarning ? (
+          <p role="status" className="mb-4 text-[13px] text-warn-dark">
+            {logoWarning}
+          </p>
+        ) : null}
+        {body}
+        {data && !live && !data.exempt && !returning ? (
+          <p className="mt-6 text-center text-[13px] text-muted">
+            Quer só consultar ou exportar seus dados?{' '}
+            <Link to="/" className="font-semibold text-link underline-offset-2 hover:underline">
+              Abrir o Tera
+            </Link>
+          </p>
+        ) : null}
+      </main>
+    </div>
+  )
+}

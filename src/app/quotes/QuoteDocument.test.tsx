@@ -7,6 +7,7 @@ import type { Product } from '../../lib/api/products'
 import type { Quote, QuoteItemLine } from '../../lib/api/quotes'
 import type { PdfImage } from './pdfImage'
 import { clientInitials, QuoteDocument } from './QuoteDocument'
+import { EXEMPT_BILLING } from '../../test/billing'
 
 describe('clientInitials', () => {
   it('pega a primeira letra das duas primeiras palavras', () => {
@@ -40,6 +41,7 @@ const org: Organization = {
   default_notes: '',
   created_at: '2026-01-01T00:00:00Z',
   updated_at: '2026-01-01T00:00:00Z',
+  ...EXEMPT_BILLING,
 }
 
 const quote: Quote = {

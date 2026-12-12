@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Outlet } from 'react-router'
+import { BillingBanner, BlockedModal } from '../app/billing/BillingGate'
 import { CommandPalette } from './layout/CommandPalette'
 import { MobileMenu, MobileTabBar } from './layout/MobileNav'
 import { NotificationsSheet } from './layout/NotificationBell'
@@ -39,6 +40,7 @@ export function AppLayout() {
           <div className="flex min-w-0 flex-1 flex-col">
             <TopBar onSearch={() => setSearchOpen(true)} />
             <main id="conteudo-principal" className="min-w-0 flex-1">
+              <BillingBanner />
               <Outlet />
             </main>
           </div>
@@ -52,6 +54,8 @@ export function AppLayout() {
         />
         <NotificationsSheet open={notificationsOpen} onClose={() => setNotificationsOpen(false)} />
         <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
+        {/* Sem assinatura ativa: o painel abre como <dialog> modal, que já deixa o resto inerte. */}
+        <BlockedModal />
       </ConfirmProvider>
     </CrumbProvider>
   )

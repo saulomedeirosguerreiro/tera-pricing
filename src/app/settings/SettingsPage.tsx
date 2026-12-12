@@ -9,25 +9,27 @@ import { listOperationProfiles } from '../../lib/api/operationProfiles'
 import { useOrg } from '../../lib/org/OrgProvider'
 import { supabase } from '../../lib/supabase/client'
 import { useIsDesktop } from '../customers/useIsDesktop'
+import { BillingSection } from './BillingSection'
 import { BrandSection } from './BrandSection'
 import { CompanySection } from './CompanySection'
 import { OperationProfilesSection } from './OperationProfilesSection'
 import { TeamSection } from './TeamSection'
 
-type TabId = 'company' | 'brand' | 'team' | 'profiles'
+type TabId = 'company' | 'brand' | 'team' | 'profiles' | 'billing'
 
 const TAB_LABEL: Record<TabId, string> = {
   company: 'Empresa e orçamento',
   brand: 'Marca',
   team: 'Equipe',
   profiles: 'Modelos de operação',
+  billing: 'Assinatura',
 }
 
 const ROW =
   'flex min-h-14 w-full items-center gap-3 border-t border-divider bg-white px-4 py-2 text-left first:border-t-0 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-mint-dark'
 
 function visibleTabs(canManage: boolean): TabId[] {
-  return canManage ? ['company', 'brand', 'team', 'profiles'] : ['brand', 'team']
+  return canManage ? ['company', 'brand', 'team', 'profiles', 'billing'] : ['brand', 'team']
 }
 
 export default function SettingsPage() {
@@ -82,6 +84,7 @@ export default function SettingsPage() {
       {tab === 'profiles' ? (
         <OperationProfilesSection orgId={org.id} canManage={canManage} />
       ) : null}
+      {tab === 'billing' ? <BillingSection orgId={org.id} /> : null}
     </>
   )
 
@@ -159,6 +162,9 @@ function SettingsMenu({
       : []),
     { id: 'brand', icon: 'star', hint: 'Logo e cores do PDF' },
     { id: 'team', icon: 'users', hint: canManage ? 'Ver e convidar pessoas' : 'Ver pessoas' },
+    ...(canManage
+      ? [{ id: 'billing' as const, icon: 'wallet' as const, hint: 'Plano, cartão e faturas' }]
+      : []),
   ]
 
   return (
