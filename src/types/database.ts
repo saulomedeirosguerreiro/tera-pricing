@@ -519,17 +519,37 @@ isOneToOne: false
                   ]
                 },"organizations": {
                   Row: {
-                    "brand_accent_color": string,"brand_primary_color": string,"created_at": string,"default_commission_rate": number,"default_delivery_terms": string,"default_model_rate": number,"default_notes": string,"default_payment_terms": string,"doc_city": string,"doc_cnpj": string,"doc_email": string,"doc_phone": string,"id": string,"logo_path": string | null,"name": string,"quantity_tiers": string,"slug": string,"updated_at": string
+                    "billing_exempt": boolean,"brand_accent_color": string,"brand_primary_color": string,"cancel_at_period_end": boolean,"card_brand": string | null,"card_last4": string | null,"created_at": string,"current_period_end": string | null,"default_commission_rate": number,"default_delivery_terms": string,"default_model_rate": number,"default_notes": string,"default_payment_terms": string,"doc_city": string,"doc_cnpj": string,"doc_email": string,"doc_phone": string,"had_trial": boolean,"id": string,"logo_path": string | null,"name": string,"past_due_since": string | null,"plan_amount": number | null,"plan_interval": string | null,"quantity_tiers": string,"slug": string,"stripe_customer_id": string | null,"stripe_subscription_id": string | null,"subscription_status": string,"trial_ends_at": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "brand_accent_color"?: string,"brand_primary_color"?: string,"created_at"?: string,"default_commission_rate"?: number,"default_delivery_terms"?: string,"default_model_rate"?: number,"default_notes"?: string,"default_payment_terms"?: string,"doc_city"?: string,"doc_cnpj"?: string,"doc_email"?: string,"doc_phone"?: string,"id"?: string,"logo_path"?: string | null,"name": string,"quantity_tiers"?: string,"slug": string,"updated_at"?: string
+                    "billing_exempt"?: boolean,"brand_accent_color"?: string,"brand_primary_color"?: string,"cancel_at_period_end"?: boolean,"card_brand"?: string | null,"card_last4"?: string | null,"created_at"?: string,"current_period_end"?: string | null,"default_commission_rate"?: number,"default_delivery_terms"?: string,"default_model_rate"?: number,"default_notes"?: string,"default_payment_terms"?: string,"doc_city"?: string,"doc_cnpj"?: string,"doc_email"?: string,"doc_phone"?: string,"had_trial"?: boolean,"id"?: string,"logo_path"?: string | null,"name": string,"past_due_since"?: string | null,"plan_amount"?: number | null,"plan_interval"?: string | null,"quantity_tiers"?: string,"slug": string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"subscription_status"?: string,"trial_ends_at"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "brand_accent_color"?: string,"brand_primary_color"?: string,"created_at"?: string,"default_commission_rate"?: number,"default_delivery_terms"?: string,"default_model_rate"?: number,"default_notes"?: string,"default_payment_terms"?: string,"doc_city"?: string,"doc_cnpj"?: string,"doc_email"?: string,"doc_phone"?: string,"id"?: string,"logo_path"?: string | null,"name"?: string,"quantity_tiers"?: string,"slug"?: string,"updated_at"?: string
+                    "billing_exempt"?: boolean,"brand_accent_color"?: string,"brand_primary_color"?: string,"cancel_at_period_end"?: boolean,"card_brand"?: string | null,"card_last4"?: string | null,"created_at"?: string,"current_period_end"?: string | null,"default_commission_rate"?: number,"default_delivery_terms"?: string,"default_model_rate"?: number,"default_notes"?: string,"default_payment_terms"?: string,"doc_city"?: string,"doc_cnpj"?: string,"doc_email"?: string,"doc_phone"?: string,"had_trial"?: boolean,"id"?: string,"logo_path"?: string | null,"name"?: string,"past_due_since"?: string | null,"plan_amount"?: number | null,"plan_interval"?: string | null,"quantity_tiers"?: string,"slug"?: string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"subscription_status"?: string,"trial_ends_at"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     
+                  ]
+                },"outbound_emails": {
+                  Row: {
+                    "attempts": number,"created_at": string,"dedupe_key": string,"html": string,"id": string,"kind": string,"last_error": string | null,"organization_id": string | null,"recipients": (string)[],"request_id": number | null,"requested_at": string | null,"sent_at": string | null,"status": string,"subject": string,"text": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"created_at"?: string,"dedupe_key": string,"html": string,"id"?: string,"kind": string,"last_error"?: string | null,"organization_id"?: string | null,"recipients": (string)[],"request_id"?: number | null,"requested_at"?: string | null,"sent_at"?: string | null,"status"?: string,"subject": string,"text": string
+                  }
+                  Update: {
+                    "attempts"?: number,"created_at"?: string,"dedupe_key"?: string,"html"?: string,"id"?: string,"kind"?: string,"last_error"?: string | null,"organization_id"?: string | null,"recipients"?: (string)[],"request_id"?: number | null,"requested_at"?: string | null,"sent_at"?: string | null,"status"?: string,"subject"?: string,"text"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "outbound_emails_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"product_filaments": {
                   Row: {
@@ -719,6 +739,40 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"stripe_events": {
+                  Row: {
+                    "id": string,"processed_at": string | null,"received_at": string,"type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id": string,"processed_at"?: string | null,"received_at"?: string,"type": string
+                  }
+                  Update: {
+                    "id"?: string,"processed_at"?: string | null,"received_at"?: string,"type"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"trial_registry": {
+                  Row: {
+                    "cnpj_digits": string,"created_at": string,"organization_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cnpj_digits": string,"created_at"?: string,"organization_id"?: string | null
+                  }
+                  Update: {
+                    "cnpj_digits"?: string,"created_at"?: string,"organization_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "trial_registry_organization_id_fkey"
+      columns: ["organization_id"]
+isOneToOne: false
+      referencedRelation: "organizations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -848,6 +902,12 @@ isOneToOne: false
             "_apply_item_discount":
 { Args: { "p_kind": string,"p_list_total": number,"p_quantity": number,"p_value": number }; Returns: number
                            },
+"_billing_allows":
+{ Args: { "p_exempt": boolean,"p_now"?: string,"p_past_due_since": string,"p_status": string }; Returns: boolean
+                           },
+"_billing_trial_eligible":
+{ Args: { "p_organization_id": string }; Returns: boolean
+                           },
 "_brl":
 { Args: { "p_value": number }; Returns: string
                            },
@@ -856,6 +916,9 @@ isOneToOne: false
                            },
 "_cash_day_is_closed":
 { Args: { "p_day": string,"p_org_id": string }; Returns: boolean
+                           },
+"_cnpj_digits":
+{ Args: { "p_cnpj": string }; Returns: string
                            },
 "_compute_quote_for_item":
 { Args: { "p_product_id": string,"p_quantity": number }; Returns: Database["public"]['CompositeTypes']["quote_calc_result"]
@@ -912,6 +975,39 @@ isOneToOne: false
 "add_quote_item":
 { Args: { "p_custom_total"?: number,"p_product_id": string,"p_quantity": number,"p_quote_id": string }; Returns: string
                            },
+"billing_begin_event":
+{ Args: { "p_event_id": string,"p_type": string }; Returns: boolean
+                           },
+"billing_enqueue_email":
+{ Args: { "p_dedupe_key": string,"p_html": string,"p_kind": string,"p_organization_id": string,"p_recipients"?: (string)[],"p_subject": string,"p_text": string }; Returns: boolean
+                           },
+"billing_finish_event":
+{ Args: { "p_event_id": string }; Returns: undefined
+                           },
+"billing_is_manager":
+{ Args: { "p_organization_id": string,"p_user_id": string }; Returns: boolean
+                           },
+"billing_mark_past_due":
+{ Args: { "p_organization_id": string }; Returns: undefined
+                           },
+"billing_org":
+{ Args: { "p_organization_id": string }; Returns: Json
+                           },
+"billing_org_by_customer":
+{ Args: { "p_customer_id": string }; Returns: string
+                           },
+"billing_set_customer":
+{ Args: { "p_customer_id": string,"p_organization_id": string }; Returns: undefined
+                           },
+"billing_status":
+{ Args: { "p_organization_id": string }; Returns: Json
+                           },
+"billing_sync_subscription":
+{ Args: { "p_amount": number,"p_cancel_at_period_end": boolean,"p_card_brand"?: string,"p_card_last4"?: string,"p_current_period_end": string,"p_customer_id": string,"p_interval": string,"p_organization_id": string,"p_status": string,"p_subscription_id": string,"p_trial_ends_at": string }; Returns: string
+                           },
+"billing_trials_ending":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json[]
+                           },
 "build_reminder_email":
 { Args: { "p_day": string,"p_organization_id": string }; Returns: Json
                            },
@@ -955,6 +1051,9 @@ isOneToOne: false
 "next_quote_number":
 { Args: { "p_org_id": string,"p_year": number }; Returns: number
                            },
+"org_has_access":
+{ Args: { "p_organization_id": string }; Returns: boolean
+                           },
 "parse_duration_minutes":
 { Args: { "raw": string }; Returns: number
                            },
@@ -972,11 +1071,17 @@ isOneToOne: false
 "reopen_cash_day":
 { Args: { "p_date": string,"p_organization_id": string,"p_reason": string }; Returns: number
                            },
+"run_billing_jobs":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "run_due_reminders":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "send_due_reminder_emails":
 { Args: { "p_day"?: string,"p_now"?: string }; Returns: number
+                           },
+"send_outbound_emails":
+{ Args: { "p_now"?: string }; Returns: number
                            },
 "set_quote_item_discount":
 { Args: { "p_item_id": string,"p_kind": string,"p_value": number }; Returns: undefined

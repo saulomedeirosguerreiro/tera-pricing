@@ -6,6 +6,10 @@ create extension if not exists pgtap;
 
 select plan(5);
 
+-- Billing (043) blocks writes of companies without a subscription; these tests are about
+-- something else, so the companies they create are exempt (rolled back with the rest).
+alter table organizations alter column billing_exempt set default true;
+
 insert into organizations (id, name, slug) values
   ('eeeeeeee-eeee-eeee-eeee-eeeeeeee0001', 'Org Prazo', 'org-prazo-test');
 insert into quotes (id, organization_id, client_name_snapshot) values

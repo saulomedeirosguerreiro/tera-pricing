@@ -7,6 +7,10 @@ create extension if not exists pgtap;
 
 select plan(18);
 
+-- Billing (043) blocks writes of companies without a subscription; these tests are about
+-- something else, so the companies they create are exempt (rolled back with the rest).
+alter table organizations alter column billing_exempt set default true;
+
 -- ---------------------------------------------------------------- fixtures (as postgres)
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, email_change, email_change_token_new, recovery_token)
 values
