@@ -71,6 +71,8 @@ export default function ProfilePage() {
   })
   const s = billing.data
   const plan = s?.plan_interval ? PLANS[s.plan_interval] : null
+  // O valor cobrado vem do espelho do Stripe; a constante só vale enquanto não há assinatura.
+  const planAmount = s?.plan_amount != null ? s.plan_amount / 100 : plan?.amount
   const canCancel = !!s && ['trialing', 'active'].includes(s.status) && !s.cancel_at_period_end
   // No teste grátis o acesso vai até o fim do teste; depois, até o fim do período pago.
   const endsAt = s?.status === 'trialing' ? s.trial_ends_at : s?.current_period_end
@@ -135,7 +137,7 @@ export default function ProfilePage() {
           <Card className="p-5">
             <CardHeader
               title="Assinatura"
-              subtitle={plan ? `Plano ${plan.label} · ${money(plan.amount)}${plan.per}` : undefined}
+              subtitle={plan ? `Plano ${plan.label} · ${money(planAmount)}${plan.per}` : undefined}
               action={
                 <Badge tone={s.exempt ? 'green' : (STATUS_TONE[s.status] ?? 'gray')}>
                   {s.exempt ? 'Liberada' : (STATUS_LABEL[s.status] ?? s.status)}
