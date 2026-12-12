@@ -45,6 +45,7 @@ export default function SignupPage() {
     if (invitedEmail) setValue('email', invitedEmail)
   }, [invitedEmail, setValue])
   const password = useWatch({ control, name: 'password' }) ?? ''
+  const typedEmail = useWatch({ control, name: 'email' })?.trim() ?? ''
 
   async function onSubmit(values: SignupInput) {
     setFormError(null)
@@ -145,9 +146,18 @@ export default function SignupPage() {
         />
         <FormError message={formError} />
         {accountExists ? (
-          <Link to={loginTo} className={`${linkClass} -mt-2 text-[15px]`}>
-            Entrar com esse e-mail
-          </Link>
+          <div className="-mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px]">
+            <Link to={loginTo} className={linkClass}>
+              Entrar com esse e-mail
+            </Link>
+            <Link
+              to="/reset-password"
+              state={typedEmail ? { email: typedEmail } : undefined}
+              className={linkClass}
+            >
+              Recuperar acesso
+            </Link>
+          </div>
         ) : null}
         <Button type="submit" size="lg" disabled={isSubmitting} className="mt-auto w-full lg:mt-0">
           {isSubmitting ? 'Criando conta…' : 'Criar conta'}

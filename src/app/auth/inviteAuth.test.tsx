@@ -88,6 +88,13 @@ describe('cadastro com convite', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }))
     const link = await screen.findByRole('link', { name: 'Entrar com esse e-mail' })
     expect(link).toHaveAttribute('href', '/login?invite=tok')
+    expect(screen.getByRole('link', { name: 'Recuperar acesso' })).toHaveAttribute(
+      'href',
+      '/reset-password',
+    )
+    expect(
+      screen.getByText(/Se você já tem uma conta, entre ou recupere seu acesso/),
+    ).toBeInTheDocument()
   })
 
   it('sem convite: cadastro normal (proprietário)', async () => {

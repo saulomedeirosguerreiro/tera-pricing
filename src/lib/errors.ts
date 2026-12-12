@@ -7,7 +7,12 @@
  */
 const KNOWN_PATTERNS: [RegExp, string][] = [
   [/invalid login credentials/i, 'E-mail ou senha incorretos.'],
-  [/user already registered/i, 'Já existe uma conta com esse e-mail.'],
+  // Sem afirmar que o e-mail existe: quem já tem conta reconhece a situação e segue pelos
+  // atalhos da tela de cadastro (entrar ou recuperar acesso).
+  [
+    /user already registered/i,
+    'Não foi possível concluir o cadastro. Se você já tem uma conta, entre ou recupere seu acesso.',
+  ],
   [/email not confirmed/i, 'Confirme seu e-mail antes de entrar.'],
   [/password should be at least/i, 'A senha precisa ter pelo menos 6 caracteres.'],
   [/for security purposes.*after \d+ seconds?/i, 'Aguarde um pouco antes de tentar de novo.'],
