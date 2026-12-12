@@ -5,7 +5,15 @@ import { Icon } from '../../components/icons'
 import { Sheet } from '../../components/ui/Sheet'
 import { BillingError, syncBilling } from '../../lib/api/billing'
 import { friendlyError } from '../../lib/errors'
-import { billingDate, daysWord, planAmount } from '../../lib/billing/access'
+import {
+  billingDate,
+  daysWord,
+  type Interval,
+  planAmount,
+  PLAN_FEATURES,
+  PLANS,
+  TRIAL_DAYS,
+} from '../../lib/billing/access'
 import { money } from '../../lib/format'
 import { useOrg } from '../../lib/org/OrgProvider'
 import { supabase } from '../../lib/supabase/client'
@@ -75,26 +83,35 @@ export function BillingBanner() {
   )
 }
 
-const BLOCKED_COPY: Record<string, { title: string; text: string }> = {
+/**
+ * Cada situação tem um motivo (o que aconteceu) e uma promessa (o que a pessoa ganha ao
+ * resolver). O título fala do ganho; o motivo fica num selo discreto.
+ */
+const BLOCKED_COPY: Record<string, { title: string; reason: string; cta: string }> = {
   none: {
-    title: 'Escolha seu plano para começar',
-    text: '7 dias grátis. Cobrança automática depois. Cancele quando quiser.',
+    title: 'Comece a precificar com o Tera',
+    reason: 'Sem assinatura',
+    cta: 'Assinar agora',
   },
   canceled: {
-    title: 'Sua assinatura foi cancelada',
-    text: 'Seus dados continuam aqui. Assine de novo para voltar a criar e editar.',
+    title: 'Volte a criar e editar no Tera',
+    reason: 'Assinatura cancelada',
+    cta: 'Assinar de novo',
   },
   past_due: {
-    title: 'Sua assinatura está suspensa',
-    text: 'Não conseguimos cobrar seu cartão. Atualize o cartão para voltar a usar o Tera.',
+    title: 'Atualize o cartão e siga de onde parou',
+    reason: 'Pagamento recusado',
+    cta: 'Atualizar cartão',
   },
   unpaid: {
-    title: 'Sua assinatura está suspensa',
-    text: 'Não conseguimos cobrar seu cartão. Atualize o cartão para voltar a usar o Tera.',
+    title: 'Atualize o cartão e siga de onde parou',
+    reason: 'Pagamento recusado',
+    cta: 'Atualizar cartão',
   },
   incomplete: {
-    title: 'O pagamento não foi concluído',
-    text: 'Finalize a assinatura para começar a usar o Tera.',
+    title: 'Falta concluir o pagamento',
+    reason: 'Pagamento não concluído',
+    cta: 'Concluir pagamento',
   },
 }
 
@@ -138,57 +155,132 @@ export function BlockedModal() {
   const copy = BLOCKED_COPY[status] ?? BLOCKED_COPY.none
   const fixCard = (status === 'past_due' || status === 'unpaid') && !!org.stripe_customer_id
   const others = memberships.filter((m) => m.organizationId !== org.id)
+  const trial = !org.had_trial
+  const amount = planAmount(org)
+  const per = PLANS[(org.plan_interval as Interval | null) ?? 'month'].per
+
+  const cta = canManage ? (
+    fixCard ? (
+      <Button
+        size="lg"
+        className="w-full"
+        disabled={portal.busy}
+        onClick={() => void portal.open()}
+      >
+        {portal.busy ? 'Abrindo…' : copy.cta}
+      </Button>
+    ) : (
+      <Button size="lg" className="w-full" onClick={() => void navigate('/billing')}>
+        {trial ? `Começar ${TRIAL_DAYS} dias grátis` : copy.cta}
+      </Button>
+    )
+  ) : null
 
   return (
-    <Sheet open onClose={() => {}} dismissible={false} placement="center" fit title={copy.title}>
-      <span
-        aria-hidden="true"
-        className="mb-4 flex size-11 items-center justify-center rounded-xl bg-mint-soft text-link"
-      >
-        <Icon name="lock" size={22} />
-      </span>
-      <p className="text-sm text-muted">{org.name}</p>
-      <p className="mt-3 text-sm text-ink">
-        {canManage ? copy.text : 'Peça ao proprietário da empresa para regularizar a assinatura.'}
-      </p>
-      <p className="mt-2 text-[13px] text-muted">
-        Enquanto isso, você pode consultar e exportar seus dados.
-      </p>
+    <Sheet
+      open
+      onClose={() => {}}
+      dismissible={false}
+      backdrop="strong"
+      placement="center"
+      fit
+      title={canManage ? copy.title : 'Assinatura da empresa'}
+      footer={
+        canManage ? (
+          <div className="flex flex-col gap-1.5">
+            {cta}
+            <p className="text-center text-[12px] text-muted">
+              {trial
+                ? `Hoje você paga ${money(0)}. Cancele antes do fim do teste, sem custo.`
+                : 'Pagamento pelo Stripe. Cancele quando quiser, sem multa.'}
+            </p>
+          </div>
+        ) : undefined
+      }
+    >
+      <div className="flex items-center justify-between gap-3">
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold ${
+            fixCard ? 'bg-warn-surface text-warn-ink' : 'bg-subtle text-muted'
+          }`}
+        >
+          <Icon name={fixCard ? 'alert' : 'lock'} size={13} strokeWidth={2.4} />
+          {copy.reason}
+        </span>
+        <span className="min-w-0 truncate text-[13px] text-muted">{org.name}</span>
+      </div>
 
-      <div className="mt-5 flex flex-col gap-2">
-        {canManage ? (
-          fixCard ? (
-            <Button size="lg" disabled={portal.busy} onClick={() => void portal.open()}>
-              {portal.busy ? 'Abrindo…' : 'Atualizar cartão'}
-            </Button>
-          ) : (
-            <Button size="lg" onClick={() => void navigate('/billing')}>
-              Assinar
-            </Button>
-          )
-        ) : null}
+      {canManage ? (
+        <>
+          <div className="mt-4 rounded-2xl border border-line-soft bg-mint-tint p-4">
+            <p className="flex items-baseline gap-1.5">
+              <span className="font-display text-[32px] leading-none font-bold text-ink">
+                {money(amount)}
+              </span>
+              <span className="text-sm text-muted">{per}</span>
+              {trial ? (
+                <span className="ml-auto rounded-full bg-mint-soft px-2.5 py-1 text-[12px] font-semibold text-link-hover">
+                  {TRIAL_DAYS} dias grátis
+                </span>
+              ) : null}
+            </p>
+            <ul className="mt-3 flex flex-col gap-1.5">
+              {PLAN_FEATURES.slice(0, 4).map((feature) => (
+                <li key={feature} className="flex items-start gap-2 text-[13px] text-ink">
+                  <Icon
+                    name="check"
+                    size={16}
+                    strokeWidth={2.6}
+                    className="mt-px shrink-0 text-link"
+                  />
+                  {feature}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <p className="mt-3 flex items-start gap-2 text-[13px] text-muted">
+            <Icon name="shield" size={15} strokeWidth={2} className="mt-px shrink-0 text-link" />
+            Seus produtos, clientes e orçamentos continuam aqui. Nada foi apagado — o acesso de
+            leitura e a exportação seguem liberados.
+          </p>
+        </>
+      ) : (
+        <p className="mt-4 text-sm text-ink">
+          Peça ao proprietário da empresa para regularizar a assinatura. Enquanto isso, você pode
+          consultar e exportar seus dados.
+        </p>
+      )}
+
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-divider pt-4 text-[13px]">
         {canManage && org.stripe_customer_id ? (
-          <Button
-            size="lg"
-            variant="secondary"
+          <button
+            type="button"
             disabled={checking}
             onClick={() => void checkNow(org.id)}
+            className="font-semibold text-link hover:text-link-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-mint-dark"
           >
             {checking ? 'Conferindo…' : 'Já paguei, verificar'}
-          </Button>
+          </button>
         ) : null}
-        <Button
-          size="lg"
-          variant="secondary"
+        <button
+          type="button"
           aria-expanded={exporting}
           onClick={() => setExporting((v) => !v)}
+          className="font-semibold text-link hover:text-link-hover focus-visible:outline-2 focus-visible:outline-mint-dark"
         >
-          <Icon name="download" size={18} />
           Exportar meus dados
-        </Button>
-        {portal.error ? <p className="text-[13px] text-danger">{portal.error}</p> : null}
-        {checkError ? <p className="text-[13px] text-danger">{checkError}</p> : null}
+        </button>
+        <button
+          type="button"
+          onClick={() => void supabase.auth.signOut()}
+          className="ml-auto text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-mint-dark"
+        >
+          Sair da conta
+        </button>
       </div>
+      {portal.error ? <p className="mt-2 text-[13px] text-danger">{portal.error}</p> : null}
+      {checkError ? <p className="mt-2 text-[13px] text-danger">{checkError}</p> : null}
 
       {exporting ? (
         <div className="mt-4">
@@ -197,8 +289,8 @@ export function BlockedModal() {
       ) : null}
 
       {others.length > 0 ? (
-        <div className="mt-5 border-t border-divider pt-4">
-          <p className="mb-2 text-[13px] font-semibold text-muted">Trocar de empresa</p>
+        <div className="mt-4 border-t border-divider pt-4">
+          <p className="mb-2 text-[13px] text-muted">Trocar de empresa</p>
           <div className="flex flex-wrap gap-2">
             {others.map((m) => (
               <Button
@@ -213,13 +305,6 @@ export function BlockedModal() {
           </div>
         </div>
       ) : null}
-
-      <div className="mt-5 flex justify-center">
-        <Button variant="plain" size="sm" onClick={() => void supabase.auth.signOut()}>
-          <Icon name="logout" size={16} />
-          Sair da conta
-        </Button>
-      </div>
     </Sheet>
   )
 }

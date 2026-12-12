@@ -108,12 +108,13 @@ describe('BlockedModal', () => {
   it('sem assinatura: modal que não fecha com Esc, com assinar e exportar', async () => {
     setOrg({ subscription_status: 'none' })
     renderGate()
-    const dialog = screen.getByRole('dialog', { name: 'Escolha seu plano para começar' })
+    const dialog = screen.getByRole('dialog', { name: 'Comece a precificar com o Tera' })
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     await user.keyboard('{Escape}')
     expect(dialog).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Assinar' }))
+    // A empresa ainda não usou o teste, então o convite é o do teste grátis.
+    await user.click(screen.getByRole('button', { name: 'Começar 7 dias grátis' }))
     expect(navigate).toHaveBeenCalledWith('/billing')
 
     await user.click(screen.getByRole('button', { name: /Exportar meus dados/ }))
@@ -124,13 +125,23 @@ describe('BlockedModal', () => {
   it('não tem como fechar: sem X no cabeçalho e clique no fundo não fecha', async () => {
     setOrg({ subscription_status: 'none' })
     renderGate()
-    const dialog = screen.getByRole('dialog', { name: 'Escolha seu plano para começar' })
+    const dialog = screen.getByRole('dialog', { name: 'Comece a precificar com o Tera' })
     expect(within(dialog).queryByRole('button', { name: 'Fechar' })).not.toBeInTheDocument()
     // Clicar no fundo escurecido (o próprio <dialog>) também não fecha.
     await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(dialog)
     expect(
-      screen.getByRole('dialog', { name: 'Escolha seu plano para começar' }),
+      screen.getByRole('dialog', { name: 'Comece a precificar com o Tera' }),
     ).toBeInTheDocument()
+  })
+
+  it('o convite mostra preço, vantagens e a promessa de que os dados continuam', () => {
+    setOrg({ subscription_status: 'canceled', plan_interval: 'month', plan_amount: 4990 })
+    renderGate()
+    const dialog = screen.getByRole('dialog', { name: 'Volte a criar e editar no Tera' })
+    expect(within(dialog).getByText('Assinatura cancelada')).toBeInTheDocument()
+    expect(within(dialog).getByText(/49,90/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/PDF do orçamento com a sua marca/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/Nada foi apagado/)).toBeInTheDocument()
   })
 
   it('carência vencida: atualizar cartão no portal', () => {
@@ -140,7 +151,9 @@ describe('BlockedModal', () => {
       stripe_customer_id: 'cus_1',
     })
     renderGate()
-    expect(screen.getByRole('dialog', { name: 'Sua assinatura está suspensa' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('dialog', { name: 'Atualize o cartão e siga de onde parou' }),
+    ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Atualizar cartão' })).toBeInTheDocument()
   })
 
@@ -150,9 +163,9 @@ describe('BlockedModal', () => {
     setOrg({ subscription_status: 'canceled' })
     renderGate()
     expect(
-      screen.getByText('Peça ao proprietário da empresa para regularizar a assinatura.'),
+      screen.getByText(/Peça ao proprietário da empresa para regularizar a assinatura/),
     ).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Assinar' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Começar|Assinar/ })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Outra empresa' })).toBeInTheDocument()
     await userEvent
       .setup({ advanceTimers: vi.advanceTimersByTime })

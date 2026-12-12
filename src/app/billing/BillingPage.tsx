@@ -14,7 +14,7 @@ import {
   startCheckout,
   syncBilling,
 } from '../../lib/api/billing'
-import { type Interval, PLANS, TRIAL_DAYS } from '../../lib/billing/access'
+import { type Interval, PLAN_FEATURES, PLANS, TRIAL_DAYS } from '../../lib/billing/access'
 import { friendlyError } from '../../lib/errors'
 import { money } from '../../lib/format'
 import { useOrg } from '../../lib/org/OrgProvider'
@@ -22,14 +22,6 @@ import { supabase } from '../../lib/supabase/client'
 import { supportWhatsappUrl } from '../../lib/support'
 import { usePortal } from './useBilling'
 import { DataExportList } from './DataExportList'
-
-const FEATURES = [
-  'Produtos, orçamentos e pedidos sem limite',
-  'PDF do orçamento com a sua marca',
-  'Clientes, vendedores e comissões',
-  'Contas a pagar e a receber, caixa e lembretes',
-  'Equipe com papéis de acesso',
-]
 
 const POLL_MS = 2000
 /** Depois disso, paramos de esperar o webhook e perguntamos ao Stripe. */
@@ -287,7 +279,7 @@ export default function BillingPage() {
           ) : null}
           <div className="mt-5 border-t border-divider pt-5" />
           <ul className="flex flex-col gap-2.5">
-            {FEATURES.map((feature) => (
+            {PLAN_FEATURES.map((feature) => (
               <li key={feature} className="flex items-start gap-2 text-sm text-ink">
                 <Icon
                   name="check"

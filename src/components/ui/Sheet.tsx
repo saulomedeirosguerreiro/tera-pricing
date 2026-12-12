@@ -14,6 +14,8 @@ type SheetProps = {
   fit?: boolean
   /** false: painel sem saída (bloqueio) — sem X, sem Esc e sem fechar clicando fora. */
   dismissible?: boolean
+  /** "strong": fundo mais escuro e desfocado, para o painel que barra o app. */
+  backdrop?: 'soft' | 'strong'
 }
 
 /**
@@ -30,6 +32,7 @@ export function Sheet({
   wide = false,
   fit = false,
   dismissible = true,
+  backdrop = 'soft',
 }: SheetProps) {
   const ref = useRef<HTMLDialogElement>(null)
 
@@ -67,7 +70,7 @@ export function Sheet({
       onClick={(e) => {
         if (e.target === ref.current && dismissible) onClose()
       }}
-      className={`mt-auto mb-0 flex max-h-[92vh] w-full max-w-none flex-col overflow-hidden rounded-t-3xl bg-white p-0 text-ink backdrop:bg-ink/45 open:flex [&:not([open])]:hidden ${desktop}`}
+      className={`mt-auto mb-0 flex max-h-[92vh] w-full max-w-none flex-col overflow-hidden rounded-t-3xl bg-white p-0 text-ink open:flex [&:not([open])]:hidden ${backdrop === 'strong' ? 'backdrop:bg-ink/75 backdrop:backdrop-blur-[3px]' : 'backdrop:bg-ink/45'} ${desktop}`}
     >
       <div
         className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-line sm:hidden"

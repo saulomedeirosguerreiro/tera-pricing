@@ -24,6 +24,15 @@ export const PLANS: Record<Interval, { amount: number; label: string; per: strin
   year: { amount: 399.9, label: 'Anual', per: '/ano' },
 }
 
+/** O que a assinatura dá: mesma lista na página de planos e no bloqueio. */
+export const PLAN_FEATURES = [
+  'Produtos, orçamentos e pedidos sem limite',
+  'PDF do orçamento com a sua marca',
+  'Clientes, vendedores e comissões',
+  'Contas a pagar e a receber, caixa e lembretes',
+  'Equipe com papéis de acesso',
+]
+
 export const TRIAL_DAYS = 7
 export const GRACE_DAYS = 7
 
