@@ -77,8 +77,9 @@ describe('BillingPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'Comece com 7 dias grátis' }),
     ).toBeInTheDocument()
-    expect(screen.getByText(/7 dias grátis para testar/)).toBeInTheDocument()
-    expect(screen.getByText(/Preço certo em cada peça/)).toBeInTheDocument()
+    // Empresa recém-criada: a tela confirma a criação e fecha o fluxo do cadastro.
+    expect(screen.getByText(/Empresa Estúdio 3D criada/)).toBeInTheDocument()
+    expect(screen.getByText(/Último passo: escolha o plano/)).toBeInTheDocument()
     expect(screen.getAllByText(/49,90/).length).toBeGreaterThan(0)
 
     const user = userEvent.setup()
@@ -89,6 +90,22 @@ describe('BillingPage', () => {
       expect(api.goTo).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/cs_test'),
     )
     expect(api.startCheckout).toHaveBeenCalledWith('org1', 'year')
+  })
+
+  it('quem acabou de criar a empresa não tem atalho para entrar no app', async () => {
+    api.getBillingStatus.mockResolvedValue(status())
+    renderPage()
+    await screen.findByRole('heading', { name: 'Comece com 7 dias grátis' })
+    expect(screen.queryByRole('link', { name: 'Abrir o Tera' })).not.toBeInTheDocument()
+  })
+
+  it('quem já foi assinante continua podendo abrir o app para exportar', async () => {
+    api.getBillingStatus.mockResolvedValue(
+      status({ status: 'canceled', trial_eligible: false, has_customer: true }),
+    )
+    renderPage()
+    expect(await screen.findByRole('link', { name: 'Abrir o Tera' })).toHaveAttribute('href', '/')
+    expect(screen.queryByText(/Empresa Estúdio 3D criada/)).not.toBeInTheDocument()
   })
 
   it('o cabeçalho tem a marca e a saída', async () => {

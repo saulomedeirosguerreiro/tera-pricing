@@ -127,6 +127,11 @@ export default function BillingPage() {
   const fixCard = data && ['past_due', 'unpaid'].includes(data.status) && data.has_customer
   const trial = data?.trial_eligible ?? true
   const plan = PLANS[interval]
+  // Empresa recém-criada: nunca teve assinatura, então não há o que consultar nem exportar.
+  const firstTime =
+    !!data &&
+    !data.has_customer &&
+    !['canceled', 'past_due', 'unpaid', 'incomplete'].includes(data.status)
 
   let body: React.ReactNode
   if (returning && !data?.has_access) {
@@ -221,7 +226,12 @@ export default function BillingPage() {
     body = (
       <>
         <div className="text-center">
-          {trial ? (
+          {firstTime ? (
+            <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-mint-soft px-3 py-1 text-[13px] font-semibold text-link-hover">
+              <Icon name="check" size={14} strokeWidth={2.6} />
+              Empresa {org.name} criada
+            </p>
+          ) : trial ? (
             <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-mint-soft px-3 py-1 text-[13px] font-semibold text-link-hover">
               <Icon name="zap" size={14} strokeWidth={2.4} />
               {TRIAL_DAYS} dias grátis para testar
@@ -231,9 +241,11 @@ export default function BillingPage() {
             {trial ? 'Comece com 7 dias grátis' : 'Assine o Tera'}
           </h1>
           <p className="mt-2.5 text-[15px] text-muted sm:text-base">
-            {trial
-              ? 'Preço certo em cada peça, orçamento com a sua marca e o financeiro no lugar. Cancele quando quiser.'
-              : `Cobrança hoje e automática a cada ${interval === 'month' ? 'mês' : 'ano'}. Cancele quando quiser.`}
+            {firstTime
+              ? 'Último passo: escolha o plano e comece o teste grátis. Preço certo em cada peça, orçamento com a sua marca e o financeiro no lugar.'
+              : trial
+                ? 'Preço certo em cada peça, orçamento com a sua marca e o financeiro no lugar. Cancele quando quiser.'
+                : `Cobrança hoje e automática a cada ${interval === 'month' ? 'mês' : 'ano'}. Cancele quando quiser.`}
           </p>
         </div>
 
@@ -252,7 +264,7 @@ export default function BillingPage() {
           </div>
         </div>
 
-        <Card className="mt-6 p-6 sm:p-8">
+        <Card className="mt-6 p-6 shadow-auth sm:p-8">
           <p className="text-[13px] font-semibold tracking-wider text-muted uppercase">
             Plano Tera · {plan.label}
           </p>
@@ -333,8 +345,17 @@ export default function BillingPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-ice bg-[radial-gradient(900px_420px_at_50%_-120px,var(--color-mint-tint),transparent)]">
-      <header className="border-b border-white/10 bg-ink">
+    <div className="relative min-h-dvh overflow-hidden bg-ice">
+      {/* Fundo decorativo: dois brilhos e uma malha de pontos que some na descida. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(760px_380px_at_50%_-80px,var(--color-mint-tint),transparent_70%),radial-gradient(620px_420px_at_8%_90%,rgba(37,125,224,0.07),transparent_70%)]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-16 h-[520px] [background-image:radial-gradient(var(--color-line)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,rgba(0,0,0,0.35),transparent)] opacity-60"
+      />
+      <header className="relative border-b border-white/10 bg-ink">
         <div className="mx-auto flex h-16 w-full max-w-[1100px] items-center justify-between gap-3 px-4 sm:px-8">
           <div className="flex min-w-0 items-center gap-2.5">
             <TeraLogo size={32} />
@@ -353,14 +374,14 @@ export default function BillingPage() {
           </button>
         </div>
       </header>
-      <main className="mx-auto max-w-[560px] px-4 pt-8 pb-[calc(3rem+env(safe-area-inset-bottom))] sm:pt-12">
+      <main className="relative mx-auto max-w-[560px] px-4 pt-8 pb-[calc(3rem+env(safe-area-inset-bottom))] sm:pt-12">
         {logoWarning ? (
           <p role="status" className="mb-4 text-[13px] text-warn-dark">
             {logoWarning}
           </p>
         ) : null}
         {body}
-        {data && !live && !data.exempt && !returning ? (
+        {data && !live && !data.exempt && !returning && !firstTime ? (
           <p className="mt-6 text-center text-[13px] text-muted">
             Quer só consultar ou exportar seus dados?{' '}
             <Link to="/" className="font-semibold text-link underline-offset-2 hover:underline">
