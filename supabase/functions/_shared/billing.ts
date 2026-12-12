@@ -353,7 +353,7 @@ async function orgOf(deps: BillingDeps, sub: StripeSubscription): Promise<string
 }
 
 /** Sincroniza a assinatura (sempre relida no Stripe) e manda as boas-vindas no início do teste. */
-async function syncFromStripe(deps: BillingDeps, subscriptionId: string, knownOrg?: string | null) {
+export async function syncFromStripe(deps: BillingDeps, subscriptionId: string, knownOrg?: string | null) {
   const sub = await deps.stripe.retrieveSubscription(subscriptionId)
   const organizationId = knownOrg ?? (await orgOf(deps, sub))
   if (!organizationId) return null

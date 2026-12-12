@@ -22,6 +22,28 @@ async function openUrl(fn: string, body: Record<string, unknown>): Promise<strin
   return data.url
 }
 
+/**
+ * Pede a sincronização da assinatura com o Stripe. Serve de rede de segurança quando o webhook
+ * atrasa ou falha: quem pagou não fica esperando um evento que pode não chegar.
+ */
+export async function syncBilling(organizationId: string): Promise<boolean> {
+  const result = await supabase.functions.invoke<{ status: string; hasAccess: boolean }>(
+    'billing-sync',
+    { body: { organizationId } },
+  )
+  const error: unknown = result.error
+  if (error) {
+    if (error instanceof FunctionsHttpError) {
+      const payload = (await (error.context as Response).json().catch(() => null)) as {
+        error?: string
+      } | null
+      if (payload?.error) throw new BillingError(payload.error)
+    }
+    throw error instanceof Error ? error : new Error('Falha ao conferir a assinatura.')
+  }
+  return result.data?.hasAccess ?? false
+}
+
 /** Checkout do Stripe (assinatura só com cartão). Devolve a URL para onde ir. */
 export function startCheckout(organizationId: string, interval: Interval): Promise<string> {
   return openUrl('billing-checkout', { organizationId, interval })

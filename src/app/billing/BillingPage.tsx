@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Button } from '../../components/Button'
 import { Icon, TeraLogo } from '../../components/icons'
@@ -7,7 +7,13 @@ import { LoadingScreen } from '../../components/LoadingScreen'
 import { canSeeCosts } from '../../components/layout/nav'
 import { Card } from '../../components/ui/Card'
 import { Segmented } from '../../components/ui/Segmented'
-import { BillingError, getBillingStatus, goTo, startCheckout } from '../../lib/api/billing'
+import {
+  BillingError,
+  getBillingStatus,
+  goTo,
+  startCheckout,
+  syncBilling,
+} from '../../lib/api/billing'
 import { type Interval, PLANS, TRIAL_DAYS } from '../../lib/billing/access'
 import { friendlyError } from '../../lib/errors'
 import { money } from '../../lib/format'
@@ -26,6 +32,8 @@ const FEATURES = [
 ]
 
 const POLL_MS = 2000
+/** Depois disso, paramos de esperar o webhook e perguntamos ao Stripe. */
+const SYNC_AFTER_MS = 6000
 const POLL_FOR_MS = 60_000
 
 /** Quanto se economiza no anual frente a 12 mensalidades (≈ 33%). */
@@ -63,6 +71,39 @@ export default function BillingPage() {
     if (!confirmed) return
     void refetch().then(() => navigate('/', { replace: true }))
   }, [confirmed, refetch, navigate])
+
+  const [syncing, setSyncing] = useState(false)
+  const [syncTried, setSyncTried] = useState(false)
+  const orgId = org?.id
+  const waiting = returning && !status.data?.has_access && !!orgId
+
+  const checkNow = useCallback(async () => {
+    if (!orgId) return
+    setSyncing(true)
+    setError(null)
+    try {
+      await syncBilling(orgId)
+    } catch (err) {
+      setError(
+        err instanceof BillingError
+          ? err.message
+          : friendlyError(err, 'Não foi possível conferir a assinatura agora.'),
+      )
+    } finally {
+      setSyncing(false)
+      void status.refetch()
+    }
+  }, [orgId, status])
+
+  // Se o webhook demorar, perguntamos ao Stripe por conta própria, uma vez, sem a pessoa pedir.
+  useEffect(() => {
+    if (!waiting || syncTried) return
+    const timer = setTimeout(() => {
+      setSyncTried(true)
+      void checkNow()
+    }, SYNC_AFTER_MS)
+    return () => clearTimeout(timer)
+  }, [waiting, syncTried, checkNow])
 
   if (!org || status.isLoading) return <LoadingScreen />
 
@@ -102,8 +143,21 @@ export default function BillingPage() {
         <p className="mt-2 text-sm text-muted" role="status">
           {status.dataUpdatedAt - startedAt < POLL_FOR_MS
             ? 'Estamos recebendo a confirmação do Stripe. Isso leva poucos segundos.'
-            : 'A confirmação está demorando mais que o normal. Atualize a página em instantes; se o pagamento foi feito, o acesso é liberado automaticamente.'}
+            : 'A confirmação está demorando mais que o normal. Se o pagamento foi feito, use o botão abaixo que conferimos direto no Stripe.'}
         </p>
+        <Button
+          variant="secondary"
+          className="mt-4"
+          disabled={syncing}
+          onClick={() => void checkNow()}
+        >
+          {syncing ? 'Conferindo…' : 'Verificar agora'}
+        </Button>
+        {error ? (
+          <p role="alert" className="mt-2 text-[13px] text-danger">
+            {error}
+          </p>
+        ) : null}
       </Card>
     )
   } else if (data?.exempt || (live && !returning)) {

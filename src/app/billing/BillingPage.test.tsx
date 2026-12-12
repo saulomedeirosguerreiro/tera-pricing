@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
   getBillingStatus: vi.fn(),
   startCheckout: vi.fn(),
   openBillingPortal: vi.fn(),
+  syncBilling: vi.fn(),
   goTo: vi.fn(),
 }))
 const refetch = vi.hoisted(() => vi.fn())
@@ -130,6 +131,22 @@ describe('BillingPage', () => {
       timeout: 5000,
     })
     expect(refetch).toHaveBeenCalled()
+  })
+
+  it('se o webhook falhar, dá para conferir no Stripe e entrar', async () => {
+    // Volta do Checkout sem acesso; depois da sincronização manual, com acesso.
+    api.getBillingStatus
+      .mockResolvedValueOnce(status({ status: 'none' }))
+      .mockResolvedValue(status({ status: 'trialing', has_access: true, has_customer: true }))
+    api.syncBilling.mockResolvedValue(true)
+    renderPage('/billing?checkout=ok')
+
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Verificar agora' }))
+    await waitFor(() => expect(api.syncBilling).toHaveBeenCalledWith('org1'))
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/', { replace: true }), {
+      timeout: 5000,
+    })
   })
 
   it('operador não assina', async () => {

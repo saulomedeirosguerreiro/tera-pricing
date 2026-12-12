@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router'
 import { Button } from '../../components/Button'
 import { Icon } from '../../components/icons'
 import { Sheet } from '../../components/ui/Sheet'
+import { BillingError, syncBilling } from '../../lib/api/billing'
+import { friendlyError } from '../../lib/errors'
 import { billingDate, daysWord, planAmount } from '../../lib/billing/access'
 import { money } from '../../lib/format'
 import { useOrg } from '../../lib/org/OrgProvider'
@@ -103,10 +105,31 @@ const BLOCKED_COPY: Record<string, { title: string; text: string }> = {
  */
 export function BlockedModal() {
   const navigate = useNavigate()
-  const { memberships, setActiveOrgId } = useOrg()
+  const { memberships, setActiveOrgId, refetch } = useOrg()
   const { org, access, canManage } = useBilling()
   const portal = usePortal(org?.id)
   const [exporting, setExporting] = useState(false)
+  const [checking, setChecking] = useState(false)
+  const [checkError, setCheckError] = useState<string | null>(null)
+
+  // Quem pagou e fechou a aba antes da confirmação cai aqui: dá para conferir no Stripe na hora,
+  // sem depender do webhook ter chegado.
+  async function checkNow(organizationId: string) {
+    setChecking(true)
+    setCheckError(null)
+    try {
+      await syncBilling(organizationId)
+      await refetch()
+    } catch (err) {
+      setCheckError(
+        err instanceof BillingError
+          ? err.message
+          : friendlyError(err, 'Não foi possível conferir a assinatura agora.'),
+      )
+    } finally {
+      setChecking(false)
+    }
+  }
 
   const blocked = !!org && !!access && !access.allowed
   if (!blocked) return null
@@ -144,6 +167,16 @@ export function BlockedModal() {
             </Button>
           )
         ) : null}
+        {canManage && org.stripe_customer_id ? (
+          <Button
+            size="lg"
+            variant="secondary"
+            disabled={checking}
+            onClick={() => void checkNow(org.id)}
+          >
+            {checking ? 'Conferindo…' : 'Já paguei, verificar'}
+          </Button>
+        ) : null}
         <Button
           size="lg"
           variant="secondary"
@@ -154,6 +187,7 @@ export function BlockedModal() {
           Exportar meus dados
         </Button>
         {portal.error ? <p className="text-[13px] text-danger">{portal.error}</p> : null}
+        {checkError ? <p className="text-[13px] text-danger">{checkError}</p> : null}
       </div>
 
       {exporting ? (

@@ -437,3 +437,7 @@ verify_jwt = false
 
 [functions.billing-jobs]
 verify_jwt = false
+
+# Rede de segurança do webhook: o app pede a sincronização da assinatura na volta do Checkout.
+[functions.billing-sync]
+verify_jwt = true
