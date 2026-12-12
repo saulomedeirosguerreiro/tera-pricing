@@ -7,6 +7,7 @@ import { useAuth } from '../../lib/auth/AuthProvider'
 import { useOrg } from '../../lib/org/OrgProvider'
 import { supabase } from '../../lib/supabase/client'
 import { SUPPORT_LABEL, supportWhatsappUrl } from '../../lib/support'
+import { setSupportHidden, useSupportHidden } from '../../lib/supportPreference'
 import { initials } from '../../lib/text'
 
 const ROW =
@@ -39,6 +40,7 @@ export default function ProfilePage() {
   const email = session?.user.email ?? ''
   const userName = displayNameFromEmail(email)
   const role = activeMembership?.role
+  const supportHidden = useSupportHidden()
 
   return (
     <PageBody width="max-w-[720px]">
@@ -118,6 +120,25 @@ export default function ProfilePage() {
               <span className="flex-1 font-semibold">Política de privacidade</span>
               <Icon name="chevronRight" size={16} className="text-dash" />
             </Link>
+            <div className={ROW}>
+              <RowIcon name="eye" />
+              <span className="flex-1 font-semibold">
+                Botão de atendimento
+                <span className="block text-[13px] font-normal text-muted">
+                  {supportHidden
+                    ? 'Está oculto nas telas do sistema.'
+                    : 'Aparece no canto de todas as telas.'}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setSupportHidden(!supportHidden)}
+                aria-pressed={!supportHidden}
+                className="inline-flex h-9 shrink-0 items-center rounded-lg border border-line-soft bg-white px-3 text-[13px] font-semibold text-ink hover:border-dash hover:bg-subtle focus-visible:outline-2 focus-visible:outline-mint-dark"
+              >
+                {supportHidden ? 'Mostrar' : 'Ocultar'}
+              </button>
+            </div>
           </div>
         </Card>
       </div>
