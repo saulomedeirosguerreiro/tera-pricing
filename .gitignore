@@ -30,3 +30,6 @@ yarn-error.log*
 
 # Estado local do plugin SQUAD-AI
 .squad/
+
+# Secrets locais das Edge Functions (modelo versionado: supabase/functions/.env.example)
+supabase/functions/.env
