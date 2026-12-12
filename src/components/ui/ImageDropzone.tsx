@@ -131,9 +131,11 @@ export function ImageDropzone({
 
   return (
     <div className={className}>
+      {/* Em caixas estreitas (o card do onboarding tem 440 px) o botão desce para a linha de
+          baixo, em vez de espremer o texto até sobrar uma palavra por linha. */}
       <div
         {...getRootProps({ 'aria-label': `${label}: arraste uma imagem aqui` })}
-        className={`flex min-h-[72px] items-center gap-3.5 rounded-xl border-[1.5px] border-dashed p-3.5 transition-colors ${stateClass}`}
+        className={`flex min-h-[72px] flex-wrap items-center gap-x-3.5 gap-y-3 rounded-xl border-[1.5px] border-dashed p-3.5 transition-colors ${stateClass}`}
       >
         <input {...getInputProps()} />
         <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-ice text-muted">
@@ -145,8 +147,8 @@ export function ImageDropzone({
             <Icon name={isDragActive ? 'download' : 'image'} size={22} />
           )}
         </span>
-        <span className="min-w-0 flex-1 text-[13px] text-muted">
-          <strong className="block truncate text-[15px] text-ink lg:text-sm">
+        <span className="min-w-[10rem] flex-1 text-[13px] text-muted">
+          <strong className={`block text-[15px] text-ink lg:text-sm ${fileName ? 'truncate' : ''}`}>
             {isDragActive ? 'Solte para usar esta imagem' : (fileName ?? label)}
           </strong>
           {blocked && !uploading && disabledHint ? (
@@ -154,10 +156,14 @@ export function ImageDropzone({
           ) : (
             <>
               {hint ? <span className="block">{hint}</span> : null}
-              <span className="hidden text-xs text-[#7b869b] sm:block">
-                Arraste a imagem aqui · {formats}
-              </span>
-              <span className="block text-xs text-[#7b869b] sm:hidden">{formats}</span>
+              {fileName ? null : (
+                <>
+                  <span className="hidden text-xs text-[#7b869b] sm:block">
+                    Arraste a imagem aqui · {formats}
+                  </span>
+                  <span className="block text-xs text-[#7b869b] sm:hidden">{formats}</span>
+                </>
+              )}
             </>
           )}
         </span>
@@ -165,7 +171,7 @@ export function ImageDropzone({
           type="button"
           onClick={open}
           disabled={blocked}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-line-soft bg-white px-3 text-[13px] font-semibold text-ink transition-colors hover:border-dash hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-9"
+          className="inline-flex min-h-11 shrink-0 grow items-center justify-center gap-1.5 rounded-lg border border-line-soft bg-white px-3 text-[13px] font-semibold text-ink transition-colors hover:border-dash hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark disabled:cursor-not-allowed disabled:opacity-50 sm:grow-0 lg:min-h-9"
         >
           <Icon name="upload" size={15} />
           {actionLabel}

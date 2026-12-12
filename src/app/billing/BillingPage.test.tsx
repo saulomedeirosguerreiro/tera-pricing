@@ -76,19 +76,25 @@ describe('BillingPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'Comece com 7 dias grátis' }),
     ).toBeInTheDocument()
-    expect(
-      screen.getByText('7 dias grátis. Cobrança automática depois. Cancele quando quiser.'),
-    ).toBeInTheDocument()
+    expect(screen.getByText(/7 dias grátis para testar/)).toBeInTheDocument()
+    expect(screen.getByText(/Preço certo em cada peça/)).toBeInTheDocument()
     expect(screen.getAllByText(/49,90/).length).toBeGreaterThan(0)
 
     const user = userEvent.setup()
-    await user.click(screen.getByRole('radio', { name: /Anual · economize cerca de 33%/ }))
+    await user.click(screen.getByRole('radio', { name: /Anual/ }))
     expect(screen.getAllByText(/399,90/).length).toBeGreaterThan(0)
     await user.click(screen.getByRole('button', { name: 'Começar 7 dias grátis' }))
     await waitFor(() =>
       expect(api.goTo).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/cs_test'),
     )
     expect(api.startCheckout).toHaveBeenCalledWith('org1', 'year')
+  })
+
+  it('o cabeçalho tem a marca e a saída', async () => {
+    api.getBillingStatus.mockResolvedValue(status())
+    renderPage()
+    expect(await screen.findByText('tera')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Sair/ })).toBeInTheDocument()
   })
 
   it('sem direito a teste (já usou): botão Assinar e cobrança imediata', async () => {

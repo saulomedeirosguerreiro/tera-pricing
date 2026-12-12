@@ -13,6 +13,7 @@ import { friendlyError } from '../../lib/errors'
 import { money } from '../../lib/format'
 import { useOrg } from '../../lib/org/OrgProvider'
 import { supabase } from '../../lib/supabase/client'
+import { supportWhatsappUrl } from '../../lib/support'
 import { usePortal } from './useBilling'
 import { DataExportList } from './DataExportList'
 
@@ -159,12 +160,18 @@ export default function BillingPage() {
     body = (
       <>
         <div className="text-center">
-          <h1 className="font-display text-[26px] font-bold tracking-tight text-ink sm:text-[32px]">
+          {trial ? (
+            <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-mint-soft px-3 py-1 text-[13px] font-semibold text-link-hover">
+              <Icon name="zap" size={14} strokeWidth={2.4} />
+              {TRIAL_DAYS} dias grátis para testar
+            </p>
+          ) : null}
+          <h1 className="font-display text-[28px] leading-tight font-bold tracking-tight text-ink sm:text-[36px]">
             {trial ? 'Comece com 7 dias grátis' : 'Assine o Tera'}
           </h1>
-          <p className="mt-2 text-[15px] text-muted">
+          <p className="mt-2.5 text-[15px] text-muted sm:text-base">
             {trial
-              ? `${TRIAL_DAYS} dias grátis. Cobrança automática depois. Cancele quando quiser.`
+              ? 'Preço certo em cada peça, orçamento com a sua marca e o financeiro no lugar. Cancele quando quiser.'
               : `Cobrança hoje e automática a cada ${interval === 'month' ? 'mês' : 'ano'}. Cancele quando quiser.`}
           </p>
         </div>
@@ -178,7 +185,7 @@ export default function BillingPage() {
               onChange={setPlanInterval}
               options={[
                 { value: 'month', label: 'Mensal' },
-                { value: 'year', label: `Anual · economize cerca de ${YEARLY_SAVING}%` },
+                { value: 'year', label: `Anual · −${YEARLY_SAVING}%` },
               ]}
             />
           </div>
@@ -199,7 +206,14 @@ export default function BillingPage() {
               ? `Equivale a ${money(Math.round((plan.amount / 12) * 100) / 100)} por mês, cobrado de uma vez.`
               : 'Cobrado todo mês no cartão.'}
           </p>
-          <ul className="mt-5 flex flex-col gap-2">
+          {interval === 'year' ? (
+            <p className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-mint-tint px-2.5 py-1 text-[13px] font-semibold text-link-hover">
+              <Icon name="check" size={14} strokeWidth={2.6} />
+              Você economiza {money(PLANS.month.amount * 12 - PLANS.year.amount)} no ano
+            </p>
+          ) : null}
+          <div className="mt-5 border-t border-divider pt-5" />
+          <ul className="flex flex-col gap-2.5">
             {FEATURES.map((feature) => (
               <li key={feature} className="flex items-start gap-2 text-sm text-ink">
                 <Icon
@@ -231,17 +245,42 @@ export default function BillingPage() {
               : `Pagamento com cartão de crédito, processado pelo Stripe.`}
           </p>
         </Card>
+
+        <ul className="mt-5 flex flex-col gap-2 text-[13px] text-muted sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-5">
+          <li className="flex items-center gap-2">
+            <Icon name="shield" size={15} strokeWidth={2} className="shrink-0 text-link" />
+            Pagamento seguro pelo Stripe
+          </li>
+          <li className="flex items-center gap-2">
+            <Icon name="check" size={15} strokeWidth={2.4} className="shrink-0 text-link" />
+            Cancele quando quiser, sem multa
+          </li>
+          <li>
+            <a
+              href={supportWhatsappUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-mint-dark"
+            >
+              <Icon name="message" size={15} strokeWidth={2} className="shrink-0 text-link" />
+              Dúvidas? Fale no WhatsApp
+            </a>
+          </li>
+        </ul>
       </>
     )
   }
 
   return (
-    <div className="min-h-dvh bg-ice">
-      <header className="bg-ink">
-        <div className="mx-auto flex h-16 max-w-[560px] items-center justify-between gap-3 px-4 sm:px-8">
-          <div className="flex min-w-0 items-center gap-3">
+    <div className="min-h-dvh bg-ice bg-[radial-gradient(900px_420px_at_50%_-120px,var(--color-mint-tint),transparent)]">
+      <header className="border-b border-white/10 bg-ink">
+        <div className="mx-auto flex h-16 w-full max-w-[1100px] items-center justify-between gap-3 px-4 sm:px-8">
+          <div className="flex min-w-0 items-center gap-2.5">
             <TeraLogo size={32} />
-            <span className="truncate text-sm font-semibold text-white">{org.name}</span>
+            <span className="font-display text-xl font-bold tracking-tight text-white">tera</span>
+            <span className="hidden min-w-0 truncate border-l border-white/15 pl-2.5 text-sm text-on-dark-2 sm:block">
+              {org.name}
+            </span>
           </div>
           <button
             type="button"
