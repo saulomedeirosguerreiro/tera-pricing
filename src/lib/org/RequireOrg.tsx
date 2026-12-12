@@ -5,7 +5,7 @@ import { useOrg } from './OrgProvider'
 import { LoadingScreen } from '../../components/LoadingScreen'
 
 /** UX-only guard: sends a signed-in user with zero organizations into onboarding — or back to the
- *  invite they opened in this browser (e.g. after confirming the signup email), so an invited
+ *  invite they opened in this browser (e.g. right after signing up), so an invited
  *  collaborator never ends up creating a company of their own. */
 export function RequireOrg({ children }: { children: ReactNode }) {
   const { memberships, loading } = useOrg()

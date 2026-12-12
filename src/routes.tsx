@@ -8,6 +8,9 @@ import SignupPage from './app/auth/signup/SignupPage'
 import ResetPasswordPage from './app/auth/reset-password/ResetPasswordPage'
 import UpdatePasswordPage from './app/auth/update-password/UpdatePasswordPage'
 import OnboardingPage from './app/onboarding/OnboardingPage'
+import TermsPage from './app/legal/TermsPage'
+import PrivacyPage from './app/legal/PrivacyPage'
+import ProfilePage from './app/profile/ProfilePage'
 import BillingPage from './app/billing/BillingPage'
 import ProductsPage from './app/products/ProductsPage'
 import ProductFormPage from './app/products/ProductFormPage'
@@ -35,6 +38,10 @@ export const router = createBrowserRouter([
   { path: '/auth/update-password', element: <UpdatePasswordPage /> },
   // Public: shows the invite before login/signup (see AcceptInvitePage).
   { path: '/invite/:token', element: <AcceptInvitePage /> },
+  // Public on purpose: the legal pages are linked from the login screen, from inside the app and
+  // from the Stripe customer portal.
+  { path: '/termos', element: <TermsPage /> },
+  { path: '/privacidade', element: <PrivacyPage /> },
   {
     path: '/onboarding',
     element: (
@@ -92,6 +99,7 @@ export const router = createBrowserRouter([
       { path: '/finance', element: <FinancePage /> },
       { path: '/calculator', element: <LeadTimeCalculatorPage /> },
       { path: '/settings', element: <SettingsPage /> },
+      { path: '/perfil', element: <ProfilePage /> },
     ],
   },
 ])

@@ -19,10 +19,11 @@ escrito no projeto remoto (`xjpmdbencredhzlgnylv`).
 
 ## 2. Decisões tomadas nesta fase (sem perguntar, registradas para revisão)
 
-1. **Confirmação de e-mail no cadastro**: o stack local tem `auth.email.enable_confirmations =
-false`, então `signUp()` já devolve uma sessão usável imediatamente. A tela de cadastro trata
-   os dois casos (com e sem confirmação) verificando se `data.session` voltou preenchida — assim
-   o mesmo código funciona sem alteração se um ambiente de produção ligar a confirmação depois.
+1. **Sem confirmação de e-mail no cadastro** (revisto em 12/12/2026): `auth.email.enable_confirmations`
+   fica `false` no local **e no projeto remoto**, então `signUp()` devolve a sessão na hora e a
+   pessoa cai direto no onboarding. A tela de cadastro não tem mais etapa de confirmação nem
+   reenvio; se um ambiente ligar a confirmação de novo, ela tenta `signInWithPassword` logo após
+   o cadastro e, falhando, mostra a mensagem de `email not confirmed` de `src/lib/errors.ts`.
 2. **Convite por link manual**: `create_invitation()` devolve o token em texto puro uma única vez;
    a tela de equipe mostra esse link com um botão "copiar", sem enviar e-mail automaticamente
    (decisão já confirmada na Fase 0).
@@ -39,8 +40,8 @@ false`, então `signUp()` já devolve uma sessão usável imediatamente. A tela 
    app. Revisar se uma Fase futura expõe o slug publicamente.
 6. **`config.toml`**: `auth.site_url` e `auth.additional_redirect_urls` passaram de
    `http://127.0.0.1:3000` (porta de um gerador antigo) para `http://localhost:5173` (porta real
-   do Vite) + `http://localhost:5173/auth/update-password`, para os links de confirmação/recuperação
-   funcionarem no dev server local.
+   do Vite) + `http://localhost:5173/auth/update-password`, para o link de recuperação de senha
+   funcionar no dev server local.
 
 ## 3. Como foi validado (de verdade, contra o stack local — não só mockado)
 
@@ -95,7 +96,6 @@ recarrega a configuração dos containers de serviço (auth, storage etc.).
 
 1. O slug da organização (item 2.5 acima) deveria ser escolhido pelo usuário no onboarding, ou
    continuar invisível/gerado?
-2. Quando o projeto remoto (`xjpmdbencredhzlgnylv`) for linkado de fato, o provedor de e-mail do
-   GoTrue hospedado precisa ser configurado (SMTP próprio) para confirmação de cadastro e
-   recuperação de senha funcionarem fora do Mailpit local — isso é uma decisão de infraestrutura
-   de produção, não bloqueia a Fase 2c.
+2. ~~SMTP do projeto remoto~~ — feito: Resend configurado no painel (ver `docs/07-producao.md`).
+   O e-mail transacional cobre recuperação de senha, convites e avisos de cobrança; o cadastro
+   não envia mais e-mail de confirmação.

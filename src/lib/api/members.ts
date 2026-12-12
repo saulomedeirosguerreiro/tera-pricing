@@ -126,8 +126,8 @@ export function emailShareUrl(email: string, orgName: string, message: string): 
   return `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`
 }
 
-// The invite token survives login/signup/email confirmation in this browser, so a new user who
-// lands on "/" after confirming is sent back to the invite instead of creating a company.
+// The invite token survives login/signup in this browser, so a new user who
+// lands on "/" right after signing up is sent back to the invite instead of creating a company.
 const PENDING_INVITE_KEY = 'tera.pendingInvite'
 
 export function rememberInvite(token: string): void {

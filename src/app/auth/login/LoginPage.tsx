@@ -7,6 +7,7 @@ import { Button, buttonClass } from '../../../components/Button'
 import { Icon } from '../../../components/icons'
 import { peekInvitation } from '../../../lib/api/members'
 import { supabase } from '../../../lib/supabase/client'
+import { supportWhatsappUrl } from '../../../lib/support'
 import { loginSchema, type LoginInput } from '../../../lib/validation/auth'
 import { AuthField } from '../components/AuthField'
 import { AuthLayout } from '../components/AuthLayout'
@@ -60,7 +61,25 @@ export default function LoginPage() {
       tallMobileHero
       heroTitle="Preço certo para cada peça impressa."
       heroSubtitle="Filamento, energia, desgaste da máquina, trocas de cor e impostos no mesmo cálculo — com tabela B2B pronta para enviar."
-      footer={`© ${new Date().getFullYear()} tera`}
+      footer={
+        <span className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+          <span>© {new Date().getFullYear()} tera</span>
+          <Link to="/termos" className="hover:text-ink">
+            Termos de uso
+          </Link>
+          <Link to="/privacidade" className="hover:text-ink">
+            Privacidade
+          </Link>
+          <a
+            href={supportWhatsappUrl('Olá! Preciso de ajuda com o tera.')}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-ink"
+          >
+            Atendimento no WhatsApp
+          </a>
+        </span>
+      }
     >
       <form
         onSubmit={(e) => void handleSubmit(onSubmit)(e)}

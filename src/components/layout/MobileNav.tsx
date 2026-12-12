@@ -1,11 +1,11 @@
 import { AnimatePresence, type Variants } from 'motion/react'
 import * as m from 'motion/react-m'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router'
 import { useAuth } from '../../lib/auth/AuthProvider'
 import { useOrg } from '../../lib/org/OrgProvider'
-import { supabase } from '../../lib/supabase/client'
 import { Icon, TeraLogo, type IconName } from '../icons'
+import { AccountSheet } from './AccountSheet'
 import { DURATION, EASE_OUT, slideSpring, TAP_SCALE } from '../../lib/motion/tokens'
 import { initials } from '../../lib/text'
 import { useNotifications } from '../../lib/notifications/useNotifications'
@@ -125,8 +125,9 @@ export function MobileMenu({
   onNotifications: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const [accountOpen, setAccountOpen] = useState(false)
   const { session } = useAuth()
-  const { memberships, activeMembership, setActiveOrgId } = useOrg()
+  const { activeMembership } = useOrg()
   const org = activeMembership?.organization
   const role = activeMembership?.role
   const userName = displayNameFromEmail(session?.user.email)
@@ -160,195 +161,192 @@ export function MobileMenu({
   }
 
   return (
-    <dialog
-      ref={ref}
-      aria-label="Menu"
-      onClose={onClose}
-      onCancel={(e) => {
-        e.preventDefault()
-        onClose()
-      }}
-      className="m-0 h-full max-h-none w-full max-w-none bg-transparent p-0 text-white backdrop:bg-transparent open:flex open:flex-col lg:hidden [&:not([open])]:hidden"
-    >
-      <AnimatePresence onExitComplete={closeDialog}>
-        {open ? (
-          <m.div
-            key="menu"
-            variants={menuPanel}
-            initial="hidden"
-            animate="shown"
-            exit="gone"
-            className="no-scrollbar flex flex-1 flex-col overflow-y-auto bg-ink px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
-          >
-            <m.div variants={menuBlock} className="mb-5 flex items-center justify-between">
-              <span className="flex items-center gap-2.5">
-                <TeraLogo size={40} />
-                <span className="font-display text-[22px] font-bold">tera</span>
-              </span>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Fechar menu"
-                className="flex h-11 w-11 items-center justify-center rounded-xl text-on-dark hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-mint"
-              >
-                <Icon name="close" size={22} />
-              </button>
-            </m.div>
-
-            {org ? (
-              <m.div
-                variants={menuBlock}
-                className="mb-4 flex min-h-16 items-center gap-3 rounded-2xl bg-ink-2 px-3"
-              >
-                <span
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink-3 text-sm font-bold"
-                  aria-hidden="true"
-                >
-                  {initials(org.name)}
-                </span>
-                <div className="min-w-0 flex-1">
-                  {memberships.length > 1 ? (
-                    <label className="block">
-                      <span className="sr-only">Trocar organização</span>
-                      <select
-                        value={org.id}
-                        onChange={(e) => setActiveOrgId(e.target.value)}
-                        className="w-full bg-transparent text-[15px] font-semibold text-white outline-none focus-visible:outline-2 focus-visible:outline-mint [&>option]:text-ink"
-                      >
-                        {memberships.map((m) => (
-                          <option key={m.organizationId} value={m.organizationId}>
-                            {m.organization.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  ) : (
-                    <p className="truncate text-[15px] font-semibold">{org.name}</p>
-                  )}
-                  <p className="text-[13px] text-on-dark-2">{role ? ROLE_LABEL[role] : ''}</p>
-                </div>
-              </m.div>
-            ) : null}
-
-            <m.button
-              variants={menuBlock}
-              type="button"
-              onClick={() => {
-                onClose()
-                onSearch()
-              }}
-              className="mb-4 flex h-12 items-center gap-2 rounded-xl bg-white/8 px-3 text-left text-[15px] text-on-dark focus-visible:outline-2 focus-visible:outline-mint"
+    <>
+      <dialog
+        ref={ref}
+        aria-label="Menu"
+        onClose={onClose}
+        onCancel={(e) => {
+          e.preventDefault()
+          onClose()
+        }}
+        className="m-0 h-full max-h-none w-full max-w-none bg-transparent p-0 text-white backdrop:bg-transparent open:flex open:flex-col lg:hidden [&:not([open])]:hidden"
+      >
+        <AnimatePresence onExitComplete={closeDialog}>
+          {open ? (
+            <m.div
+              key="menu"
+              variants={menuPanel}
+              initial="hidden"
+              animate="shown"
+              exit="gone"
+              className="no-scrollbar flex flex-1 flex-col overflow-y-auto bg-ink px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
             >
-              <Icon name="search" size={20} />
-              Buscar produtos, clientes, orçamentos…
-            </m.button>
+              <m.div variants={menuBlock} className="mb-5 flex items-center justify-between">
+                <span className="flex items-center gap-2.5">
+                  <TeraLogo size={40} />
+                  <span className="font-display text-[22px] font-bold">tera</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Fechar menu"
+                  className="flex h-11 w-11 items-center justify-center rounded-xl text-on-dark hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-mint"
+                >
+                  <Icon name="close" size={22} />
+                </button>
+              </m.div>
 
-            {notifications.enabled ? (
+              {org ? (
+                <m.div variants={menuBlock}>
+                  {/* Mesma porta do desktop: o card da empresa abre o menu da conta. */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose()
+                      setAccountOpen(true)
+                    }}
+                    aria-haspopup="dialog"
+                    aria-label={`Sua conta — ${org.name}`}
+                    className="mb-4 flex min-h-16 w-full items-center gap-3 rounded-2xl bg-ink-2 px-3 text-left hover:bg-ink-3 focus-visible:outline-2 focus-visible:outline-mint"
+                  >
+                    <span
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink-3 text-sm font-bold"
+                      aria-hidden="true"
+                    >
+                      {initials(org.name)}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[15px] font-semibold">{org.name}</p>
+                      <p className="text-[13px] text-on-dark-2">{role ? ROLE_LABEL[role] : ''}</p>
+                    </div>
+                    <Icon name="chevronsUpDown" size={18} className="shrink-0 text-on-dark-2" />
+                  </button>
+                </m.div>
+              ) : null}
+
               <m.button
                 variants={menuBlock}
                 type="button"
                 onClick={() => {
                   onClose()
-                  onNotifications()
+                  onSearch()
                 }}
-                className="mb-4 flex min-h-12 items-center gap-3 rounded-xl bg-white/8 px-3 text-left text-[15px] text-on-dark focus-visible:outline-2 focus-visible:outline-mint"
+                className="mb-4 flex h-12 items-center gap-2 rounded-xl bg-white/8 px-3 text-left text-[15px] text-on-dark focus-visible:outline-2 focus-visible:outline-mint"
               >
-                <Icon name="bell" size={20} />
-                <span className="flex-1">Notificações</span>
-                {notifications.unread > 0 ? (
-                  <span className="rounded-full bg-bad px-2 py-0.5 text-xs font-bold text-white">
-                    {unreadLabel(notifications.unread)}
-                    <span className="sr-only"> não lidas</span>
-                  </span>
-                ) : null}
+                <Icon name="search" size={20} />
+                Buscar produtos, clientes, orçamentos…
               </m.button>
-            ) : null}
 
-            <nav aria-label="Navegação principal" className="flex flex-col">
-              <m.div variants={menuBlock} className="mb-2 grid grid-cols-2 gap-2.5">
-                {shortcuts.map((item) => (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    onClick={onClose}
-                    className={({ isActive }) =>
-                      `flex min-h-16 items-center gap-2.5 rounded-xl px-3.5 text-[15px] font-semibold focus-visible:outline-2 focus-visible:outline-mint ${isActive ? 'bg-mint/16 text-white' : 'bg-ink-2 text-white'}`
-                    }
-                  >
-                    <Icon name={item.icon} size={22} className="text-mint" />
-                    {item.label}
-                  </NavLink>
-                ))}
-              </m.div>
-              {groups.map((group) => (
-                <m.div
+              {notifications.enabled ? (
+                <m.button
                   variants={menuBlock}
-                  key={group.key}
-                  role="group"
-                  aria-label={group.label ?? undefined}
+                  type="button"
+                  onClick={() => {
+                    onClose()
+                    onNotifications()
+                  }}
+                  className="mb-4 flex min-h-12 items-center gap-3 rounded-xl bg-white/8 px-3 text-left text-[15px] text-on-dark focus-visible:outline-2 focus-visible:outline-mint"
                 >
-                  {group.label ? (
-                    <p className="px-1 pt-4 pb-1 text-[11px] font-semibold tracking-wider text-on-dark-2 uppercase">
-                      {group.label}
-                    </p>
+                  <Icon name="bell" size={20} />
+                  <span className="flex-1">Notificações</span>
+                  {notifications.unread > 0 ? (
+                    <span className="rounded-full bg-bad px-2 py-0.5 text-xs font-bold text-white">
+                      {unreadLabel(notifications.unread)}
+                      <span className="sr-only"> não lidas</span>
+                    </span>
                   ) : null}
-                  {group.items.map((item) => (
+                </m.button>
+              ) : null}
+
+              <nav aria-label="Navegação principal" className="flex flex-col">
+                <m.div variants={menuBlock} className="mb-2 grid grid-cols-2 gap-2.5">
+                  {shortcuts.map((item) => (
                     <NavLink
                       key={item.to}
                       to={item.to}
-                      end={item.to === '/'}
                       onClick={onClose}
                       className={({ isActive }) =>
-                        `flex min-h-[52px] items-center gap-3 rounded-xl px-2 text-base focus-visible:outline-2 focus-visible:outline-mint ${isActive ? 'bg-mint/12 font-semibold text-white' : 'text-on-dark'}`
+                        `flex min-h-16 items-center gap-2.5 rounded-xl px-3.5 text-[15px] font-semibold focus-visible:outline-2 focus-visible:outline-mint ${isActive ? 'bg-mint/16 text-white' : 'bg-ink-2 text-white'}`
                       }
                     >
-                      {({ isActive }) => (
-                        <>
-                          <Icon
-                            name={item.icon}
-                            size={22}
-                            className={isActive ? 'text-mint' : ''}
-                          />
-                          <span className="flex-1">{item.label}</span>
-                          <Icon name="chevronRight" size={18} className="text-on-dark-2" />
-                        </>
-                      )}
+                      <Icon name={item.icon} size={22} className="text-mint" />
+                      {item.label}
                     </NavLink>
                   ))}
                 </m.div>
-              ))}
-            </nav>
+                {groups.map((group) => (
+                  <m.div
+                    variants={menuBlock}
+                    key={group.key}
+                    role="group"
+                    aria-label={group.label ?? undefined}
+                  >
+                    {group.label ? (
+                      <p className="px-1 pt-4 pb-1 text-[11px] font-semibold tracking-wider text-on-dark-2 uppercase">
+                        {group.label}
+                      </p>
+                    ) : null}
+                    {group.items.map((item) => (
+                      <NavLink
+                        key={item.to}
+                        to={item.to}
+                        end={item.to === '/'}
+                        onClick={onClose}
+                        className={({ isActive }) =>
+                          `flex min-h-[52px] items-center gap-3 rounded-xl px-2 text-base focus-visible:outline-2 focus-visible:outline-mint ${isActive ? 'bg-mint/12 font-semibold text-white' : 'text-on-dark'}`
+                        }
+                      >
+                        {({ isActive }) => (
+                          <>
+                            <Icon
+                              name={item.icon}
+                              size={22}
+                              className={isActive ? 'text-mint' : ''}
+                            />
+                            <span className="flex-1">{item.label}</span>
+                            <Icon name="chevronRight" size={18} className="text-on-dark-2" />
+                          </>
+                        )}
+                      </NavLink>
+                    ))}
+                  </m.div>
+                ))}
+              </nav>
 
-            <span className="flex-1" />
+              <span className="flex-1" />
 
-            <m.div
-              variants={menuBlock}
-              className="mt-6 flex flex-col gap-3 border-t border-white/10 pt-4"
-            >
-              <div className="flex items-center gap-3">
-                <span
-                  className="flex h-11 w-11 items-center justify-center rounded-full bg-mint text-sm font-bold text-ink"
-                  aria-hidden="true"
-                >
-                  {initials(userName)}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[15px] font-semibold">{userName}</p>
-                  <p className="text-[13px] text-on-dark-2">{role ? ROLE_LABEL[role] : ''}</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => void supabase.auth.signOut()}
-                className="flex h-12 items-center justify-center gap-2.5 rounded-xl border border-white/20 px-4 text-[15px] font-semibold hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-mint"
+              <m.div
+                variants={menuBlock}
+                className="mt-6 flex flex-col gap-3 border-t border-white/10 pt-4"
               >
-                <Icon name="logout" size={18} />
-                Sair da conta
-              </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose()
+                    setAccountOpen(true)
+                  }}
+                  aria-haspopup="dialog"
+                  className="flex items-center gap-3 rounded-2xl px-1 py-1 text-left hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-mint"
+                >
+                  <span
+                    className="flex h-11 w-11 items-center justify-center rounded-full bg-mint text-sm font-bold text-ink"
+                    aria-hidden="true"
+                  >
+                    {initials(userName)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[15px] font-semibold">{userName}</p>
+                    <p className="text-[13px] text-on-dark-2">Ver conta e sair</p>
+                  </div>
+                  <Icon name="chevronRight" size={18} className="shrink-0 text-on-dark-2" />
+                </button>
+              </m.div>
             </m.div>
-          </m.div>
-        ) : null}
-      </AnimatePresence>
-    </dialog>
+          ) : null}
+        </AnimatePresence>
+      </dialog>
+      {accountOpen ? <AccountSheet open onClose={() => setAccountOpen(false)} /> : null}
+    </>
   )
 }

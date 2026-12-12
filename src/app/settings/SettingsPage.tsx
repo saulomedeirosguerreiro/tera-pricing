@@ -8,6 +8,7 @@ import { listMembers } from '../../lib/api/members'
 import { listOperationProfiles } from '../../lib/api/operationProfiles'
 import { useOrg } from '../../lib/org/OrgProvider'
 import { supabase } from '../../lib/supabase/client'
+import { SUPPORT_LABEL, supportWhatsappUrl } from '../../lib/support'
 import { useIsDesktop } from '../customers/useIsDesktop'
 import { BillingSection } from './BillingSection'
 import { BrandSection } from './BrandSection'
@@ -217,6 +218,11 @@ function SettingsMenu({
       ) : null}
 
       <MenuGroup title="Conta">
+        <Link to="/perfil" className={ROW}>
+          <RowIcon name="badge" />
+          <span className="flex-1 text-[15px] font-semibold text-ink">Meu perfil</span>
+          <Icon name="chevronRight" size={16} className="text-[#7b869b]" />
+        </Link>
         <Link to="/reset-password" className={ROW}>
           <span className="flex-1 text-[15px] font-semibold text-ink">Alterar senha</span>
           <Icon name="chevronRight" size={16} className="text-[#7b869b]" />
@@ -224,6 +230,33 @@ function SettingsMenu({
         <button type="button" className={ROW} onClick={() => void supabase.auth.signOut()}>
           <span className="flex-1 text-[15px] font-semibold text-danger">Sair da conta</span>
         </button>
+      </MenuGroup>
+
+      <MenuGroup title="Sobre">
+        <a
+          href={supportWhatsappUrl('Olá! Preciso de ajuda com o tera.')}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={ROW}
+        >
+          <RowIcon name="message" />
+          <span className="flex-1 text-[15px] font-semibold text-ink">
+            Falar com o atendimento
+            <span className="block text-[13px] font-normal text-muted">
+              WhatsApp {SUPPORT_LABEL}
+            </span>
+          </span>
+        </a>
+        <Link to="/termos" className={ROW}>
+          <RowIcon name="file" />
+          <span className="flex-1 text-[15px] font-semibold text-ink">Termos de uso</span>
+          <Icon name="chevronRight" size={16} className="text-[#7b869b]" />
+        </Link>
+        <Link to="/privacidade" className={ROW}>
+          <RowIcon name="shield" />
+          <span className="flex-1 text-[15px] font-semibold text-ink">Política de privacidade</span>
+          <Icon name="chevronRight" size={16} className="text-[#7b869b]" />
+        </Link>
       </MenuGroup>
     </div>
   )

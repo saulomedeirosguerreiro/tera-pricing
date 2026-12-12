@@ -68,10 +68,10 @@ describe('cadastro com convite', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }))
 
       await waitFor(() => expect(screen.getByText('tela do convite')).toBeInTheDocument())
+      // Sem confirmação de e-mail não há link para redirecionar: o signUp já devolve sessão.
       expect(api.signUp).toHaveBeenCalledWith({
         email: 'ana@x.com',
         password: 'Segura#2026',
-        options: { emailRedirectTo: `${window.location.origin}/invite/tok` },
       })
     },
   )

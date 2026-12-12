@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -31,6 +31,8 @@ function renderSidebar() {
   )
 }
 
+const accountCard = () => screen.getByRole('button', { name: 'Sua conta — Oficina' })
+
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
@@ -38,20 +40,28 @@ afterEach(() => {
 })
 
 describe('Sidebar', () => {
-  it('a saída tem rótulo visível e desloga', async () => {
+  it('o card da empresa abre o menu da conta, com quem está logado e a saída', async () => {
     renderSidebar()
-    const sair = screen.getByRole('button', { name: 'Sair da conta' })
-    expect(sair).toHaveTextContent('Sair da conta')
+    // O <dialog> existe sempre; fechado, não tem o atributo open.
+    expect(screen.getByRole('dialog', { hidden: true })).not.toHaveAttribute('open')
 
-    await userEvent.click(sair)
+    await userEvent.click(accountCard())
+    const menu = screen.getByRole('dialog', { hidden: true })
+    expect(within(menu).getByText('Ana Souza')).toBeInTheDocument()
+    expect(within(menu).getByText('ana.souza@exemplo.com')).toBeInTheDocument()
+    expect(within(menu).getByRole('link', { name: /Meu perfil/ })).toHaveAttribute(
+      'href',
+      '/perfil',
+    )
+
+    await userEvent.click(within(menu).getByRole('button', { name: /Sair da conta/ }))
     expect(api.signOut).toHaveBeenCalled()
   })
 
-  it('recolhida, a saída continua acessível pelo nome', async () => {
+  it('recolhida, o card continua abrindo o menu', async () => {
     renderSidebar()
     await userEvent.click(screen.getByRole('button', { name: 'Recolher menu' }))
-    expect(screen.getByRole('button', { name: 'Sair da conta' })).toBeInTheDocument()
-    // O nome de quem está logado não some para quem usa leitor de tela.
-    expect(screen.getByText('Ana Souza, Proprietário')).toBeInTheDocument()
+    await userEvent.click(accountCard())
+    expect(screen.getByRole('dialog', { hidden: true })).toHaveAttribute('open')
   })
 })

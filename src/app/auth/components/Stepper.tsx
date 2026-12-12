@@ -1,9 +1,9 @@
-const STEPS = ['Conta', 'E-mail', 'Empresa', 'Pronto'] as const
+const STEPS = ['Conta', 'Empresa', 'Pronto'] as const
 
-/** Etapas do cadastro; `current` é o índice (0–3) da etapa ativa. */
-export function Stepper({ current }: { current: 0 | 1 | 2 | 3 }) {
+/** Etapas do cadastro; `current` é o índice (0–2) da etapa ativa. */
+export function Stepper({ current }: { current: 0 | 1 | 2 }) {
   return (
-    <ol aria-label="Etapas do cadastro" className="grid w-full grid-cols-4 gap-2">
+    <ol aria-label="Etapas do cadastro" className="grid w-full grid-cols-3 gap-2">
       {STEPS.map((label, i) => {
         const done = i < current
         const active = i === current

@@ -6,6 +6,7 @@ import { MobileMenu, MobileTabBar } from './layout/MobileNav'
 import { NotificationsSheet } from './layout/NotificationBell'
 import { CrumbProvider } from './layout/PageCrumb'
 import { Sidebar } from './layout/Sidebar'
+import { SupportButton } from './layout/SupportButton'
 import { TopBar } from './layout/TopBar'
 import { ConfirmProvider } from './ui/ConfirmDialog'
 
@@ -54,6 +55,7 @@ export function AppLayout() {
         />
         <NotificationsSheet open={notificationsOpen} onClose={() => setNotificationsOpen(false)} />
         <CommandPalette open={searchOpen} onClose={() => setSearchOpen(false)} />
+        <SupportButton />
         {/* Sem assinatura ativa: o painel abre como <dialog> modal, que já deixa o resto inerte. */}
         <BlockedModal />
       </ConfirmProvider>

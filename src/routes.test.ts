@@ -28,6 +28,9 @@ describe('router', () => {
         '/sales',
         '/finance',
         '/settings',
+        '/perfil',
+        '/termos',
+        '/privacidade',
       ]),
     )
   })

@@ -21,7 +21,7 @@ import { FormError, FormHeading, StatusBadgeIcon } from '../auth/components/Form
 /**
  * Public page: shows which company and role the link is for, then lets the person create an
  * account, sign in, or (already signed in with the invited email) join. The token is kept in
- * localStorage so signup + email confirmation in this browser lead back here.
+ * localStorage so signup in this browser leads back here.
  */
 export default function AcceptInvitePage() {
   const { token = '' } = useParams<{ token: string }>()

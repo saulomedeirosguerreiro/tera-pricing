@@ -6,13 +6,12 @@ import { Link, NavLink } from 'react-router'
 import { publicAssetUrl } from '../../lib/api/organizations'
 import { listOperationProfiles } from '../../lib/api/operationProfiles'
 import { listQuotes } from '../../lib/api/quotes'
-import { useAuth } from '../../lib/auth/AuthProvider'
 import { useOrg } from '../../lib/org/OrgProvider'
-import { supabase } from '../../lib/supabase/client'
 import { Icon, TeraLogo } from '../icons'
+import { AccountSheet } from './AccountSheet'
 import { slideSpring } from '../../lib/motion/tokens'
 import { initials } from '../../lib/text'
-import { canSeeCosts, displayNameFromEmail, navGroupsFor, ROLE_LABEL } from './nav'
+import { canSeeCosts, navGroupsFor, ROLE_LABEL } from './nav'
 
 const COLLAPSED_KEY = 'tera:sidebarCollapsed'
 
@@ -58,9 +57,9 @@ function Reveal({
 
 /** Menu lateral do desktop (≥ lg): 248 px aberto, 76 px recolhido, estado salvo no navegador. */
 export function Sidebar() {
+  const [accountOpen, setAccountOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(readCollapsed)
-  const { session } = useAuth()
-  const { memberships, activeMembership, setActiveOrgId } = useOrg()
+  const { activeMembership } = useOrg()
   const org = activeMembership?.organization
   const role = activeMembership?.role
   const showCosts = canSeeCosts(role)
@@ -91,8 +90,6 @@ export function Sidebar() {
       return next
     })
   }
-
-  const userName = displayNameFromEmail(session?.user.email)
 
   return (
     <m.aside
@@ -128,49 +125,38 @@ export function Sidebar() {
         </div>
 
         {org ? (
-          <div
-            className={`mb-2 shrink-0 rounded-[10px] bg-ink-2 ${collapsed ? 'p-1.5' : 'px-2.5 py-2'}`}
+          // O card da empresa é a porta da conta: abre o menu com perfil, troca de empresa,
+          // documentos, atendimento e a saída.
+          <button
+            type="button"
+            onClick={() => setAccountOpen(true)}
+            aria-haspopup="dialog"
+            aria-label={`Sua conta — ${org.name}`}
+            title={collapsed ? org.name : undefined}
+            className={`mb-2 flex shrink-0 items-center gap-2.5 rounded-[10px] bg-ink-2 text-left transition-colors hover:bg-ink-3 focus-visible:outline-2 focus-visible:outline-mint ${collapsed ? 'justify-center p-1.5' : 'px-2.5 py-2'}`}
           >
-            <div className="flex items-center gap-2.5">
-              {org.logo_path ? (
-                <img
-                  src={publicAssetUrl(org.logo_path)}
-                  alt=""
-                  title={collapsed ? org.name : undefined}
-                  className="h-7 w-7 shrink-0 rounded-lg bg-white object-contain"
-                />
-              ) : (
-                <span
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ink-3 text-[11px] font-bold"
-                  title={collapsed ? org.name : undefined}
-                  aria-hidden="true"
-                >
-                  {initials(org.name)}
-                </span>
-              )}
-              <Reveal show={!collapsed} className="min-w-0 flex-1">
-                {memberships.length > 1 ? (
-                  <label className="block">
-                    <span className="sr-only">Empresa ativa</span>
-                    <select
-                      value={org.id}
-                      onChange={(e) => setActiveOrgId(e.target.value)}
-                      className="w-full cursor-pointer truncate bg-transparent text-sm font-semibold text-white outline-none focus-visible:outline-2 focus-visible:outline-mint [&>option]:text-ink"
-                    >
-                      {memberships.map((m) => (
-                        <option key={m.organizationId} value={m.organizationId}>
-                          {m.organization.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ) : (
-                  <p className="truncate text-sm font-semibold">{org.name}</p>
-                )}
-                <p className="text-xs text-on-dark-2">{role ? ROLE_LABEL[role] : ''}</p>
-              </Reveal>
-            </div>
-          </div>
+            {org.logo_path ? (
+              <img
+                src={publicAssetUrl(org.logo_path)}
+                alt=""
+                className="h-7 w-7 shrink-0 rounded-lg bg-white object-contain"
+              />
+            ) : (
+              <span
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ink-3 text-[11px] font-bold"
+                aria-hidden="true"
+              >
+                {initials(org.name)}
+              </span>
+            )}
+            <Reveal show={!collapsed} className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold">{org.name}</p>
+              <p className="truncate text-xs text-on-dark-2">{role ? ROLE_LABEL[role] : ''}</p>
+            </Reveal>
+            {collapsed ? null : (
+              <Icon name="chevronsUpDown" size={16} className="shrink-0 text-on-dark-2" />
+            )}
+          </button>
         ) : null}
 
         <m.div
@@ -265,42 +251,8 @@ export function Sidebar() {
             </Link>
           </Reveal>
         </m.div>
-
-        <div className="flex shrink-0 flex-col gap-1 border-t border-white/10 pt-3">
-          <div className={`flex items-center gap-2.5 ${collapsed ? 'justify-center' : 'px-1'}`}>
-            <span
-              className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-mint text-xs font-bold text-ink"
-              title={collapsed ? userName : undefined}
-              aria-hidden="true"
-            >
-              {initials(userName)}
-            </span>
-            <Reveal show={!collapsed} className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold">{userName}</p>
-              <p className="truncate text-xs text-on-dark-2">{role ? ROLE_LABEL[role] : ''}</p>
-            </Reveal>
-            {/* Recolhida, o nome some da tela: o leitor de tela continua anunciando de quem é a conta. */}
-            {collapsed ? (
-              <span className="sr-only">
-                {userName}
-                {role ? `, ${ROLE_LABEL[role]}` : ''}
-              </span>
-            ) : null}
-          </div>
-          <button
-            type="button"
-            onClick={() => void supabase.auth.signOut()}
-            aria-label="Sair da conta"
-            title="Sair da conta"
-            className={`flex min-h-11 items-center gap-3 rounded-[10px] text-sm text-on-dark transition-colors hover:bg-white/8 hover:text-white focus-visible:outline-2 focus-visible:outline-mint ${collapsed ? 'w-11 justify-center self-center' : 'px-3'}`}
-          >
-            <Icon name="logout" size={20} className="shrink-0" />
-            <Reveal show={!collapsed} className="whitespace-nowrap">
-              Sair da conta
-            </Reveal>
-          </button>
-        </div>
       </div>
+      <AccountSheet open={accountOpen} onClose={() => setAccountOpen(false)} />
     </m.aside>
   )
 }

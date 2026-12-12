@@ -72,7 +72,7 @@ export default function OnboardingPage() {
       maxWidth="md"
       heroTitle="Comece a precificar em poucos minutos."
       heroSubtitle="Crie sua conta, cadastre a empresa e configure os custos da sua operação. A tera calcula o resto."
-      above={<Stepper current={created ? 3 : 2} />}
+      above={<Stepper current={created ? 2 : 1} />}
     >
       {created ? (
         <div className="flex flex-1 flex-col gap-4 lg:gap-[18px] short:lg:gap-3.5">
