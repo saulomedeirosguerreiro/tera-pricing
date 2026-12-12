@@ -91,7 +91,14 @@ export default function BillingPage() {
   if (returning && !data?.has_access) {
     body = (
       <Card className="p-6 sm:p-8">
-        <h1 className="font-display text-2xl font-bold text-ink">Confirmando sua assinatura…</h1>
+        {/* Mesmo indicador do LoadingBlock, no tamanho do título. */}
+        <div className="flex items-center gap-3">
+          <span
+            className="h-6 w-6 shrink-0 animate-spin rounded-full border-[3px] border-line border-t-mint-dark"
+            aria-hidden="true"
+          />
+          <h1 className="font-display text-2xl font-bold text-ink">Confirmando sua assinatura</h1>
+        </div>
         <p className="mt-2 text-sm text-muted" role="status">
           {status.dataUpdatedAt - startedAt < POLL_FOR_MS
             ? 'Estamos recebendo a confirmação do Stripe. Isso leva poucos segundos.'

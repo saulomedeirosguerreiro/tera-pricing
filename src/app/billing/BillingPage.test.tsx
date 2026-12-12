@@ -124,7 +124,7 @@ describe('BillingPage', () => {
       .mockResolvedValue(status({ status: 'trialing', has_access: true }))
     renderPage('/billing?checkout=ok')
     expect(
-      await screen.findByRole('heading', { name: 'Confirmando sua assinatura…' }),
+      await screen.findByRole('heading', { name: 'Confirmando sua assinatura' }),
     ).toBeInTheDocument()
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/', { replace: true }), {
       timeout: 5000,
