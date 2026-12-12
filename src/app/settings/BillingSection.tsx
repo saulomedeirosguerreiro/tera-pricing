@@ -5,6 +5,7 @@ import { Button } from '../../components/Button'
 import { Icon } from '../../components/icons'
 import { Badge, type BadgeTone } from '../../components/ui/Badge'
 import { Card, CardHeader } from '../../components/ui/Card'
+import { useConfirm } from '../../components/ui/ConfirmDialog'
 import { getBillingStatus } from '../../lib/api/billing'
 import { billingDate, daysWord, PLANS, STATUS_LABEL } from '../../lib/billing/access'
 import { money } from '../../lib/format'
@@ -25,6 +26,7 @@ const STATUS_TONE: Record<string, BadgeTone> = {
 export function BillingSection({ orgId }: { orgId: string }) {
   const navigate = useNavigate()
   const portal = usePortal(orgId)
+  const confirm = useConfirm()
   const [exporting, setExporting] = useState(false)
   const status = useQuery({ queryKey: ['billing', orgId], queryFn: () => getBillingStatus(orgId) })
   const s = status.data
@@ -33,6 +35,22 @@ export function BillingSection({ orgId }: { orgId: string }) {
   if (!s) return <p className="text-sm text-danger">Não foi possível carregar a assinatura.</p>
 
   const plan = s.plan_interval ? PLANS[s.plan_interval] : null
+  // Cancelar é uma viagem ao portal do Stripe, que registra o motivo e confirma. O app só avisa
+  // antes o que muda, com a data certa: no teste vale o fim do teste, depois o fim do período.
+  const canCancel = ['trialing', 'active'].includes(s.status) && !s.cancel_at_period_end
+  const endsAt = s.status === 'trialing' ? s.trial_ends_at : s.current_period_end
+
+  async function cancel() {
+    const ok = await confirm({
+      title: 'Cancelar a assinatura?',
+      body: `Você continua com acesso${endsAt ? ` até ${billingDate(endsAt)}` : ' até o fim do período já pago'} e não há nova cobrança. Depois disso o Tera fica só para consulta, e assinar de novo não dá outro teste grátis: a cobrança é na hora. Vamos abrir o Stripe para você confirmar.`,
+      confirmLabel: 'Cancelar assinatura',
+      cancelLabel: 'Manter assinatura',
+      danger: true,
+    })
+    if (!ok) return
+    await portal.open('cancel')
+  }
   const amount = s.plan_amount != null ? s.plan_amount / 100 : plan?.amount
 
   const rows: { label: string; value: string }[] = []
@@ -108,6 +126,11 @@ export function BillingSection({ orgId }: { orgId: string }) {
                 onClick={() => void navigate('/billing')}
               >
                 Escolher plano
+              </Button>
+            ) : null}
+            {canCancel ? (
+              <Button variant="danger" disabled={portal.busy} onClick={() => void cancel()}>
+                Cancelar assinatura
               </Button>
             ) : null}
           </div>

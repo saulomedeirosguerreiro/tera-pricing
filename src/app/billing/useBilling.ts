@@ -17,12 +17,12 @@ export function useBilling() {
 export function usePortal(organizationId: string | undefined) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  async function open() {
+  async function open(flow?: 'cancel') {
     if (!organizationId) return
     setBusy(true)
     setError(null)
     try {
-      goTo(await openBillingPortal(organizationId))
+      goTo(await openBillingPortal(organizationId, flow))
     } catch (err) {
       setError(
         err instanceof BillingError

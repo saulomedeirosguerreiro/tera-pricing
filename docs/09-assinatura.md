@@ -17,6 +17,8 @@ O anual sai cerca de 33% mais barato que 12 mensalidades.
   - Também perde quando o CNPJ dela (14 dígitos) já usou um teste em outra empresa (`trial_registry`).
   - Também perde quando o Customer já teve assinatura antes. Quem volta depois de cancelar paga no ato.
 - **Cancelar durante o teste não cobra nada.** O portal cancela no fim do período (`at_period_end`), e o acesso vai até o último dia do teste.
+- **Onde se cancela:** o botão "Cancelar assinatura" (Configurações › Assinatura e Meu perfil) avisa até quando o acesso vale e abre a sessão do portal já na tela de cancelamento (`flow_data: subscription_cancel`). Reativar é pelo "Gerenciar assinatura".
+- **Excluir a conta** é um pedido pelo WhatsApp, feito em Meu perfil › Encerrar conta: hoje a exclusão é manual (ver `docs/01-banco-de-dados.md:166` e a política de privacidade).
 - **O Stripe é a fonte da verdade.** O banco só espelha a assinatura em `organizations`, nas colunas `subscription_status`, `plan_interval`, `plan_amount`, `trial_ends_at`, `current_period_end`, `cancel_at_period_end`, `had_trial`, `past_due_since`, `card_*`, `stripe_*` e `billing_exempt`.
   - Quem grava são as Edge Functions, pelas RPCs `billing_*`, que só o `service_role` executa.
   - O app não consegue alterar essas colunas: um trigger devolve 42501.

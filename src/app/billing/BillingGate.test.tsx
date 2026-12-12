@@ -92,7 +92,8 @@ describe('BillingBanner', () => {
     await waitFor(() =>
       expect(api.goTo).toHaveBeenCalledWith('https://billing.stripe.com/p/session'),
     )
-    expect(api.openBillingPortal).toHaveBeenCalledWith('org1')
+    // Sem flow: abre o menu do portal (o flow 'cancel' é só do botão de cancelar).
+    expect(api.openBillingPortal).toHaveBeenCalledWith('org1', undefined)
   })
 
   it('isenta: nada aparece', () => {

@@ -27,9 +27,12 @@ export function startCheckout(organizationId: string, interval: Interval): Promi
   return openUrl('billing-checkout', { organizationId, interval })
 }
 
-/** Portal do cliente do Stripe: cartão, mensal/anual, cancelamento e faturas. */
-export function openBillingPortal(organizationId: string): Promise<string> {
-  return openUrl('billing-portal', { organizationId })
+/**
+ * Portal do cliente do Stripe: cartão, mensal/anual, cancelamento e faturas. Com `flow: 'cancel'`
+ * a sessão abre direto na tela de cancelamento.
+ */
+export function openBillingPortal(organizationId: string, flow?: 'cancel'): Promise<string> {
+  return openUrl('billing-portal', flow ? { organizationId, flow } : { organizationId })
 }
 
 export type BillingStatus = {

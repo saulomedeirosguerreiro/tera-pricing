@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { BillingStatus } from '../../lib/api/billing'
+import { ConfirmProvider } from '../../components/ui/ConfirmDialog'
 import { BillingSection } from './BillingSection'
 
 const api = vi.hoisted(() => ({
@@ -40,7 +41,9 @@ function renderSection() {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <BillingSection orgId="org1" />
+        <ConfirmProvider>
+          <BillingSection orgId="org1" />
+        </ConfirmProvider>
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -68,6 +71,19 @@ describe('BillingSection', () => {
     )
   })
 
+  it('cancelar assinatura: avisa o que muda e abre o portal na tela de cancelamento', async () => {
+    api.getBillingStatus.mockResolvedValue({ ...base, status: 'active' })
+    api.openBillingPortal.mockResolvedValue('https://billing.stripe.com/p/session')
+    renderSection()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Cancelar assinatura' }))
+    const dialog = await screen.findByRole('alertdialog')
+    expect(within(dialog).getByText(/acesso até 16\/12\/2026/)).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar assinatura' }))
+    await waitFor(() => expect(api.openBillingPortal).toHaveBeenCalledWith('org1', 'cancel'))
+    await waitFor(() => expect(api.goTo).toHaveBeenCalled())
+  })
+
   it('cancelada no fim do período: mostra até quando tem acesso, sem próxima cobrança', async () => {
     api.getBillingStatus.mockResolvedValue({
       ...base,
@@ -80,6 +96,8 @@ describe('BillingSection', () => {
     renderSection()
     expect(await screen.findByText('acesso até 16/12/2027, sem nova cobrança')).toBeInTheDocument()
     expect(screen.queryByText('Próxima cobrança')).not.toBeInTheDocument()
+    // Já cancelada: nada de oferecer cancelar de novo; reativar é pelo portal.
+    expect(screen.queryByRole('button', { name: 'Cancelar assinatura' })).not.toBeInTheDocument()
   })
 
   it('sem assinatura: escolher plano', async () => {
