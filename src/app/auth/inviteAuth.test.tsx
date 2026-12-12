@@ -106,4 +106,10 @@ describe('login com convite', () => {
     await userEvent.click(screen.getByRole('button', { name: /Entrar/ }))
     await waitFor(() => expect(screen.getByText('tela do convite')).toBeInTheDocument())
   })
+
+  it('quem ainda não tem conta vê o caminho do cadastro, com o convite junto', async () => {
+    renderAt('/login?invite=tok')
+    const criar = await screen.findByRole('link', { name: 'Criar conta grátis' })
+    expect(criar).toHaveAttribute('href', '/signup?invite=tok')
+  })
 })

@@ -323,24 +323,27 @@ export function MobileMenu({
 
             <m.div
               variants={menuBlock}
-              className="mt-6 flex items-center gap-3 border-t border-white/10 pt-4"
+              className="mt-6 flex flex-col gap-3 border-t border-white/10 pt-4"
             >
-              <span
-                className="flex h-11 w-11 items-center justify-center rounded-full bg-mint text-sm font-bold text-ink"
-                aria-hidden="true"
-              >
-                {initials(userName)}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-semibold">{userName}</p>
-                <p className="text-[13px] text-on-dark-2">{role ? ROLE_LABEL[role] : ''}</p>
+              <div className="flex items-center gap-3">
+                <span
+                  className="flex h-11 w-11 items-center justify-center rounded-full bg-mint text-sm font-bold text-ink"
+                  aria-hidden="true"
+                >
+                  {initials(userName)}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[15px] font-semibold">{userName}</p>
+                  <p className="text-[13px] text-on-dark-2">{role ? ROLE_LABEL[role] : ''}</p>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={() => void supabase.auth.signOut()}
-                className="h-11 rounded-xl border border-white/20 px-4 text-[15px] font-semibold hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-mint"
+                className="flex h-12 items-center justify-center gap-2.5 rounded-xl border border-white/20 px-4 text-[15px] font-semibold hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-mint"
               >
-                Sair
+                <Icon name="logout" size={18} />
+                Sair da conta
               </button>
             </m.div>
           </m.div>

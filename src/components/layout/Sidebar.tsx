@@ -266,28 +266,38 @@ export function Sidebar() {
           </Reveal>
         </m.div>
 
-        <div
-          className={`flex shrink-0 items-center gap-2.5 border-t border-white/10 pt-3 ${collapsed ? 'flex-col' : 'px-1'}`}
-        >
-          <span
-            className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-mint text-xs font-bold text-ink"
-            title={collapsed ? userName : undefined}
-            aria-hidden="true"
-          >
-            {initials(userName)}
-          </span>
-          <Reveal show={!collapsed} className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold">{userName}</p>
-            <p className="truncate text-xs text-on-dark-2">{role ? ROLE_LABEL[role] : ''}</p>
-          </Reveal>
+        <div className="flex shrink-0 flex-col gap-1 border-t border-white/10 pt-3">
+          <div className={`flex items-center gap-2.5 ${collapsed ? 'justify-center' : 'px-1'}`}>
+            <span
+              className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-mint text-xs font-bold text-ink"
+              title={collapsed ? userName : undefined}
+              aria-hidden="true"
+            >
+              {initials(userName)}
+            </span>
+            <Reveal show={!collapsed} className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold">{userName}</p>
+              <p className="truncate text-xs text-on-dark-2">{role ? ROLE_LABEL[role] : ''}</p>
+            </Reveal>
+            {/* Recolhida, o nome some da tela: o leitor de tela continua anunciando de quem é a conta. */}
+            {collapsed ? (
+              <span className="sr-only">
+                {userName}
+                {role ? `, ${ROLE_LABEL[role]}` : ''}
+              </span>
+            ) : null}
+          </div>
           <button
             type="button"
             onClick={() => void supabase.auth.signOut()}
-            aria-label="Sair"
-            title="Sair"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-on-dark hover:bg-white/6 hover:text-white focus-visible:outline-2 focus-visible:outline-mint"
+            aria-label="Sair da conta"
+            title="Sair da conta"
+            className={`flex min-h-11 items-center gap-3 rounded-[10px] text-sm text-on-dark transition-colors hover:bg-white/8 hover:text-white focus-visible:outline-2 focus-visible:outline-mint ${collapsed ? 'w-11 justify-center self-center' : 'px-3'}`}
           >
-            <Icon name="logout" size={18} />
+            <Icon name="logout" size={20} className="shrink-0" />
+            <Reveal show={!collapsed} className="whitespace-nowrap">
+              Sair da conta
+            </Reveal>
           </button>
         </div>
       </div>

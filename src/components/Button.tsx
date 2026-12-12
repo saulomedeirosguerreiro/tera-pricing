@@ -25,6 +25,14 @@ const SIZES: Record<ButtonSize, string> = {
   lg: 'h-[52px] rounded-xl px-5 text-[15px]',
 }
 
+const BASE =
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark'
+
+/** As classes do botão, para quando a ação é um link de verdade (`<Link to=…>`). */
+export function buttonClass(variant: ButtonVariant = 'primary', size: ButtonSize = 'md') {
+  return `${BASE} ${SIZES[size]} ${VARIANTS[variant]}`
+}
+
 /** Botão do redesign. Ícones vão como filhos (o gap já está aplicado). */
 export function Button({
   variant = 'primary',
@@ -33,13 +41,5 @@ export function Button({
   type = 'button',
   ...props
 }: ButtonProps) {
-  const base =
-    'inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark'
-  return (
-    <button
-      type={type}
-      className={`${base} ${SIZES[size]} ${VARIANTS[variant]} ${className}`}
-      {...props}
-    />
-  )
+  return <button type={type} className={`${buttonClass(variant, size)} ${className}`} {...props} />
 }

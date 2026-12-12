@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { Button } from '../../../components/Button'
+import { Button, buttonClass } from '../../../components/Button'
 import { Icon } from '../../../components/icons'
 import { peekInvitation } from '../../../lib/api/members'
 import { supabase } from '../../../lib/supabase/client'
@@ -60,14 +60,6 @@ export default function LoginPage() {
       tallMobileHero
       heroTitle="Preço certo para cada peça impressa."
       heroSubtitle="Filamento, energia, desgaste da máquina, trocas de cor e impostos no mesmo cálculo — com tabela B2B pronta para enviar."
-      topAside={
-        <>
-          Novo por aqui?{' '}
-          <Link to={signupTo} className={linkClass}>
-            Criar conta grátis
-          </Link>
-        </>
-      }
       footer={`© ${new Date().getFullYear()} tera`}
     >
       <form
@@ -126,12 +118,20 @@ export default function LoginPage() {
           <Icon name="shield" size={14} strokeWidth={2} className="shrink-0" />
           Seus custos e margens ficam visíveis só para a sua equipe.
         </p>
-        <p className="mt-auto flex items-center justify-center gap-1 text-[15px] text-muted lg:hidden">
-          Novo por aqui?{' '}
-          <Link to={signupTo} className={`${linkClass} inline-flex min-h-11 items-center px-1`}>
-            Criar conta
+        <div className="mt-auto flex flex-col gap-3 lg:mt-0 short:lg:gap-2">
+          <p
+            aria-hidden="true"
+            className="flex items-center gap-3 text-xs text-muted before:h-px before:flex-1 before:bg-line-soft after:h-px after:flex-1 after:bg-line-soft"
+          >
+            ou
+          </p>
+          <Link to={signupTo} className={`${buttonClass('secondary', 'lg')} w-full short:lg:h-11`}>
+            Criar conta grátis
           </Link>
-        </p>
+          <p className="text-center text-[13px] text-muted">
+            7 dias grátis para testar. Cancele quando quiser.
+          </p>
+        </div>
       </form>
     </AuthLayout>
   )
