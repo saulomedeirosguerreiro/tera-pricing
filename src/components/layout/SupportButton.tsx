@@ -9,16 +9,25 @@ import { Icon } from '../icons'
  */
 const CROWDED = [/^\/quotes\/[^/]+$/, /^\/products\/[^/]+$/, /^\/commissions$/]
 
-/** Atendimento sempre à mão: bolha fixa no canto inferior direito, que dá para fechar. */
-export function SupportButton() {
+/**
+ * Atendimento sempre à mão: bolha fixa no canto inferior direito, que dá para fechar.
+ *
+ * Em `auth` (telas de entrada) muda o que depende do app: não há barra de abas embaixo, então a
+ * bolha desce; e não há como trazê-la de volta sem conta, então ela não oferece o X.
+ */
+export function SupportButton({ variant = 'app' }: { variant?: 'app' | 'auth' } = {}) {
   const { pathname } = useLocation()
   const hidden = useSupportHidden()
   if (hidden) return null
 
-  const crowded = CROWDED.some((re) => re.test(pathname))
+  const auth = variant === 'auth'
+  const crowded = !auth && CROWDED.some((re) => re.test(pathname))
+  const bottom = auth
+    ? 'bottom-[calc(0.75rem+env(safe-area-inset-bottom))]'
+    : 'bottom-[calc(68px+0.75rem+env(safe-area-inset-bottom))]'
   return (
     <div
-      className={`fixed right-4 bottom-[calc(68px+0.75rem+env(safe-area-inset-bottom))] z-20 lg:right-6 lg:bottom-6 ${crowded ? 'max-lg:hidden' : ''}`}
+      className={`fixed right-4 ${bottom} z-20 lg:right-6 lg:bottom-6 ${crowded ? 'max-lg:hidden' : ''}`}
     >
       <a
         href={supportWhatsappUrl()}
@@ -30,15 +39,17 @@ export function SupportButton() {
       >
         <Icon name="message" size={22} strokeWidth={2} />
       </a>
-      <button
-        type="button"
-        onClick={() => setSupportHidden(true)}
-        aria-label="Ocultar o botão de atendimento"
-        title="Ocultar. Você pode trazer de volta no seu perfil."
-        className="absolute -top-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-line-soft bg-white text-muted shadow-float transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
-      >
-        <Icon name="close" size={14} strokeWidth={2.4} />
-      </button>
+      {auth ? null : (
+        <button
+          type="button"
+          onClick={() => setSupportHidden(true)}
+          aria-label="Ocultar o botão de atendimento"
+          title="Ocultar. Você pode trazer de volta no seu perfil."
+          className="absolute -top-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-line-soft bg-white text-muted shadow-float transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
+        >
+          <Icon name="close" size={14} strokeWidth={2.4} />
+        </button>
+      )}
     </div>
   )
 }

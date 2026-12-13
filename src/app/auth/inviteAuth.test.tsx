@@ -119,4 +119,10 @@ describe('login com convite', () => {
     const criar = await screen.findByRole('link', { name: 'Criar conta grátis' })
     expect(criar).toHaveAttribute('href', '/signup?invite=tok')
   })
+
+  it('quem travou para entrar acha o atendimento sem procurar no rodapé', () => {
+    renderAt('/login')
+    const bolha = screen.getByRole('link', { name: 'Falar com o atendimento no WhatsApp' })
+    expect(bolha).toHaveAttribute('href', expect.stringContaining('wa.me/5585991041549'))
+  })
 })

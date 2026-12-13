@@ -5,6 +5,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Button, buttonClass } from '../../../components/Button'
 import { Icon } from '../../../components/icons'
+import { SupportButton } from '../../../components/layout/SupportButton'
 import { peekInvitation } from '../../../lib/api/members'
 import { supabase } from '../../../lib/supabase/client'
 import { supportWhatsappUrl } from '../../../lib/support'
@@ -57,101 +58,108 @@ export default function LoginPage() {
   }
 
   return (
-    <AuthLayout
-      tallMobileHero
-      heroTitle="Preço certo para cada peça impressa."
-      heroSubtitle="Filamento, energia, desgaste da máquina, trocas de cor e impostos no mesmo cálculo — com tabela B2B pronta para enviar."
-      footer={
-        <span className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-          <span>© {new Date().getFullYear()} tera</span>
-          <Link to="/termos" className="hover:text-ink">
-            Termos de uso
-          </Link>
-          <Link to="/privacidade" className="hover:text-ink">
-            Privacidade
-          </Link>
-          <a
-            href={supportWhatsappUrl()}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-ink"
-          >
-            Atendimento no WhatsApp
-          </a>
-        </span>
-      }
-    >
-      <form
-        onSubmit={(e) => void handleSubmit(onSubmit)(e)}
-        noValidate
-        className="flex flex-1 flex-col gap-4 lg:flex-none lg:gap-[18px] short:lg:gap-3.5"
-      >
-        {invitePreview.data?.status === 'valid' ? (
-          <FormHeading
-            eyebrow="Convite"
-            title="Entrar para aceitar o convite"
-            description={`Entre com ${invitePreview.data.email} para fazer parte da ${invitePreview.data.orgName}.`}
-          />
-        ) : (
-          <FormHeading
-            eyebrow="Bem-vindo de volta"
-            title="Entrar na tera"
-            description="Continue de onde parou nos seus orçamentos."
-          />
-        )}
-        <AuthField
-          label="E-mail"
-          icon="mail"
-          type="email"
-          autoComplete="username"
-          inputMode="email"
-          autoCapitalize="none"
-          spellCheck={false}
-          enterKeyHint="next"
-          placeholder="voce@empresa.com.br"
-          error={errors.email?.message}
-          {...register('email')}
-        />
-        <PasswordField
-          label="Senha"
-          autoComplete="current-password"
-          enterKeyHint="go"
-          error={errors.password?.message}
-          aside={
-            <Link
-              to="/reset-password"
-              state={typedEmail ? { email: typedEmail } : undefined}
-              className={`${linkClass} -my-3 flex min-h-11 items-center text-[15px] lg:my-0 lg:min-h-0 lg:text-[13px]`}
-            >
-              Esqueci a senha
+    <>
+      <AuthLayout
+        tallMobileHero
+        heroTitle="Preço certo para cada peça impressa."
+        heroSubtitle="Filamento, energia, desgaste da máquina, trocas de cor e impostos no mesmo cálculo — com tabela B2B pronta para enviar."
+        footer={
+          <span className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+            <span>© {new Date().getFullYear()} tera</span>
+            <Link to="/termos" className="hover:text-ink">
+              Termos de uso
             </Link>
-          }
-          {...register('password')}
-        />
-        <FormError message={formError} />
-        <Button type="submit" size="lg" disabled={isSubmitting} className="w-full">
-          {isSubmitting ? 'Entrando…' : 'Entrar'}
-          {isSubmitting ? null : <Icon name="arrowRight" size={18} strokeWidth={2} />}
-        </Button>
-        <p className="flex items-center gap-2 text-xs text-muted">
-          <Icon name="shield" size={14} strokeWidth={2} className="shrink-0" />
-          Seus custos e margens ficam visíveis só para a sua equipe.
-        </p>
-        <div className="mt-auto flex flex-col gap-3 lg:mt-0 short:lg:gap-2">
-          <p
-            aria-hidden="true"
-            className="flex items-center gap-3 text-xs text-muted before:h-px before:flex-1 before:bg-line-soft after:h-px after:flex-1 after:bg-line-soft"
-          >
-            ou
+            <Link to="/privacidade" className="hover:text-ink">
+              Privacidade
+            </Link>
+            <a
+              href={supportWhatsappUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-ink"
+            >
+              Atendimento no WhatsApp
+            </a>
+          </span>
+        }
+      >
+        <form
+          onSubmit={(e) => void handleSubmit(onSubmit)(e)}
+          noValidate
+          className="flex flex-1 flex-col gap-4 lg:flex-none lg:gap-[18px] short:lg:gap-3.5"
+        >
+          {invitePreview.data?.status === 'valid' ? (
+            <FormHeading
+              eyebrow="Convite"
+              title="Entrar para aceitar o convite"
+              description={`Entre com ${invitePreview.data.email} para fazer parte da ${invitePreview.data.orgName}.`}
+            />
+          ) : (
+            <FormHeading
+              eyebrow="Bem-vindo de volta"
+              title="Entrar na tera"
+              description="Continue de onde parou nos seus orçamentos."
+            />
+          )}
+          <AuthField
+            label="E-mail"
+            icon="mail"
+            type="email"
+            autoComplete="username"
+            inputMode="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            enterKeyHint="next"
+            placeholder="voce@empresa.com.br"
+            error={errors.email?.message}
+            {...register('email')}
+          />
+          <PasswordField
+            label="Senha"
+            autoComplete="current-password"
+            enterKeyHint="go"
+            error={errors.password?.message}
+            aside={
+              <Link
+                to="/reset-password"
+                state={typedEmail ? { email: typedEmail } : undefined}
+                className={`${linkClass} -my-3 flex min-h-11 items-center text-[15px] lg:my-0 lg:min-h-0 lg:text-[13px]`}
+              >
+                Esqueci a senha
+              </Link>
+            }
+            {...register('password')}
+          />
+          <FormError message={formError} />
+          <Button type="submit" size="lg" disabled={isSubmitting} className="w-full">
+            {isSubmitting ? 'Entrando…' : 'Entrar'}
+            {isSubmitting ? null : <Icon name="arrowRight" size={18} strokeWidth={2} />}
+          </Button>
+          <p className="flex items-center gap-2 text-xs text-muted">
+            <Icon name="shield" size={14} strokeWidth={2} className="shrink-0" />
+            Seus custos e margens ficam visíveis só para a sua equipe.
           </p>
-          <Link to={signupTo} className={`${buttonClass('secondary', 'lg')} w-full short:lg:h-11`}>
-            Criar conta grátis
-          </Link>
-          <p className="text-center text-[13px] text-muted">
-            7 dias grátis para testar. Cancele quando quiser.
-          </p>
-        </div>
-      </form>
-    </AuthLayout>
+          <div className="mt-auto flex flex-col gap-3 lg:mt-0 short:lg:gap-2">
+            <p
+              aria-hidden="true"
+              className="flex items-center gap-3 text-xs text-muted before:h-px before:flex-1 before:bg-line-soft after:h-px after:flex-1 after:bg-line-soft"
+            >
+              ou
+            </p>
+            <Link
+              to={signupTo}
+              className={`${buttonClass('secondary', 'lg')} w-full short:lg:h-11`}
+            >
+              Criar conta grátis
+            </Link>
+            <p className="text-center text-[13px] text-muted">
+              7 dias grátis para testar. Cancele quando quiser.
+            </p>
+          </div>
+        </form>
+      </AuthLayout>
+      {/* Fora do layout de propósito: é `fixed`, e no celular o rodapé com o link não aparece. */}
+      <SupportButton variant="auth" />
+    </>
   )
 }

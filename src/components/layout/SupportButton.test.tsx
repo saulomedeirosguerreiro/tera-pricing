@@ -4,10 +4,10 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
 import { SupportButton } from './SupportButton'
 
-function renderAt(path = '/') {
+function renderAt(path = '/', variant?: 'app' | 'auth') {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <SupportButton />
+      <SupportButton variant={variant} />
     </MemoryRouter>,
   )
 }
@@ -27,6 +27,18 @@ describe('bolha de atendimento', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ocultar o botão de atendimento' }))
     expect(bubble()).toBeNull()
     expect(localStorage.getItem('tera:supportHidden')).toBe('1')
+  })
+
+  it('nas telas de entrada: sem o X, porque não haveria como trazê-la de volta', () => {
+    renderAt('/login', 'auth')
+    expect(bubble()).toHaveAttribute('href', expect.stringContaining('wa.me/5585991041549'))
+    expect(screen.queryByRole('button', { name: 'Ocultar o botão de atendimento' })).toBeNull()
+  })
+
+  it('quem escondeu a bolha no app também não a vê no login', () => {
+    localStorage.setItem('tera:supportHidden', '1')
+    renderAt('/login', 'auth')
+    expect(bubble()).toBeNull()
   })
 
   it('fechada antes, não volta sozinha', () => {
