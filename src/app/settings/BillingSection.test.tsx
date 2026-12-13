@@ -66,6 +66,10 @@ describe('BillingSection', () => {
     expect(screen.getByText('até 16/12/2026 (faltam 7 dias)')).toBeInTheDocument()
     expect(screen.getByText(/16\/12\/2026 · R\$\s399,90/)).toBeInTheDocument()
     expect(screen.getByText('VISA final 4242')).toBeInTheDocument()
+    // O botão de conferir não explica sozinho o que faz: a ajuda do card diz quando usá-lo.
+    expect(
+      screen.getByText(/esta tela ainda mostra o de antes, use “Verificar agora”/),
+    ).toBeInTheDocument()
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Gerenciar assinatura' }))
     await waitFor(() =>
@@ -161,5 +165,7 @@ describe('BillingSection', () => {
     renderSection()
     expect(await screen.findByText('Liberada')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Gerenciar assinatura' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Verificar agora' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/use “Verificar agora”/)).not.toBeInTheDocument()
   })
 })

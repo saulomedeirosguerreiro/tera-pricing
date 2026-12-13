@@ -164,7 +164,8 @@ export function BillingSection({ orgId }: { orgId: string }) {
         {s.has_customer && !s.exempt ? (
           <p className="mt-3 text-[13px] text-muted">
             Em “Gerenciar assinatura” você troca o cartão, muda entre mensal e anual, cancela e
-            baixa as faturas.
+            baixa as faturas. Se mudou algo por lá e esta tela ainda mostra o de antes, use
+            “Verificar agora”.
           </p>
         ) : null}
       </Card>
