@@ -127,7 +127,7 @@ describe('Checkout', () => {
     expect(p.success_url).toBe('https://pricing.terahubs.com.br/billing?checkout=ok')
     expect(p.cancel_url).toBe('https://pricing.terahubs.com.br/billing')
     expect(p.custom_text.submit.message.replace(/\s/g, ' ')).toBe(
-      'Hoje você paga R$ 0,00. Em 16/12/2026 será cobrado R$ 49,90 (mensal) neste cartão. Cancele antes disso, sem custo.',
+      'Hoje você paga R$ 0,00. Em 16/12/2026 será cobrado R$ 29,90 (mensal) neste cartão. Cancele antes disso, sem custo.',
     )
   })
 
@@ -135,7 +135,7 @@ describe('Checkout', () => {
     const p = checkoutParams({ ...base, interval: 'year', trial: false })
     expect(p.subscription_data).toEqual({ metadata: { organization_id: ORG } })
     expect(checkoutSubmitMessage('year', false, NOW).replace(/\s/g, ' ')).toContain(
-      'Hoje será cobrado R$ 399,90 (anual)',
+      'Hoje será cobrado R$ 300,00 (anual)',
     )
   })
 })

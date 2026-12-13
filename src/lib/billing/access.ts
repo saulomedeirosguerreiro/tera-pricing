@@ -20,8 +20,8 @@ export type BillingOrg = Pick<
 export type Interval = 'month' | 'year'
 
 export const PLANS: Record<Interval, { amount: number; label: string; per: string }> = {
-  month: { amount: 49.9, label: 'Mensal', per: '/mês' },
-  year: { amount: 399.9, label: 'Anual', per: '/ano' },
+  month: { amount: 29.9, label: 'Mensal', per: '/mês' },
+  year: { amount: 300, label: 'Anual', per: '/ano' },
 }
 
 /** O que a assinatura dá: mesma lista na página de planos e no bloqueio. */

@@ -17,14 +17,14 @@ const PRODUCT_NAME = 'Plano Mensalidade'
 const PRICES = [
   {
     lookupKey: 'tera_monthly',
-    amount: 4990,
+    amount: 2990,
     interval: 'month',
     nickname: 'Tera mensal',
     env: 'STRIPE_PRICE_MONTHLY',
   },
   {
     lookupKey: 'tera_yearly',
-    amount: 39990,
+    amount: 30000,
     interval: 'year',
     nickname: 'Tera anual',
     env: 'STRIPE_PRICE_YEARLY',

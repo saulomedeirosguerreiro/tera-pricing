@@ -4,10 +4,13 @@ Plano único, cobrado em reais, só no cartão:
 
 | Plano  | Valor     | Lookup key     |
 | ------ | --------- | -------------- |
-| Mensal | R$ 49,90  | `tera_monthly` |
-| Anual  | R$ 399,90 | `tera_yearly`  |
+| Mensal | R$ 29,90  | `tera_monthly` |
+| Anual  | R$ 300,00 | `tera_yearly`  |
 
-O anual sai cerca de 33% mais barato que 12 mensalidades.
+O anual sai cerca de 16% mais barato que 12 mensalidades (R$ 358,80), o equivalente a R$ 25,00
+por mês. Preço no Stripe é imutável: para mudar o valor, ajuste `PLANS` em
+`supabase/functions/_shared/billing.ts` e `src/lib/billing/access.ts`, o `PRICES` do
+`scripts/stripe-setup.mjs`, e rode o script — ele cria o preço novo e transfere o lookup key.
 
 - **Teste grátis de 7 dias com cartão obrigatório.**
   - O Checkout é aberto com `mode=subscription`, `trial_period_days=7`, `payment_method_collection=always` e `allowed_payment_method_types=['card']`.

@@ -73,6 +73,6 @@ describe('formatação', () => {
     expect(billingDate('2026-12-17T02:00:00Z')).toBe('16/12/2026')
     expect(billingDate(null)).toBe('')
     expect(planAmount({ plan_amount: 39990, plan_interval: 'year' })).toBe(399.9)
-    expect(planAmount({ plan_amount: null, plan_interval: null })).toBe(49.9)
+    expect(planAmount({ plan_amount: null, plan_interval: null })).toBe(29.9)
   })
 })

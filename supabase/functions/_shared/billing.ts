@@ -9,8 +9,8 @@ export type Interval = 'month' | 'year'
 export const TRIAL_DAYS = 7
 
 export const PLANS: Record<Interval, { amount: number; label: string; lookupKey: string }> = {
-  month: { amount: 4990, label: 'mensal', lookupKey: 'tera_monthly' },
-  year: { amount: 39990, label: 'anual', lookupKey: 'tera_yearly' },
+  month: { amount: 2990, label: 'mensal', lookupKey: 'tera_monthly' },
+  year: { amount: 30000, label: 'anual', lookupKey: 'tera_yearly' },
 }
 
 const TZ = 'America/Sao_Paulo'

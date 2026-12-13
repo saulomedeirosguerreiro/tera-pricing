@@ -80,11 +80,11 @@ describe('BillingPage', () => {
     // Empresa recém-criada: a tela confirma a criação e fecha o fluxo do cadastro.
     expect(screen.getByText(/Empresa Estúdio 3D criada/)).toBeInTheDocument()
     expect(screen.getByText(/Último passo: escolha o plano/)).toBeInTheDocument()
-    expect(screen.getAllByText(/49,90/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/29,90/).length).toBeGreaterThan(0)
 
     const user = userEvent.setup()
     await user.click(screen.getByRole('radio', { name: /Anual/ }))
-    expect(screen.getAllByText(/399,90/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/300,00/).length).toBeGreaterThan(0)
     await user.click(screen.getByRole('button', { name: 'Começar 7 dias grátis' }))
     await waitFor(() =>
       expect(api.goTo).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/cs_test'),
