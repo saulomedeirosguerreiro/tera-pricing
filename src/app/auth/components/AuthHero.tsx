@@ -1,7 +1,12 @@
 import { Icon, TeraLogo } from '../../../components/icons'
 import hero from '../../../assets/illustrations/warren-hansen-isometric-park.jpg'
 
-const CHIPS = ['Custo real por peça', 'Tabela B2B por quantidade', 'Orçamento em PDF'] as const
+const CHIPS = [
+  'Custo real por peça',
+  'Prazo de entrega',
+  'Vendas e comissões',
+  'Financeiro junto',
+] as const
 
 type AuthHeroProps = { title: string; subtitle: string }
 
@@ -27,7 +32,7 @@ export function AuthHero({ title, subtitle }: AuthHeroProps) {
           </span>
         </div>
         <span className="hidden rounded-full border border-white/20 bg-ink/55 xl:inline-flex px-3 py-[7px] text-xs font-semibold text-[#e6ebf5] backdrop-blur-[10px]">
-          Precificação para impressão 3D
+          Plataforma para impressão 3D
         </span>
       </div>
       <div className="relative flex flex-col gap-4 short:gap-2.5">

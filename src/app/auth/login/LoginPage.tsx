@@ -61,8 +61,8 @@ export default function LoginPage() {
     <>
       <AuthLayout
         tallMobileHero
-        heroTitle="Preço certo para cada peça impressa."
-        heroSubtitle="Filamento, energia, desgaste da máquina, trocas de cor e impostos no mesmo cálculo — com tabela B2B pronta para enviar."
+        heroTitle="Sua operação 3D inteira num lugar só."
+        heroSubtitle="Produtos, clientes, orçamentos, vendas, comissões e financeiro — com a equipe junto e cada um enxergando só o que é da sua conta."
         footer={
           <span className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
             <span>© {new Date().getFullYear()} tera</span>
@@ -98,7 +98,7 @@ export default function LoginPage() {
             <FormHeading
               eyebrow="Bem-vindo de volta"
               title="Entrar na tera"
-              description="Continue de onde parou nos seus orçamentos."
+              description="Continue de onde parou."
             />
           )}
           <AuthField
@@ -137,7 +137,7 @@ export default function LoginPage() {
           </Button>
           <p className="flex items-center gap-2 text-xs text-muted">
             <Icon name="shield" size={14} strokeWidth={2} className="shrink-0" />
-            Seus custos e margens ficam visíveis só para a sua equipe.
+            Seus custos, suas margens e seus clientes ficam só com a sua equipe.
           </p>
           <div className="mt-auto flex flex-col gap-3 lg:mt-0 short:lg:gap-2">
             <p
