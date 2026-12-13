@@ -102,6 +102,8 @@ export type StripeSubscription = {
   customer: string | { id: string }
   status: string
   cancel_at_period_end: boolean
+  /** Desde a API 2026-11-18 é aqui que o cancelamento agendado aparece. */
+  cancel_at?: number | null
   trial_end: number | null
   metadata?: Record<string, string> | null
   default_payment_method?:
@@ -138,6 +140,15 @@ export function idOf(value: string | { id: string } | null | undefined): string 
   return typeof value === 'string' ? value : value.id
 }
 
+/**
+ * A assinatura já tem fim marcado? A API 2026-11-18 deixou de levantar `cancel_at_period_end` ao
+ * cancelar pelo portal: o fim agendado vai em `cancel_at`. Ler só o campo antigo faz o app achar
+ * que nada foi cancelado — o banner não muda e o botão de cancelar continua oferecido.
+ */
+export function cancelScheduled(sub: StripeSubscription): boolean {
+  return sub.cancel_at_period_end || sub.cancel_at != null
+}
+
 export function subscriptionMirror(sub: StripeSubscription): SubscriptionMirror {
   const item = sub.items.data[0]
   const interval = item?.price.recurring?.interval
@@ -154,7 +165,7 @@ export function subscriptionMirror(sub: StripeSubscription): SubscriptionMirror 
     amount: item?.price.unit_amount ?? null,
     trialEndsAt: iso(sub.trial_end),
     currentPeriodEnd: iso(item?.current_period_end),
-    cancelAtPeriodEnd: sub.cancel_at_period_end,
+    cancelAtPeriodEnd: cancelScheduled(sub),
     cardBrand: card?.brand ?? null,
     cardLast4: card?.last4 ?? null,
   }
@@ -169,8 +180,10 @@ export function cancelFlowBlock(sub: StripeSubscription): { message: string } | 
   if (sub.status === 'canceled' || sub.status === 'incomplete_expired') {
     return { message: 'Esta assinatura já foi cancelada. Atualizamos a situação aqui.' }
   }
-  if (sub.cancel_at_period_end) {
-    const end = sub.status === 'trialing' ? sub.trial_end : sub.items.data[0]?.current_period_end
+  if (cancelScheduled(sub)) {
+    const end =
+      sub.cancel_at ??
+      (sub.status === 'trialing' ? sub.trial_end : sub.items.data[0]?.current_period_end)
     const until = end ? ` O acesso vai até ${dateBR(new Date(end * 1000))}.` : ''
     return { message: `O cancelamento já está agendado e não haverá nova cobrança.${until}` }
   }

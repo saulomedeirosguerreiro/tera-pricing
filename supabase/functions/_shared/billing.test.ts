@@ -47,6 +47,17 @@ function subscription(over: Partial<StripeSubscription> = {}): StripeSubscriptio
 }
 
 describe('cancelamento pelo portal', () => {
+  it('o espelho enxerga o fim agendado em cancel_at, não só na flag antiga', () => {
+    expect(subscriptionMirror(subscription()).cancelAtPeriodEnd).toBe(false)
+    expect(
+      subscriptionMirror(subscription({ cancel_at: sec('2026-12-16T15:00:00Z') }))
+        .cancelAtPeriodEnd,
+    ).toBe(true)
+    expect(subscriptionMirror(subscription({ cancel_at_period_end: true })).cancelAtPeriodEnd).toBe(
+      true,
+    )
+  })
+
   it('assinatura em andamento: o fluxo pode abrir', () => {
     expect(cancelFlowBlock(subscription())).toBeNull()
     expect(cancelFlowBlock(subscription({ status: 'active' }))).toBeNull()
@@ -56,6 +67,10 @@ describe('cancelamento pelo portal', () => {
     expect(cancelFlowBlock(subscription({ cancel_at_period_end: true }))?.message).toBe(
       'O cancelamento já está agendado e não haverá nova cobrança. O acesso vai até 16/12/2026.',
     )
+    // Como o Stripe manda desde a API 2026-11-18: cancel_at preenchido e a flag antiga falsa.
+    expect(
+      cancelFlowBlock(subscription({ cancel_at: sec('2026-12-16T15:00:00Z') }))?.message,
+    ).toBe('O cancelamento já está agendado e não haverá nova cobrança. O acesso vai até 16/12/2026.')
     // Fora do teste, a data é a do fim do período pago.
     expect(
       cancelFlowBlock(
