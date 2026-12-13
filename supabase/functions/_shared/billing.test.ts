@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import {
   type BillingDeps,
   brl,
+  cancelFlowBlock,
   checkoutParams,
   checkoutSubmitMessage,
   dateBR,
@@ -44,6 +45,34 @@ function subscription(over: Partial<StripeSubscription> = {}): StripeSubscriptio
     ...over,
   }
 }
+
+describe('cancelamento pelo portal', () => {
+  it('assinatura em andamento: o fluxo pode abrir', () => {
+    expect(cancelFlowBlock(subscription())).toBeNull()
+    expect(cancelFlowBlock(subscription({ status: 'active' }))).toBeNull()
+  })
+
+  it('cancelamento já agendado: diz até quando vale o acesso', () => {
+    expect(cancelFlowBlock(subscription({ cancel_at_period_end: true }))?.message).toBe(
+      'O cancelamento já está agendado e não haverá nova cobrança. O acesso vai até 16/12/2026.',
+    )
+    // Fora do teste, a data é a do fim do período pago.
+    expect(
+      cancelFlowBlock(
+        subscription({ status: 'active', cancel_at_period_end: true, trial_end: null }),
+      )?.message,
+    ).toBe('O cancelamento já está agendado e não haverá nova cobrança. O acesso vai até 16/12/2026.')
+  })
+
+  it('assinatura encerrada: não há o que cancelar', () => {
+    expect(cancelFlowBlock(subscription({ status: 'canceled' }))?.message).toBe(
+      'Esta assinatura já foi cancelada. Atualizamos a situação aqui.',
+    )
+    expect(cancelFlowBlock(subscription({ status: 'incomplete_expired' }))?.message).toMatch(
+      /já foi cancelada/,
+    )
+  })
+})
 
 describe('formatação', () => {
   it('BRL e data dd/mm/aaaa no fuso de São Paulo', () => {

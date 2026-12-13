@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router'
 import { Button } from '../../components/Button'
 import { Icon } from '../../components/icons'
 import { Badge, type BadgeTone } from '../../components/ui/Badge'
@@ -9,7 +9,7 @@ import { useConfirm } from '../../components/ui/ConfirmDialog'
 import { getBillingStatus } from '../../lib/api/billing'
 import { billingDate, daysWord, PLANS, STATUS_LABEL } from '../../lib/billing/access'
 import { money } from '../../lib/format'
-import { usePortal } from '../billing/useBilling'
+import { useBillingSync, usePortal } from '../billing/useBilling'
 import { DataExportList } from '../billing/DataExportList'
 
 const STATUS_TONE: Record<string, BadgeTone> = {
@@ -28,8 +28,22 @@ export function BillingSection({ orgId }: { orgId: string }) {
   const portal = usePortal(orgId)
   const confirm = useConfirm()
   const [exporting, setExporting] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const { sync, syncing, error: syncError } = useBillingSync(orgId)
+  const asked = useRef(false)
   const status = useQuery({ queryKey: ['billing', orgId], queryFn: () => getBillingStatus(orgId) })
   const s = status.data
+
+  // Na volta do portal do Stripe: o webhook pode não ter chegado, então perguntamos nós mesmos.
+  // Sem isso, quem acabou de cancelar vê a tela de antes, com o botão de cancelar ainda ali.
+  useEffect(() => {
+    if (params.get('portal') !== 'ok' || asked.current) return
+    asked.current = true
+    const next = new URLSearchParams(params)
+    next.delete('portal')
+    setParams(next, { replace: true })
+    void sync()
+  }, [params, setParams, sync])
 
   if (status.isLoading) return <p className="text-sm text-muted">Carregando…</p>
   if (!s) return <p className="text-sm text-danger">Não foi possível carregar a assinatura.</p>
@@ -37,7 +51,7 @@ export function BillingSection({ orgId }: { orgId: string }) {
   const plan = s.plan_interval ? PLANS[s.plan_interval] : null
   // Cancelar é uma viagem ao portal do Stripe, que registra o motivo e confirma. O app só avisa
   // antes o que muda, com a data certa: no teste vale o fim do teste, depois o fim do período.
-  const canCancel = ['trialing', 'active'].includes(s.status) && !s.cancel_at_period_end
+  const canCancel = ['trialing', 'active'].includes(s.status) && !s.cancel_at_period_end && !syncing
   const endsAt = s.status === 'trialing' ? s.trial_ends_at : s.current_period_end
 
   async function cancel() {
@@ -133,9 +147,20 @@ export function BillingSection({ orgId }: { orgId: string }) {
                 Cancelar assinatura
               </Button>
             ) : null}
+            {s.has_customer ? (
+              <Button variant="secondary" disabled={syncing} onClick={() => void sync()}>
+                {syncing ? 'Conferindo…' : 'Verificar agora'}
+              </Button>
+            ) : null}
           </div>
         ) : null}
+        {syncing ? (
+          <p role="status" className="mt-2 text-[13px] text-muted">
+            Conferindo sua assinatura no Stripe…
+          </p>
+        ) : null}
         {portal.error ? <p className="mt-2 text-[13px] text-danger">{portal.error}</p> : null}
+        {syncError ? <p className="mt-2 text-[13px] text-danger">{syncError}</p> : null}
         {s.has_customer && !s.exempt ? (
           <p className="mt-3 text-[13px] text-muted">
             Em “Gerenciar assinatura” você troca o cartão, muda entre mensal e anual, cancela e

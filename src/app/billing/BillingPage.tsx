@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Button } from '../../components/Button'
 import { Icon, TeraLogo } from '../../components/icons'
@@ -7,20 +7,14 @@ import { LoadingScreen } from '../../components/LoadingScreen'
 import { canSeeCosts } from '../../components/layout/nav'
 import { Card } from '../../components/ui/Card'
 import { Segmented } from '../../components/ui/Segmented'
-import {
-  BillingError,
-  getBillingStatus,
-  goTo,
-  startCheckout,
-  syncBilling,
-} from '../../lib/api/billing'
+import { BillingError, getBillingStatus, goTo, startCheckout } from '../../lib/api/billing'
 import { type Interval, PLAN_FEATURES, PLANS, TRIAL_DAYS } from '../../lib/billing/access'
 import { friendlyError } from '../../lib/errors'
 import { money } from '../../lib/format'
 import { useOrg } from '../../lib/org/OrgProvider'
 import { supabase } from '../../lib/supabase/client'
 import { supportWhatsappUrl } from '../../lib/support'
-import { usePortal } from './useBilling'
+import { useBillingSync, usePortal } from './useBilling'
 import { DataExportList } from './DataExportList'
 
 const POLL_MS = 2000
@@ -64,28 +58,11 @@ export default function BillingPage() {
     void refetch().then(() => navigate('/', { replace: true }))
   }, [confirmed, refetch, navigate])
 
-  const [syncing, setSyncing] = useState(false)
   const [syncTried, setSyncTried] = useState(false)
   const orgId = org?.id
   const waiting = returning && !status.data?.has_access && !!orgId
-
-  const checkNow = useCallback(async () => {
-    if (!orgId) return
-    setSyncing(true)
-    setError(null)
-    try {
-      await syncBilling(orgId)
-    } catch (err) {
-      setError(
-        err instanceof BillingError
-          ? err.message
-          : friendlyError(err, 'Não foi possível conferir a assinatura agora.'),
-      )
-    } finally {
-      setSyncing(false)
-      void status.refetch()
-    }
-  }, [orgId, status])
+  // A conferência no Stripe é a mesma de Configurações › Assinatura e do painel de bloqueio.
+  const { sync: checkNow, syncing, error: syncError } = useBillingSync(orgId)
 
   // Se o webhook demorar, perguntamos ao Stripe por conta própria, uma vez, sem a pessoa pedir.
   useEffect(() => {
@@ -150,9 +127,9 @@ export default function BillingPage() {
         >
           {syncing ? 'Conferindo…' : 'Verificar agora'}
         </Button>
-        {error ? (
+        {(error ?? syncError) ? (
           <p role="alert" className="mt-2 text-[13px] text-danger">
-            {error}
+            {error ?? syncError}
           </p>
         ) : null}
       </Card>

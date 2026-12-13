@@ -32,6 +32,19 @@ describe('billingAccess (espelho de org_has_access)', () => {
     expect(a).toMatchObject({ allowed: true, banner: 'trial', trialDaysLeft: 3 })
   })
 
+  it('teste cancelado no meio: o acesso vai até o fim do teste', () => {
+    expect(
+      billingAccess(
+        org({
+          subscription_status: 'trialing',
+          trial_ends_at: '2026-12-12T15:00:00Z',
+          cancel_at_period_end: true,
+        }),
+        NOW,
+      ),
+    ).toMatchObject({ allowed: true, banner: 'trial', trialDaysLeft: 3 })
+  })
+
   it('ativa: sem banner; cancelada no fim do período: banner até lá', () => {
     expect(billingAccess(org({ subscription_status: 'active' }), NOW).banner).toBeNull()
     expect(

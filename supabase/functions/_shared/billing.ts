@@ -160,6 +160,23 @@ export function subscriptionMirror(sub: StripeSubscription): SubscriptionMirror 
   }
 }
 
+/**
+ * O portal recusa a tela de cancelamento quando não há o que cancelar: assinatura já encerrada ou
+ * já agendada para encerrar. Em vez de deixar o Stripe devolver um erro cru, respondemos o que de
+ * fato está valendo. `null` quer dizer que o fluxo pode abrir.
+ */
+export function cancelFlowBlock(sub: StripeSubscription): { message: string } | null {
+  if (sub.status === 'canceled' || sub.status === 'incomplete_expired') {
+    return { message: 'Esta assinatura já foi cancelada. Atualizamos a situação aqui.' }
+  }
+  if (sub.cancel_at_period_end) {
+    const end = sub.status === 'trialing' ? sub.trial_end : sub.items.data[0]?.current_period_end
+    const until = end ? ` O acesso vai até ${dateBR(new Date(end * 1000))}.` : ''
+    return { message: `O cancelamento já está agendado e não haverá nova cobrança.${until}` }
+  }
+  return null
+}
+
 export type StripeInvoice = {
   id: string
   customer: string | { id: string } | null

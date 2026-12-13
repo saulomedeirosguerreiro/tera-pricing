@@ -11,10 +11,12 @@ const api = vi.hoisted(() => ({
   getBillingStatus: vi.fn(),
   openBillingPortal: vi.fn(),
   goTo: vi.fn(),
+  syncBilling: vi.fn(),
 }))
+const refetchOrgs = vi.hoisted(() => vi.fn())
 vi.mock('../../lib/api/billing', async (orig) => ({ ...(await orig<object>()), ...api }))
 vi.mock('../../lib/org/OrgProvider', () => ({
-  useOrg: () => ({ activeMembership: null, memberships: [] }),
+  useOrg: () => ({ activeMembership: null, memberships: [], refetch: refetchOrgs }),
 }))
 
 const base: BillingStatus = {
@@ -36,11 +38,11 @@ const base: BillingStatus = {
   has_customer: true,
 }
 
-function renderSection() {
+function renderSection(path = '/settings?tab=billing') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[path]}>
         <ConfirmProvider>
           <BillingSection orgId="org1" />
         </ConfirmProvider>
@@ -98,6 +100,42 @@ describe('BillingSection', () => {
     expect(screen.queryByText('Próxima cobrança')).not.toBeInTheDocument()
     // Já cancelada: nada de oferecer cancelar de novo; reativar é pelo portal.
     expect(screen.queryByRole('button', { name: 'Cancelar assinatura' })).not.toBeInTheDocument()
+  })
+
+  it('volta do portal: confere no Stripe e mostra o cancelamento sem esperar o webhook', async () => {
+    api.getBillingStatus.mockResolvedValueOnce(base).mockResolvedValue({
+      ...base,
+      cancel_at_period_end: true,
+      next_charge_at: null,
+      next_charge_amount: null,
+    })
+    api.syncBilling.mockResolvedValue(true)
+    renderSection('/settings?tab=billing&portal=ok')
+
+    await waitFor(() => expect(api.syncBilling).toHaveBeenCalledWith('org1'))
+    expect(api.syncBilling).toHaveBeenCalledTimes(1)
+    expect(await screen.findByText('acesso até 16/12/2026, sem nova cobrança')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cancelar assinatura' })).not.toBeInTheDocument()
+  })
+
+  it('cancelamento já agendado: mostra o motivo em vez de erro genérico', async () => {
+    const { BillingError } = await import('../../lib/api/billing')
+    api.getBillingStatus.mockResolvedValue(base)
+    api.openBillingPortal.mockRejectedValue(
+      new BillingError('O cancelamento já está agendado e não haverá nova cobrança.'),
+    )
+    api.syncBilling.mockResolvedValue(true)
+    renderSection()
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Cancelar assinatura' }))
+    const confirmDialog = await screen.findByRole('alertdialog')
+    await user.click(within(confirmDialog).getByRole('button', { name: 'Cancelar assinatura' }))
+
+    expect(
+      await screen.findByText('O cancelamento já está agendado e não haverá nova cobrança.'),
+    ).toBeInTheDocument()
+    await waitFor(() => expect(api.syncBilling).toHaveBeenCalledWith('org1'))
   })
 
   it('sem assinatura: escolher plano', async () => {

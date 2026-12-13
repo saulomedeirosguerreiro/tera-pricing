@@ -45,6 +45,6 @@ Deno.serve(async (req) => {
     const status = synced?.mirror.status ?? 'none'
     return json({ status, hasAccess: status === 'trialing' || status === 'active' })
   } catch (err) {
-    return stripeFailure(err)
+    return stripeFailure(err, 'billing-sync')
   }
 })

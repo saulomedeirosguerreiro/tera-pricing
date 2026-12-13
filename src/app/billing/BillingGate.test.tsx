@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
@@ -11,7 +12,9 @@ type GateState = {
   others: { organizationId: string; organization: { name: string } }[]
 }
 const state = vi.hoisted((): GateState => ({ role: 'owner', org: {}, others: [] }))
-const api = vi.hoisted(() => ({ openBillingPortal: vi.fn(), goTo: vi.fn() }))
+const api = vi.hoisted(() => ({ openBillingPortal: vi.fn(), goTo: vi.fn(), syncBilling: vi.fn() }))
+const signOut = vi.hoisted(() => vi.fn())
+const refetchOrgs = vi.hoisted(() => vi.fn())
 const navigate = vi.hoisted(() => vi.fn())
 
 vi.mock('../../lib/org/OrgProvider', () => ({
@@ -19,8 +22,10 @@ vi.mock('../../lib/org/OrgProvider', () => ({
     activeMembership: { role: state.role, organization: state.org },
     memberships: [{ organizationId: 'org1' }, ...state.others],
     setActiveOrgId: vi.fn(),
+    refetch: refetchOrgs,
   }),
 }))
+vi.mock('../../lib/supabase/client', () => ({ supabase: { auth: { signOut } } }))
 vi.mock('../../lib/api/billing', async (orig) => ({ ...(await orig<object>()), ...api }))
 vi.mock('react-router', async (orig) => ({
   ...(await orig<object>()),
@@ -32,11 +37,14 @@ function setOrg(over: Record<string, unknown>) {
 }
 
 function renderGate() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
-    <MemoryRouter>
-      <BillingBanner />
-      <BlockedModal />
-    </MemoryRouter>,
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <BillingBanner />
+        <BlockedModal />
+      </MemoryRouter>
+    </QueryClientProvider>,
   )
 }
 
@@ -46,6 +54,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-12-09T15:00:00Z'))
   api.openBillingPortal.mockResolvedValue('https://billing.stripe.com/p/session')
+  api.syncBilling.mockResolvedValue(false)
 })
 afterEach(() => {
   cleanup()
@@ -69,6 +78,19 @@ describe('BillingBanner', () => {
     expect(screen.getByRole('link', { name: 'Gerenciar assinatura' })).toHaveAttribute(
       'href',
       '/settings?tab=billing',
+    )
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('cancelamento agendado no teste: avisa e não bloqueia antes da hora', () => {
+    setOrg({
+      subscription_status: 'trialing',
+      trial_ends_at: '2026-12-19T15:00:00Z',
+      cancel_at_period_end: true,
+    })
+    renderGate()
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Teste grátis até 19/12/2026. A assinatura foi cancelada e nada será cobrado.',
     )
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
@@ -155,6 +177,34 @@ describe('BlockedModal', () => {
       screen.getByRole('dialog', { name: 'Atualize o cartão e siga de onde parou' }),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Atualizar cartão' })).toBeInTheDocument()
+  })
+
+  it('cancelada: sair da conta e chegar ao portal sem assinar de novo', async () => {
+    setOrg({ subscription_status: 'canceled', stripe_customer_id: 'cus_1' })
+    renderGate()
+    const dialog = screen.getByRole('dialog', { name: 'Volte a criar e editar no Tera' })
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+
+    await user.click(within(dialog).getByRole('button', { name: 'Gerenciar assinatura' }))
+    await waitFor(() => expect(api.openBillingPortal).toHaveBeenCalledWith('org1', undefined))
+
+    await user.click(within(dialog).getByRole('button', { name: 'Sair da conta' }))
+    expect(signOut).toHaveBeenCalled()
+  })
+
+  it('portal recusado: confere a assinatura em vez de insistir no botão', async () => {
+    setOrg({
+      subscription_status: 'past_due',
+      past_due_since: '2026-12-01T15:00:00Z',
+      stripe_customer_id: 'cus_1',
+    })
+    api.openBillingPortal.mockRejectedValueOnce(new Error('falhou'))
+    renderGate()
+    await userEvent
+      .setup({ advanceTimers: vi.advanceTimersByTime })
+      .click(screen.getByRole('button', { name: 'Atualizar cartão' }))
+    await waitFor(() => expect(api.syncBilling).toHaveBeenCalledWith('org1'))
+    expect(refetchOrgs).toHaveBeenCalled()
   })
 
   it('operador: pede ao proprietário e só exporta o que pode ver', async () => {

@@ -18,10 +18,20 @@ export function fail(status: number, message: string): Response {
   return json({ error: message }, status)
 }
 
-/** Erro do Stripe -> mensagem amigável; loga só o tipo/código, nunca o payload. */
-export function stripeFailure(err: unknown): Response {
-  const e = err as { type?: string; code?: string }
-  console.error('stripe error', e?.type ?? 'unknown', e?.code ?? '')
+/**
+ * Erro do Stripe -> mensagem amigável. O log leva tipo, código, campo, id do pedido e a mensagem
+ * da API (que não traz cartão nem chave): sem isso, um 502 genérico não diz o que recusou.
+ */
+export function stripeFailure(err: unknown, context = 'stripe'): Response {
+  const e = err as { type?: string; code?: string; param?: string; requestId?: string; message?: string }
+  console.error(
+    `${context} error`,
+    e?.type ?? 'unknown',
+    e?.code ?? '',
+    e?.param ?? '',
+    e?.requestId ?? '',
+    e?.message ?? '',
+  )
   if (e?.type === 'StripeCardError') return fail(402, 'O cartão foi recusado. Tente outro cartão.')
   if (e?.type === 'StripeRateLimitError') {
     return fail(429, 'Muitas tentativas. Aguarde um instante e tente de novo.')

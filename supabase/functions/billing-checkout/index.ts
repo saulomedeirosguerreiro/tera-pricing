@@ -83,6 +83,6 @@ Deno.serve(async (req) => {
     )
     return json({ url: session.url })
   } catch (err) {
-    return stripeFailure(err)
+    return stripeFailure(err, 'billing-checkout')
   }
 })

@@ -3,8 +3,6 @@ import { Link, useNavigate } from 'react-router'
 import { Button } from '../../components/Button'
 import { Icon } from '../../components/icons'
 import { Sheet } from '../../components/ui/Sheet'
-import { BillingError, syncBilling } from '../../lib/api/billing'
-import { friendlyError } from '../../lib/errors'
 import {
   billingDate,
   daysWord,
@@ -18,7 +16,7 @@ import { money } from '../../lib/format'
 import { useOrg } from '../../lib/org/OrgProvider'
 import { supabase } from '../../lib/supabase/client'
 import { DataExportList } from './DataExportList'
-import { useBilling, usePortal } from './useBilling'
+import { useBilling, useBillingSync, usePortal } from './useBilling'
 
 const INFO = 'border-mint-dark/25 bg-mint-tint text-ink'
 const WARN = 'border-warn-line bg-warn-surface text-warn-ink'
@@ -122,31 +120,13 @@ const BLOCKED_COPY: Record<string, { title: string; reason: string; cta: string 
  */
 export function BlockedModal() {
   const navigate = useNavigate()
-  const { memberships, setActiveOrgId, refetch } = useOrg()
+  const { memberships, setActiveOrgId } = useOrg()
   const { org, access, canManage } = useBilling()
   const portal = usePortal(org?.id)
   const [exporting, setExporting] = useState(false)
-  const [checking, setChecking] = useState(false)
-  const [checkError, setCheckError] = useState<string | null>(null)
-
   // Quem pagou e fechou a aba antes da confirmação cai aqui: dá para conferir no Stripe na hora,
   // sem depender do webhook ter chegado.
-  async function checkNow(organizationId: string) {
-    setChecking(true)
-    setCheckError(null)
-    try {
-      await syncBilling(organizationId)
-      await refetch()
-    } catch (err) {
-      setCheckError(
-        err instanceof BillingError
-          ? err.message
-          : friendlyError(err, 'Não foi possível conferir a assinatura agora.'),
-      )
-    } finally {
-      setChecking(false)
-    }
-  }
+  const { sync: checkNow, syncing: checking, error: checkError } = useBillingSync(org?.id)
 
   const blocked = !!org && !!access && !access.allowed
   if (!blocked) return null
@@ -257,7 +237,7 @@ export function BlockedModal() {
           <button
             type="button"
             disabled={checking}
-            onClick={() => void checkNow(org.id)}
+            onClick={() => void checkNow()}
             className="font-semibold text-link hover:text-link-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-mint-dark"
           >
             {checking ? 'Conferindo…' : 'Já paguei, verificar'}
@@ -271,10 +251,22 @@ export function BlockedModal() {
         >
           Exportar meus dados
         </button>
+        {/* Sem isto, quem está bloqueado só chega às faturas e ao cartão abrindo um novo plano. */}
+        {canManage && !fixCard && org.stripe_customer_id ? (
+          <button
+            type="button"
+            disabled={portal.busy}
+            onClick={() => void portal.open()}
+            className="font-semibold text-link hover:text-link-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-mint-dark"
+          >
+            {portal.busy ? 'Abrindo…' : 'Gerenciar assinatura'}
+          </button>
+        ) : null}
+        {/* Sair é a saída de quem não vai assinar agora: fica visível, não escondida em cinza. */}
         <button
           type="button"
           onClick={() => void supabase.auth.signOut()}
-          className="ml-auto text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-mint-dark"
+          className="ml-auto rounded-lg border border-line-soft px-3 py-1.5 font-semibold text-ink hover:bg-ice focus-visible:outline-2 focus-visible:outline-mint-dark"
         >
           Sair da conta
         </button>
