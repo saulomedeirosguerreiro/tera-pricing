@@ -214,7 +214,7 @@ export function BlockedModal() {
         <>
           <div className="mt-4 rounded-2xl border border-line-soft bg-mint-tint p-4">
             <p className="flex items-baseline gap-1.5">
-              <span className="font-display text-[32px] leading-none font-bold text-ink">
+              <span className="font-display text-[32px] leading-[1.1] font-bold text-ink">
                 {money(amount)}
               </span>
               <span className="text-sm text-muted">{per}</span>

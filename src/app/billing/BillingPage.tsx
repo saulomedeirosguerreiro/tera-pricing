@@ -260,8 +260,8 @@ export default function BillingPage() {
           <p className="text-[13px] font-semibold tracking-wider text-muted uppercase">
             Plano Tera · {plan.label}
           </p>
-          <p className="mt-2 flex items-baseline gap-1">
-            <span className="font-display text-[40px] leading-none font-bold text-ink">
+          <p className="mt-1.5 flex items-baseline gap-1">
+            <span className="font-display text-[40px] leading-[1.1] font-bold text-ink">
               {money(plan.amount)}
             </span>
             <span className="text-[15px] text-muted">{plan.per}</span>
