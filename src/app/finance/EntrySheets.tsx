@@ -40,6 +40,7 @@ import { RecurrenceSheet } from './recurrence/RecurrenceSheet'
 import { usePlan } from './plan'
 import { ActionRow } from '../../components/ui/ActionRow'
 import { useConfirm, useNotify } from '../../components/ui/ConfirmDialog'
+import { track } from '../../lib/analytics/ga'
 
 type EntryMode = 'plan' | 'recurring'
 const MODE_OPTIONS: { value: EntryMode; label: string }[] = [
@@ -120,6 +121,10 @@ export function NewEntrySheet({
     setMessage(null)
     try {
       await createInstallments(orgId, parsedHeader.data, parsedRows.data)
+      track('finance_entry_created', {
+        direction: parsedHeader.data.direction === 'receivable' ? 'in' : 'out',
+        kind: 'bill',
+      })
       await invalidateFinance(queryClient, orgId)
       onClose()
     } catch (err) {
@@ -288,6 +293,7 @@ export function SettleSheet({ orgId, entry, accounts, onClose }: SettleSheetProp
     setMessage(null)
     try {
       const transactionId = await settleEntry(entry, parsed.data)
+      track('finance_entry_settled', { direction: entry.direction === 'receivable' ? 'in' : 'out' })
       const failed = await uploadAttachments(orgId, { transaction_id: transactionId }, files)
       await invalidateFinance(queryClient, orgId)
       if (failed > 0) {

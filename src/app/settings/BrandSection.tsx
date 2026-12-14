@@ -5,6 +5,7 @@ import { ImageDropzone } from '../../components/ui/ImageDropzone'
 import { initials } from '../../lib/text'
 import { publicAssetUrl, updateBranding, uploadLogo } from '../../lib/api/organizations'
 import { friendlyError } from '../../lib/errors'
+import { track } from '../../lib/analytics/ga'
 
 type BrandSectionProps = {
   orgId: string
@@ -36,6 +37,7 @@ export function BrandSection({
     try {
       const path = await uploadLogo(orgId, file)
       await updateBranding(orgId, { logo_path: path })
+      track('branding_updated', { has_logo: true })
       await onSaved()
     } catch (err) {
       setError(friendlyError(err, 'Não foi possível enviar a logo.'))
@@ -49,6 +51,7 @@ export function BrandSection({
     setError(null)
     try {
       await updateBranding(orgId, { brand_primary_color: primary, brand_accent_color: accent })
+      track('branding_updated', { has_logo: false })
       await onSaved()
     } catch (err) {
       setError(friendlyError(err, 'Não foi possível salvar as cores.'))

@@ -15,6 +15,7 @@ import { newCustomerNameSchema } from '../../../lib/validation/quotes'
 import { NewQuoteChooser, type NewQuoteMode } from '../NewQuoteChooser'
 import { CustomerPicker } from './CustomerPicker'
 import { SellerField } from './SellerField'
+import { track } from '../../../lib/analytics/ga'
 
 type DocType = 'quote' | 'order'
 
@@ -106,6 +107,7 @@ export function NewQuoteForm({ orgId, customers, sellers, org, userId }: NewQuot
             }
           : {}),
       })
+      track('quote_created', { mode: isQuick ? 'quick' : 'full', doc_type: docType })
       void navigate(`/quotes/${created.id}`, { replace: true })
     } catch (err) {
       setError(friendlyError(err, 'Não foi possível criar o orçamento.'))

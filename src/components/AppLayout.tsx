@@ -10,9 +10,11 @@ import { SupportButton } from './layout/SupportButton'
 import { TopBar } from './layout/TopBar'
 import { TourProvider } from './tour/TourProvider'
 import { ConfirmProvider } from './ui/ConfirmDialog'
+import { useAnalyticsIdentity } from '../lib/analytics/useAnalyticsIdentity'
 
 /** Shell do app: menu lateral recolhível (desktop) ou barra inferior + menu em tela cheia (mobile). */
 export function AppLayout() {
+  useAnalyticsIdentity()
   const [searchOpen, setSearchOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)

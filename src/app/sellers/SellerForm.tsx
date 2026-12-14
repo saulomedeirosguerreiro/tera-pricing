@@ -22,6 +22,7 @@ import { asNumber } from '../quotes/form/shared'
 import { friendlyError } from '../../lib/errors'
 import { sellerSchema, type SellerFormValues, type SellerInput } from '../../lib/validation/sellers'
 import { useConfirm } from '../../components/ui/ConfirmDialog'
+import { track } from '../../lib/analytics/ga'
 
 type SellerFormProps = {
   orgId: string
@@ -88,6 +89,7 @@ export function SellerForm({
         onSaved?.()
       } else {
         const created = await createSeller(orgId, values)
+        track('seller_created')
         if (pending) {
           try {
             const path = await uploadSellerPhoto(orgId, created.id, pending.file)

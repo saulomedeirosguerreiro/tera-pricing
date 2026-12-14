@@ -9,6 +9,7 @@ import { docTypeLabel } from '../../lib/quotes/status'
 import { normalizeSearch } from '../../lib/text'
 import { Icon, type IconName } from '../icons'
 import { Sheet } from '../ui/Sheet'
+import { track } from '../../lib/analytics/ga'
 
 type Result = { id: string; label: string; meta: string; to: string; icon: IconName }
 
@@ -65,6 +66,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   }, [term, quotes.data, products.data, customers.data])
 
   function go(to: string) {
+    // O termo digitado não vai para o GA: só quantos resultados havia.
+    track('search', { results_count: results.length })
     onClose()
     setTerm('')
     void navigate(to)

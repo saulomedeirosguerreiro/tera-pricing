@@ -15,6 +15,8 @@ const api = vi.hoisted(() => ({
   goTo: vi.fn(),
 }))
 const refetch = vi.hoisted(() => vi.fn())
+const track = vi.hoisted(() => vi.fn())
+vi.mock('../../lib/analytics/ga', () => ({ track }))
 const navigate = vi.hoisted(() => vi.fn())
 
 vi.mock('../../lib/org/OrgProvider', () => ({
@@ -63,6 +65,7 @@ function renderPage(path = '/billing') {
 beforeEach(() => {
   state.role = 'owner'
   refetch.mockResolvedValue(undefined)
+  sessionStorage.clear()
   api.startCheckout.mockResolvedValue('https://checkout.stripe.com/c/pay/cs_test')
 })
 afterEach(() => {
@@ -90,6 +93,11 @@ describe('BillingPage', () => {
       expect(api.goTo).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/cs_test'),
     )
     expect(api.startCheckout).toHaveBeenCalledWith('org1', 'year')
+    expect(track).toHaveBeenCalledWith('begin_checkout', {
+      plan: 'year',
+      value: 300,
+      currency: 'BRL',
+    })
   })
 
   it('quem acabou de criar a empresa não tem atalho para entrar no app', async () => {
@@ -148,6 +156,11 @@ describe('BillingPage', () => {
       timeout: 5000,
     })
     expect(refetch).toHaveBeenCalled()
+    // Teste grátis: a assinatura conta, mas ainda sem receita.
+    const purchases = track.mock.calls.filter(([event]) => event === 'purchase')
+    expect(purchases).toEqual([
+      ['purchase', { plan: 'month', value: 0, currency: 'BRL', trial: true }],
+    ])
   })
 
   it('se o webhook falhar, dá para conferir no Stripe e entrar', async () => {

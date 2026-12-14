@@ -14,6 +14,7 @@ import { friendlyError } from '../../../lib/errors'
 import { minutesLabel } from '../../../lib/format'
 import { productSchema, type ProductInput } from '../../../lib/validation/products'
 import { asNullableNumber, asNumber, emptyFilament, MOBILE_INPUT } from '../../products/formShared'
+import { track } from '../../../lib/analytics/ga'
 
 type QuickProductFormProps = {
   formId: string
@@ -96,6 +97,7 @@ function QuickProductFields({
     setFormError(null)
     try {
       const product = await createProduct(orgId, values)
+      track('product_created', { kind: values.kind ?? 'print', from: 'quote' })
       await onCreated(product)
     } catch (err) {
       setFormError(friendlyError(err, 'Não foi possível criar o produto.'))

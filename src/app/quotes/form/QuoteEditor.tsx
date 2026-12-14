@@ -64,6 +64,7 @@ import { SummaryAside } from './SummaryAside'
 import { useItemTiming } from './useItemTiming'
 import { previewQuote, quoteHeaderPatch } from './quotePatch'
 import { useConfirm } from '../../../components/ui/ConfirmDialog'
+import { track } from '../../../lib/analytics/ga'
 
 const DOC_TYPE_OPTIONS = [
   { value: 'quote', label: 'Orçamento' },
@@ -254,6 +255,7 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
     setError(null)
     try {
       await markCommissionsPaid([quote.id], paidOn, accountId)
+      track('commission_paid', { count: 1 })
       await refreshQuote()
     } catch (err) {
       setError(friendlyError(err, 'Não foi possível registrar o pagamento.'))
@@ -288,6 +290,7 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
     setError(null)
     try {
       await updateQuoteStatus(quote.id, { status: next })
+      track('quote_status_changed', { from: quote.status, to: next })
       await refreshQuote()
     } catch (err) {
       setError(friendlyError(err, 'Não foi possível mudar a situação.'))
@@ -301,6 +304,7 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
     setError(null)
     try {
       await updateQuoteStatus(quote.id, { doc_type: 'order' })
+      track('quote_converted_to_order', { items_count: itemList.length })
       setValue('doc_type', 'order')
       await refreshQuote()
     } catch (err) {
@@ -413,6 +417,7 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
       return
     }
     savePdf(blob, quotePdfFilename(preview.data.quote))
+    track('quote_pdf_downloaded', { from: 'preview' })
   }
 
   async function handleDelete() {
@@ -443,6 +448,7 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
     setDownloading(true)
     try {
       await downloadQuotePdf(pdfData)
+      track('quote_pdf_downloaded', { from: 'editor' })
     } catch (err) {
       setError(friendlyError(err, 'Não foi possível gerar o PDF.'))
     } finally {
@@ -476,6 +482,7 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
       paymentMethods: quote.payment_methods,
     })
     window.open(whatsappUrl(quote.client_contact, message), '_blank', 'noopener')
+    track('share', { method: 'whatsapp', content_type: 'quote' })
     setSending(true)
     setNotice(null)
     try {
@@ -483,6 +490,7 @@ export function QuoteEditor({ org, customers, sellers, quote }: QuoteEditorProps
       setNotice('PDF baixado — anexe na conversa.')
       if (quote.status === 'draft') {
         await updateQuoteStatus(quote.id, { status: 'sent' })
+        track('quote_status_changed', { from: 'draft', to: 'sent' })
         await refreshQuote()
       }
     } catch (err) {

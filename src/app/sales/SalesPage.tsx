@@ -44,6 +44,7 @@ import { ActionMenu } from '../../components/ui/ActionMenu'
 import { useConfirm } from '../../components/ui/ConfirmDialog'
 import { FilterBar } from '../../components/ui/FilterBar'
 import { useIsWide } from '../../lib/useBreakpoint'
+import { track } from '../../lib/analytics/ga'
 
 type SituationFilter = 'all' | PaymentSituation | 'cancelled'
 const SITUATION_OPTIONS: { value: SituationFilter; label: string }[] = [
@@ -506,6 +507,7 @@ function SaleSheet({
         await updateSale(sale.id, parsed.data)
       } else {
         onCreated(await createSale(orgId, parsed.data))
+        track('sale_created')
       }
       await invalidateFinance(queryClient, orgId)
       onClose()

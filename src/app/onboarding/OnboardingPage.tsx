@@ -14,6 +14,7 @@ import { AuthField } from '../auth/components/AuthField'
 import { AuthLayout } from '../auth/components/AuthLayout'
 import { FormError, FormHeading, StatusBadgeIcon } from '../auth/components/FormHeading'
 import { Stepper } from '../auth/components/Stepper'
+import { track } from '../../lib/analytics/ga'
 
 export default function OnboardingPage() {
   const navigate = useNavigate()
@@ -56,6 +57,7 @@ export default function OnboardingPage() {
     setFormError(null)
     try {
       const orgId = await createOrganization(values.name)
+      track('org_created')
       const logoWarning = logo ? await attachLogo(orgId, logo) : null
       setActiveOrgId(orgId)
       setCreated(true)

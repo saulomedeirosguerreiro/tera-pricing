@@ -67,6 +67,7 @@ import { ActionMenu, type ActionItem } from '../../components/ui/ActionMenu'
 import { useConfirm, useNotify } from '../../components/ui/ConfirmDialog'
 import { FilterBar } from '../../components/ui/FilterBar'
 import { useIsWide } from '../../lib/useBreakpoint'
+import { track } from '../../lib/analytics/ga'
 
 type DirectionFilter = 'all' | 'in' | 'out'
 const DIRECTION_OPTIONS: { value: DirectionFilter; label: string }[] = [
@@ -587,6 +588,7 @@ export function TransactionSheet({
     setMessage(null)
     try {
       const transactionId = await createTransaction(orgId, parsed.data)
+      track('finance_entry_created', { direction: parsed.data.direction, kind: 'transaction' })
       const failed = await uploadAttachments(orgId, { transaction_id: transactionId }, files)
       await invalidateFinance(queryClient, orgId)
       if (failed > 0) {

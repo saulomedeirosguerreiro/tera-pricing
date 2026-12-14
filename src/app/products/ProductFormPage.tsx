@@ -34,6 +34,7 @@ import { FilamentsCard } from './FilamentsCard'
 import { asNullableNumber, asNumber, emptyFilament, MOBILE_INPUT } from './formShared'
 import { ProductMaterials } from './ProductMaterials'
 import { ProductSimulator } from './ProductSimulator'
+import { track } from '../../lib/analytics/ga'
 
 const FORM_ID = 'product-panel-data'
 
@@ -193,6 +194,7 @@ function ProductForm({
         void navigate('/products')
       } else {
         const created = await createProduct(orgId, values)
+        track('product_created', { kind: values.kind ?? 'print', from: 'products' })
         await queryClient.invalidateQueries({ queryKey: ['products', orgId] })
         void navigate(`/products/${created.id}`, { replace: true })
       }

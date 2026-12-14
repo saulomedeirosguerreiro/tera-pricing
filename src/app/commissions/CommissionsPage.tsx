@@ -25,6 +25,7 @@ import {
 } from '../../lib/quotes/commissionReport'
 import { commissionBaseOfQuote } from '../customers/customerStats'
 import { CommissionKpis, CommissionOrders, PayBar, SellerCommissionTable } from './CommissionParts'
+import { track } from '../../lib/analytics/ga'
 
 const PERIOD_OPTIONS: { value: PeriodKey; label: string }[] = [
   { value: 'this-month', label: 'Este mês' },
@@ -161,6 +162,7 @@ export default function CommissionsPage() {
     setMessage(null)
     try {
       const count = await markCommissionsPaid(chosen, paidOn, payFrom)
+      track('commission_paid', { count })
       setSelected(new Set())
       setMessage({
         kind: 'ok',

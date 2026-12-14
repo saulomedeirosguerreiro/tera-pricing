@@ -10,6 +10,8 @@ import { NewQuoteForm } from './NewQuoteForm'
 const api = vi.hoisted(() => ({ createQuote: vi.fn(), createCustomer: vi.fn() }))
 vi.mock('../../../lib/api/quotes', () => ({ createQuote: api.createQuote }))
 vi.mock('../../../lib/api/customers', () => ({ createCustomer: api.createCustomer }))
+const track = vi.hoisted(() => vi.fn())
+vi.mock('../../../lib/analytics/ga', () => ({ track }))
 
 const org = {
   default_payment_terms: 'Pix',
@@ -76,6 +78,7 @@ describe('NewQuoteForm — padrão ou rápido', () => {
       expect.objectContaining({ customer_id: 'c1', is_quick: true }),
     )
     await waitFor(() => expect(router.state.location.pathname).toBe('/quotes/q9'))
+    expect(track).toHaveBeenCalledWith('quote_created', { mode: 'quick', doc_type: 'quote' })
   })
 
   it('o padrão cria sem is_quick', async () => {

@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Button } from '../../components/Button'
 import { Icon } from '../../components/icons'
@@ -17,6 +17,7 @@ import { useOrg } from '../../lib/org/OrgProvider'
 import { supabase } from '../../lib/supabase/client'
 import { DataExportList } from './DataExportList'
 import { useBilling, useBillingSync, usePortal } from './useBilling'
+import { track } from '../../lib/analytics/ga'
 
 const INFO = 'border-mint-dark/25 bg-mint-tint text-ink'
 const WARN = 'border-warn-line bg-warn-surface text-warn-ink'
@@ -129,6 +130,10 @@ export function BlockedModal() {
   const { sync: checkNow, syncing: checking, error: checkError } = useBillingSync(org?.id)
 
   const blocked = !!org && !!access && !access.allowed
+  const blockedStatus = blocked ? (org.subscription_status ?? 'none') : null
+  useEffect(() => {
+    if (blockedStatus) track('paywall_shown', { reason: blockedStatus })
+  }, [blockedStatus])
   if (!blocked) return null
 
   const status = org.subscription_status

@@ -13,6 +13,7 @@ import { QuantityStep } from './QuantityStep'
 import { QuickProductForm } from './QuickProductForm'
 import { readRecentProducts, recentProductIds, rememberRecentProduct } from './recentProducts'
 import { useConfirm } from '../../../components/ui/ConfirmDialog'
+import { track } from '../../../lib/analytics/ga'
 
 type Step =
   | { kind: 'search' }
@@ -113,6 +114,7 @@ export function AddItemSheet({
     setError(null)
     try {
       await addQuoteItem(quoteId, parsed.data.product_id, parsed.data.quantity)
+      track('quote_item_added', { source: 'product' })
       rememberRecentProduct(orgId, step.product.id)
       setHistory(readRecentProducts(orgId))
       await onAdded(step.product.name)

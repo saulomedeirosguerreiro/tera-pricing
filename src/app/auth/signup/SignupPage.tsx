@@ -14,6 +14,7 @@ import { FormError, FormHeading } from '../components/FormHeading'
 import { PasswordField } from '../components/PasswordField'
 import { Stepper } from '../components/Stepper'
 import { StrengthMeter } from '../components/StrengthMeter'
+import { track } from '../../../lib/analytics/ga'
 
 const linkClass =
   'font-semibold text-link hover:text-link-hover focus-visible:outline-2 focus-visible:outline-mint-dark'
@@ -71,6 +72,7 @@ export default function SignupPage() {
         return
       }
     }
+    track('sign_up', { method: 'email', via_invite: Boolean(invite) })
     void navigate(invite ? `/invite/${inviteToken}` : '/', { replace: true })
   }
 

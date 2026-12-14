@@ -10,6 +10,7 @@ import { readTour, saveTour, shouldOfferTour, type TourStatus } from '../../lib/
 import { useIsDesktop } from '../../lib/useBreakpoint'
 import { TourTooltip } from './TourTooltip'
 import { TourWelcome } from './TourWelcome'
+import { track } from '../../lib/analytics/ga'
 
 /** Quanto esperar a página nova montar o alvo do passo antes de desistir dele. */
 const TARGET_WAIT_MS = 3000
@@ -70,6 +71,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
     setDefs(tourStepsFor(role, isDesktop ? 'desktop' : 'mobile'))
     setRunId((id) => id + 1)
     setRunning(true)
+    track('tutorial_begin')
   }, [role, isDesktop])
 
   const openWelcome = useCallback(() => setWelcomeRequested(true), [])
@@ -106,7 +108,10 @@ export function TourProvider({ children }: { children: ReactNode }) {
   function onEvent(data: EventData) {
     if (data.type !== EVENTS.TOUR_END) return
     setRunning(false)
-    record(data.status === STATUS.FINISHED ? 'completed' : 'skipped')
+    const finished = data.status === STATUS.FINISHED
+    if (finished) track('tutorial_complete')
+    else track('tutorial_skip', { step: data.index + 1 })
+    record(finished ? 'completed' : 'skipped')
   }
 
   const value = useMemo(() => ({ start, openWelcome, running }), [start, openWelcome, running])
@@ -124,6 +129,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
           record('snoozed')
         }}
         onSkip={() => {
+          track('tutorial_skip', { step: 0 })
           setWelcomeRequested(false)
           record('skipped')
         }}

@@ -17,6 +17,7 @@ import { useOrg } from '../../lib/org/OrgProvider'
 import { supabase } from '../../lib/supabase/client'
 import { AuthLayout } from '../auth/components/AuthLayout'
 import { FormError, FormHeading, StatusBadgeIcon } from '../auth/components/FormHeading'
+import { track } from '../../lib/analytics/ga'
 
 /**
  * Public page: shows which company and role the link is for, then lets the person create an
@@ -52,6 +53,7 @@ export default function AcceptInvitePage() {
     setError(null)
     try {
       const { orgId } = await acceptInvitation(token)
+      track('invite_accepted')
       forgetInvite()
       setActiveOrgId(orgId)
       await refetch()

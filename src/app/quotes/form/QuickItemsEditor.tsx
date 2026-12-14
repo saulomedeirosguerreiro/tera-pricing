@@ -11,6 +11,7 @@ import { money } from '../../../lib/format'
 import { parseMoneyInput } from '../../../lib/format'
 import { quickItemSchema } from '../../../lib/validation/quotes'
 import { useConfirm } from '../../../components/ui/ConfirmDialog'
+import { track } from '../../../lib/analytics/ga'
 
 type DraftRow = {
   key: number
@@ -206,6 +207,7 @@ export function QuickItemsEditor({
       try {
         const imagePath = row.file ? await uploadQuoteItemImage(orgId, row.file) : null
         await addQuickQuoteItem(quoteId, { ...data, imagePath })
+        track('quote_item_added', { source: 'quick' })
         savedCount++
       } catch (err) {
         failed.set(row.key, friendlyError(err, 'Não foi possível salvar este item.'))

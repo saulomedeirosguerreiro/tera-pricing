@@ -15,6 +15,7 @@ import {
 import { friendlyError } from '../../lib/errors'
 import { inviteSchema, type InviteInput } from '../../lib/validation/team'
 import { ActionRow } from '../../components/ui/ActionRow'
+import { track } from '../../lib/analytics/ga'
 
 const INVITE_FORM_ID = 'invite-form'
 
@@ -54,6 +55,7 @@ export function InviteSheet({
     setInviteError(null)
     try {
       const token = await createInvitation(orgId, values.email, values.role)
+      track('invite_sent', { role: values.role })
       reset({ email: '', role: 'operator' })
       onShared({ email: values.email.trim().toLowerCase(), link: buildInviteUrl(token) })
     } catch (err) {

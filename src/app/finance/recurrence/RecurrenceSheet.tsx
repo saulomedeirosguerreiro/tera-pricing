@@ -27,6 +27,7 @@ import {
 import { moneyText, type FormMessage } from '../financeHelpers'
 import { AccountSelect, Message, MoneyField, PaymentMethodSelect } from '../financeShared'
 import { ActionRow } from '../../../components/ui/ActionRow'
+import { track } from '../../../lib/analytics/ga'
 
 const DIRECTION_OPTIONS = [
   { value: 'payable' as const, label: 'A pagar' },
@@ -130,7 +131,13 @@ export function RecurrenceSheet({
     setMessage(null)
     try {
       if (recurrence) await updateRecurrence(recurrence.id, parsed.data)
-      else await createRecurrence(orgId, parsed.data)
+      else {
+        await createRecurrence(orgId, parsed.data)
+        track('finance_entry_created', {
+          direction: parsed.data.direction === 'receivable' ? 'in' : 'out',
+          kind: 'recurrence',
+        })
+      }
       await invalidateFinance(queryClient, orgId)
       onClose()
     } catch (err) {

@@ -16,6 +16,7 @@ import { supabase } from '../../lib/supabase/client'
 import { supportWhatsappUrl } from '../../lib/support'
 import { useBillingSync, usePortal } from './useBilling'
 import { DataExportList } from './DataExportList'
+import { track } from '../../lib/analytics/ga'
 
 const POLL_MS = 2000
 /** Depois disso, paramos de esperar o webhook e perguntamos ao Stripe. */
@@ -54,6 +55,22 @@ export default function BillingPage() {
 
   const confirmed = returning && status.data?.has_access
   useEffect(() => {
+    if (!confirmed || !status.data) return
+    // Uma vez por volta do Checkout: recarregar a página não conta de novo.
+    const key = `ga-purchase-${org?.id ?? ''}`
+    if (!sessionStorage.getItem(key)) {
+      sessionStorage.setItem(key, '1')
+      const paidPlan = status.data.plan_interval ?? interval
+      const trial = status.data.status === 'trialing'
+      track('purchase', {
+        plan: paidPlan,
+        value: trial ? 0 : PLANS[paidPlan].amount,
+        currency: 'BRL',
+        trial,
+      })
+    }
+  }, [confirmed, status.data, org?.id, interval])
+  useEffect(() => {
     if (!confirmed) return
     void refetch().then(() => navigate('/', { replace: true }))
   }, [confirmed, refetch, navigate])
@@ -80,7 +97,9 @@ export default function BillingPage() {
     setBusy(true)
     setError(null)
     try {
-      goTo(await startCheckout(org!.id, interval))
+      const url = await startCheckout(org!.id, interval)
+      track('begin_checkout', { plan: interval, value: PLANS[interval].amount, currency: 'BRL' })
+      goTo(url)
     } catch (err) {
       setError(
         err instanceof BillingError

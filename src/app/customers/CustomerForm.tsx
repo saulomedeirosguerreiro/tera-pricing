@@ -17,6 +17,7 @@ import { friendlyError } from '../../lib/errors'
 import { fitImage } from '../../lib/images'
 import { customerSchema, type CustomerInput } from '../../lib/validation/customers'
 import { useConfirm } from '../../components/ui/ConfirmDialog'
+import { track } from '../../lib/analytics/ga'
 
 type CustomerFormProps = {
   orgId: string
@@ -71,6 +72,7 @@ export function CustomerForm({
         onSaved?.()
       } else {
         const created = await createCustomer(orgId, values)
+        track('customer_created')
         if (pending) {
           try {
             const path = await uploadCustomerImage(orgId, created.id, pending.file)

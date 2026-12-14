@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Icon } from '../../components/icons'
 import { friendlyError } from '../../lib/errors'
 import { DATASETS, type DatasetKey, exportDataset } from '../../lib/export/dataExport'
+import { track } from '../../lib/analytics/ga'
 
 /** Lista de downloads CSV ("Exportar meus dados"): funciona mesmo com a assinatura bloqueada. */
 export function DataExportList({
@@ -19,6 +20,7 @@ export function DataExportList({
     setMessage(null)
     try {
       const count = await exportDataset(key, organizationId)
+      track('data_exported', { dataset: key })
       setMessage({
         tone: 'ok',
         text: `${label}: ${count} ${count === 1 ? 'registro exportado' : 'registros exportados'}.`,

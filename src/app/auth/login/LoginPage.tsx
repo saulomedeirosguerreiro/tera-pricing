@@ -14,6 +14,7 @@ import { AuthField } from '../components/AuthField'
 import { AuthLayout } from '../components/AuthLayout'
 import { FormError, FormHeading } from '../components/FormHeading'
 import { PasswordField } from '../components/PasswordField'
+import { track } from '../../../lib/analytics/ga'
 
 const linkClass =
   'font-semibold text-link hover:text-link-hover focus-visible:outline-2 focus-visible:outline-mint-dark'
@@ -51,6 +52,7 @@ export default function LoginPage() {
       setFormError('E-mail ou senha incorretos.')
       return
     }
+    track('login', { method: 'email' })
     const redirectTo = invite
       ? `/invite/${invite}`
       : ((location.state as { from?: { pathname: string } } | null)?.from?.pathname ?? '/')

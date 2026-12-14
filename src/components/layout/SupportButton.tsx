@@ -3,6 +3,7 @@ import { supportWhatsappUrl } from '../../lib/support'
 import { setSupportHidden, useSupportHidden } from '../../lib/supportPreference'
 import { useTour } from '../../lib/tour/tourContext'
 import { Icon } from '../icons'
+import { track } from '../../lib/analytics/ga'
 
 /**
  * No celular essas telas já têm uma barra de ação fixa acima da barra de abas; a bolha ficaria
@@ -36,6 +37,7 @@ export function SupportButton({ variant = 'app' }: { variant?: 'app' | 'auth' } 
         href={supportWhatsappUrl()}
         target="_blank"
         rel="noopener noreferrer"
+        onClick={() => track('support_clicked', { from: auth ? 'login' : 'app' })}
         aria-label="Falar com o atendimento no WhatsApp"
         title="Falar com o atendimento"
         className="flex h-12 w-12 items-center justify-center rounded-full bg-ink text-mint shadow-fab transition-colors hover:bg-ink-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
