@@ -15,6 +15,7 @@ import { supabase } from '../../lib/supabase/client'
 import { SUPPORT_LABEL, supportWhatsappUrl } from '../../lib/support'
 import { setSupportHidden, useSupportHidden } from '../../lib/supportPreference'
 import { initials } from '../../lib/text'
+import { useTour } from '../../lib/tour/tourContext'
 import { usePortal } from '../billing/useBilling'
 
 const ROW =
@@ -56,6 +57,7 @@ export default function ProfilePage() {
   const { activeMembership } = useOrg()
   const confirm = useConfirm()
   const supportHidden = useSupportHidden()
+  const tour = useTour()
   const email = session?.user.email ?? ''
   const userName = displayNameFromEmail(email)
   const role = activeMembership?.role
@@ -227,6 +229,16 @@ export default function ProfilePage() {
               </span>
               <Icon name="arrowRight" size={16} className="text-dash" />
             </a>
+            <button type="button" onClick={tour.start} className={ROW}>
+              <RowIcon name="compass" />
+              <span className="flex-1 font-semibold">
+                Refazer tour guiado
+                <span className="block text-[13px] font-normal text-muted">
+                  Um passeio de 1 minuto pelas telas do Tera
+                </span>
+              </span>
+              <Icon name="chevronRight" size={16} className="text-dash" />
+            </button>
             <Link to="/termos" className={ROW}>
               <RowIcon name="file" />
               <span className="flex-1 font-semibold">Termos de uso</span>

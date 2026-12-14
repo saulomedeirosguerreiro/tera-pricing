@@ -69,6 +69,7 @@ export function TopBar({ onSearch }: { onSearch: () => void }) {
       <button
         type="button"
         onClick={onSearch}
+        data-tour="search"
         className="flex h-10 w-[320px] items-center gap-2 rounded-[10px] border border-line-soft bg-subtle px-3 text-left text-sm text-[#8a93a5] hover:border-dash focus-visible:outline-2 focus-visible:outline-mint-dark"
       >
         <Icon name="search" size={17} />
@@ -79,7 +80,7 @@ export function TopBar({ onSearch }: { onSearch: () => void }) {
       </button>
       <NotificationBell />
       {pathname === '/quotes/new' ? null : (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2" data-tour="new-quote">
           <Button
             variant="secondary"
             onClick={() => void navigate('/quotes/new?mode=quick')}

@@ -126,7 +126,11 @@ export default function DashboardPage() {
         <MiniBars weeks={data.weeks} />
       </section>
 
-      <section aria-label="Indicadores" className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-4">
+      <section
+        aria-label="Indicadores"
+        data-tour="dashboard-kpis"
+        className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-4"
+      >
         <div className="hidden lg:block">
           <KpiCard
             label="Orçado no período"

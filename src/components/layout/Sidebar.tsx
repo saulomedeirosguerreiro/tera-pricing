@@ -95,6 +95,7 @@ export function Sidebar() {
     <m.aside
       layoutRoot
       aria-label="Menu lateral"
+      data-tour="sidebar"
       className={`sticky top-0 z-30 hidden h-dvh shrink-0 bg-ink text-white transition-[width] duration-200 lg:block ${collapsed ? 'w-[76px]' : 'w-[248px]'}`}
     >
       <button
@@ -132,6 +133,7 @@ export function Sidebar() {
             onClick={() => setAccountOpen(true)}
             aria-haspopup="dialog"
             aria-label={`Sua conta — ${org.name}`}
+            data-tour="account"
             title={collapsed ? org.name : undefined}
             className={`mb-2 flex shrink-0 items-center gap-2.5 rounded-[10px] bg-ink-2 text-left transition-colors hover:bg-ink-3 focus-visible:outline-2 focus-visible:outline-mint ${collapsed ? 'justify-center p-1.5' : 'px-2.5 py-2'}`}
           >

@@ -6,6 +6,7 @@ import { useOrg } from '../../lib/org/OrgProvider'
 import { supabase } from '../../lib/supabase/client'
 import { SUPPORT_LABEL, supportWhatsappUrl } from '../../lib/support'
 import { initials } from '../../lib/text'
+import { useTour } from '../../lib/tour/tourContext'
 import { Icon, type IconName } from '../icons'
 import { Sheet } from '../ui/Sheet'
 import { displayNameFromEmail, ROLE_LABEL } from './nav'
@@ -48,6 +49,7 @@ export function AccountSheet({ open, onClose }: { open: boolean; onClose: () => 
   const { session } = useAuth()
   const { memberships, activeMembership, setActiveOrgId } = useOrg()
   const [switching, setSwitching] = useState(false)
+  const tour = useTour()
   const email = session?.user.email ?? ''
   const userName = displayNameFromEmail(email)
   const role = activeMembership?.role
@@ -167,6 +169,18 @@ export function AccountSheet({ open, onClose }: { open: boolean; onClose: () => 
             </span>
             <Icon name="arrowRight" size={16} className="text-dash" />
           </a>
+          <button
+            type="button"
+            onClick={() => {
+              onClose()
+              tour.start()
+            }}
+            className={ROW}
+          >
+            <RowIcon name="compass" />
+            <span className="flex-1 font-semibold">Refazer tour guiado</span>
+            <Icon name="chevronRight" size={16} className="text-dash" />
+          </button>
           <Link to="/termos" onClick={onClose} className={ROW}>
             <RowIcon name="file" />
             <span className="flex-1 font-semibold">Termos de uso</span>

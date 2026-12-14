@@ -1,6 +1,7 @@
 import { useLocation } from 'react-router'
 import { supportWhatsappUrl } from '../../lib/support'
 import { setSupportHidden, useSupportHidden } from '../../lib/supportPreference'
+import { useTour } from '../../lib/tour/tourContext'
 import { Icon } from '../icons'
 
 /**
@@ -18,7 +19,9 @@ const CROWDED = [/^\/quotes\/[^/]+$/, /^\/products\/[^/]+$/, /^\/commissions$/]
 export function SupportButton({ variant = 'app' }: { variant?: 'app' | 'auth' } = {}) {
   const { pathname } = useLocation()
   const hidden = useSupportHidden()
-  if (hidden) return null
+  // Durante o tour a bolha sai de cena para não cobrir os balões.
+  const { running: touring } = useTour()
+  if (hidden || touring) return null
 
   const auth = variant === 'auth'
   const crowded = !auth && CROWDED.some((re) => re.test(pathname))

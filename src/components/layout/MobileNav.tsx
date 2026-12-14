@@ -75,13 +75,17 @@ export function MobileTabBar({ onMenu, menuOpen }: { onMenu: () => void; menuOpe
       aria-label="Principal"
       className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line-soft bg-white lg:hidden"
     >
-      <div className="mx-auto flex h-[68px] max-w-[480px] items-center justify-between px-2">
+      <div
+        data-tour="tabbar"
+        className="mx-auto flex h-[68px] max-w-[480px] items-center justify-between px-2"
+      >
         {tabs.left.map((tab) => (
           <TabLink key={tab.to} {...tab} />
         ))}
         <Link
           to="/quotes/new"
           aria-label="Novo orçamento"
+          data-tour="new-quote-mobile"
           className="-mt-7 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
         >
           <m.span
@@ -98,6 +102,7 @@ export function MobileTabBar({ onMenu, menuOpen }: { onMenu: () => void; menuOpe
           type="button"
           onClick={onMenu}
           aria-expanded={menuOpen}
+          data-tour="menu-button"
           aria-label={unread > 0 ? `Menu, ${unread} notificações não lidas` : undefined}
           className="relative flex h-[52px] w-[68px] flex-col items-center justify-center gap-[3px] text-[11px] font-medium text-muted focus-visible:outline-2 focus-visible:outline-mint-dark"
         >
