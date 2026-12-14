@@ -4,6 +4,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router'
 import './index.css'
+import { initAnalytics } from './lib/analytics/ga'
 import { AuthProvider } from './lib/auth/AuthProvider'
 import { OrgProvider } from './lib/org/OrgProvider'
 import { router } from './routes'
@@ -17,6 +18,9 @@ window.addEventListener('vite:preloadError', () => {
   sessionStorage.setItem(key, '1')
   window.location.reload()
 })
+
+// Google Analytics: só carrega onde VITE_GA_MEASUREMENT_ID existe (Production na Vercel).
+initAnalytics()
 
 const queryClient = new QueryClient()
 const loadMotionFeatures = () => import('./lib/motion/features').then((mod) => mod.default)

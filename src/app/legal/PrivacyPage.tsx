@@ -78,6 +78,7 @@ export default function PrivacyPage() {
             'Stripe — processamento dos pagamentos da assinatura.',
             'Vercel — hospedagem da aplicação.',
             'Resend — envio dos e-mails do sistema (convites, recuperação de senha e avisos de cobrança).',
+            'Google — Google Analytics, para medir de forma agregada como o sistema é usado.',
           ]}
         />
         <p>
@@ -134,8 +135,11 @@ export default function PrivacyPage() {
       <LegalSection title="8. Cookies">
         <p>
           Usamos apenas o armazenamento local do navegador necessário para manter você conectado e
-          lembrar preferências de uso, como o menu lateral recolhido. Não usamos cookies de
-          publicidade nem de rastreamento de terceiros.
+          lembrar preferências de uso, como o menu lateral recolhido. Também usamos o Google
+          Analytics, que grava cookies do Google para medir de forma agregada quais páginas são
+          acessadas e como o sistema é usado, para que possamos melhorá-lo. Não enviamos a ele seu
+          nome, e-mail nem os dados da sua empresa, e não usamos cookies de publicidade. Você pode
+          bloquear esses cookies nas configurações do seu navegador sem prejuízo ao uso do sistema.
         </p>
       </LegalSection>
 

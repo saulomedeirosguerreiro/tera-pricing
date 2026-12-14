@@ -4,7 +4,7 @@ import { Icon, TeraLogo } from '../../components/icons'
 import { SUPPORT_LABEL, supportWhatsappUrl } from '../../lib/support'
 
 /** Data em que o texto foi revisado pela última vez. Atualize ao mexer no conteúdo. */
-export const LEGAL_UPDATED_AT = '12 de dezembro de 2026'
+export const LEGAL_UPDATED_AT = '14 de dezembro de 2026'
 
 /**
  * Moldura dos documentos (termos e privacidade): rota pública, sem o shell do app, para servir
