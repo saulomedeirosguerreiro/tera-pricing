@@ -237,14 +237,21 @@ export default function SalesPage() {
           </thead>
           <tbody>
             {listed.map((sale) => (
-              <tr key={sale.id} className="border-t border-divider hover:bg-subtle">
+              <tr
+                key={sale.id}
+                onClick={() => open(sale.id)}
+                className="cursor-pointer border-t border-divider hover:bg-subtle"
+              >
                 <td className={`${tdClass} whitespace-nowrap text-muted`}>
                   {formatDay(sale.sold_on)}
                 </td>
                 <td className={tdClass}>
                   <button
                     type="button"
-                    onClick={() => open(sale.id)}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      open(sale.id)
+                    }}
                     className="rounded text-left font-semibold text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-dark"
                   >
                     {sale.customer_name_snapshot}
