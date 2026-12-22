@@ -17,12 +17,13 @@ import { publicAssetUrl, type Organization, type Role } from '../../lib/api/orga
 import {
   createProduct,
   getProduct,
+  setProductImage,
   updateProduct,
-  updateProductImagePath,
   uploadProductImage,
   type ProductWithFilaments,
 } from '../../lib/api/products'
 import { friendlyError } from '../../lib/errors'
+import { fitImage } from '../../lib/images'
 import { useOrg } from '../../lib/org/OrgProvider'
 import {
   productKind,
@@ -208,8 +209,8 @@ function ProductForm({
     setUploading(true)
     setError(null)
     try {
-      const path = await uploadProductImage(orgId, existing.id, file)
-      await updateProductImagePath(existing.id, path)
+      const path = await uploadProductImage(orgId, existing.id, await fitImage(file))
+      await setProductImage(existing, path)
       await queryClient.invalidateQueries({ queryKey: ['product', existing.id] })
       await queryClient.invalidateQueries({ queryKey: ['products', orgId] })
     } catch (err) {

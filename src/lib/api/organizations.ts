@@ -72,19 +72,39 @@ export async function updateCompanyDetails(organizationId: string, patch: Compan
   if (error) throw error
 }
 
-/** Uploads to org-assets/<organizationId>/logo/<filename> — only owner/admin may write there. */
+/** Uploads to org-assets/<organizationId>/logo/logo-<timestamp>.<ext> — only owner/admin may write
+ *  there (the policy keys off the `logo` segment, so the file has to stay in that folder). A new
+ *  name on every upload keeps a replaced logo from sticking in the CDN cache. */
 export async function uploadLogo(organizationId: string, file: File): Promise<string> {
-  const ext = file.name.split('.').pop() ?? 'png'
-  const path = `${organizationId}/logo/logo.${ext}`
+  const ext = file.type === 'image/webp' ? 'webp' : (file.name.split('.').pop() ?? 'png')
+  const path = `${organizationId}/logo/logo-${Date.now()}.${ext}`
   const { error } = await supabase.storage
     .from('org-assets')
-    .upload(path, file, { upsert: true, contentType: file.type })
+    .upload(path, file, { contentType: file.type, cacheControl: '31536000' })
   if (error) throw error
   return path
 }
 
+/** Points the organization at a new logo (or none) and then drops the previous file from Storage. */
+export async function setOrgLogo(
+  org: Pick<Organization, 'id' | 'logo_path'>,
+  logoPath: string | null,
+): Promise<void> {
+  await updateBranding(org.id, { logo_path: logoPath })
+  if (org.logo_path && org.logo_path !== logoPath) await removeAssetFile(org.logo_path)
+}
+
 export function publicAssetUrl(path: string): string {
   return supabase.storage.from('org-assets').getPublicUrl(path).data.publicUrl
+}
+
+// Best effort: an orphan file is harmless, so a failed cleanup never fails the user's action.
+export async function removeAssetFile(path: string): Promise<void> {
+  try {
+    await supabase.storage.from('org-assets').remove([path])
+  } catch {
+    // ignore
+  }
 }
 
 function slugify(name: string): string {

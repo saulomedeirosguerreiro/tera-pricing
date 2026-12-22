@@ -1,7 +1,7 @@
 import { supabase } from '../supabase/client'
 import type { Tables } from '../../types/database'
 import type { CustomerInput } from '../validation/customers'
-import { publicAssetUrl } from './organizations'
+import { publicAssetUrl, removeAssetFile } from './organizations'
 
 export type Customer = Tables<'customers'>
 
@@ -36,7 +36,7 @@ export async function updateCustomer(id: string, input: CustomerInput): Promise<
 export async function deleteCustomer(customer: Pick<Customer, 'id' | 'image_path'>): Promise<void> {
   const { error } = await supabase.from('customers').delete().eq('id', customer.id)
   if (error) throw error
-  if (customer.image_path) await removeImageFile(customer.image_path)
+  if (customer.image_path) await removeAssetFile(customer.image_path)
 }
 
 /** Uploads to org-assets/<organizationId>/customers/<customerId>-<timestamp>.<ext> (any member may
@@ -66,16 +66,7 @@ export async function setCustomerImage(
     .eq('id', customer.id)
   if (error) throw error
   if (customer.image_path && customer.image_path !== imagePath) {
-    await removeImageFile(customer.image_path)
-  }
-}
-
-// Best effort: an orphan file is harmless, so a failed cleanup never fails the user's action.
-async function removeImageFile(path: string): Promise<void> {
-  try {
-    await supabase.storage.from('org-assets').remove([path])
-  } catch {
-    // ignore
+    await removeAssetFile(customer.image_path)
   }
 }
 

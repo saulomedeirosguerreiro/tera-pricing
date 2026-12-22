@@ -6,7 +6,7 @@ import { Button } from '../../components/Button'
 import { Icon } from '../../components/icons'
 import { LoadingScreen } from '../../components/LoadingScreen'
 import { ImageDropzone } from '../../components/ui/ImageDropzone'
-import { createOrganization, updateBranding, uploadLogo } from '../../lib/api/organizations'
+import { createOrganization, setOrgLogo, uploadLogo } from '../../lib/api/organizations'
 import { friendlyError } from '../../lib/errors'
 import { useOrg } from '../../lib/org/OrgProvider'
 import { onboardingSchema, type OnboardingInput } from '../../lib/validation/auth'
@@ -46,7 +46,7 @@ export default function OnboardingPage() {
   async function attachLogo(orgId: string, file: File): Promise<string | null> {
     try {
       const path = await uploadLogo(orgId, file)
-      await updateBranding(orgId, { logo_path: path })
+      await setOrgLogo({ id: orgId, logo_path: null }, path)
       return null
     } catch {
       return 'A empresa foi criada, mas não conseguimos enviar o logo. Envie-o depois em Configurações.'

@@ -3,7 +3,7 @@ import { Button } from '../../components/Button'
 import { Card } from '../../components/ui/Card'
 import { ImageDropzone } from '../../components/ui/ImageDropzone'
 import { initials } from '../../lib/text'
-import { publicAssetUrl, updateBranding, uploadLogo } from '../../lib/api/organizations'
+import { publicAssetUrl, setOrgLogo, updateBranding, uploadLogo } from '../../lib/api/organizations'
 import { friendlyError } from '../../lib/errors'
 import { track } from '../../lib/analytics/ga'
 
@@ -36,7 +36,7 @@ export function BrandSection({
     setError(null)
     try {
       const path = await uploadLogo(orgId, file)
-      await updateBranding(orgId, { logo_path: path })
+      await setOrgLogo({ id: orgId, logo_path: logoPath }, path)
       track('branding_updated', { has_logo: true })
       await onSaved()
     } catch (err) {

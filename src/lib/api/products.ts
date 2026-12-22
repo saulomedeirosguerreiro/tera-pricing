@@ -1,6 +1,7 @@
 import { supabase } from '../supabase/client'
 import type { Tables, TablesInsert } from '../../types/database'
 import type { ProductInput } from '../validation/products'
+import { removeAssetFile } from './organizations'
 
 export type Product = Tables<'products'>
 export type ProductFilament = Tables<'product_filaments'>
@@ -159,27 +160,39 @@ export async function duplicateProduct(id: string): Promise<Product> {
   return product
 }
 
-export async function deleteProduct(id: string): Promise<void> {
-  const { error } = await supabase.from('products').delete().eq('id', id)
+export async function deleteProduct(product: Pick<Product, 'id' | 'image_path'>): Promise<void> {
+  const { error } = await supabase.from('products').delete().eq('id', product.id)
   if (error) throw error
+  if (product.image_path) await removeAssetFile(product.image_path)
 }
 
-/** Uploads to org-assets/<organizationId>/products/<productId>.<ext> — any member may write there. */
+/** Uploads to org-assets/<organizationId>/products/<productId>-<timestamp>.<ext> (any member may
+ *  write there). A new name on every upload keeps a replaced photo from sticking in the CDN cache. */
 export async function uploadProductImage(
   organizationId: string,
   productId: string,
   file: File,
 ): Promise<string> {
-  const ext = file.name.split('.').pop() ?? 'jpg'
-  const path = `${organizationId}/products/${productId}.${ext}`
+  const ext = file.type === 'image/webp' ? 'webp' : (file.name.split('.').pop() ?? 'jpg')
+  const path = `${organizationId}/products/${productId}-${Date.now()}.${ext}`
   const { error } = await supabase.storage
     .from('org-assets')
-    .upload(path, file, { upsert: true, contentType: file.type })
+    .upload(path, file, { contentType: file.type, cacheControl: '31536000' })
   if (error) throw error
   return path
 }
 
-export async function updateProductImagePath(id: string, imagePath: string): Promise<void> {
-  const { error } = await supabase.from('products').update({ image_path: imagePath }).eq('id', id)
+/** Points the product at a new photo (or none) and then drops the previous file from Storage. */
+export async function setProductImage(
+  product: Pick<Product, 'id' | 'image_path'>,
+  imagePath: string | null,
+): Promise<void> {
+  const { error } = await supabase
+    .from('products')
+    .update({ image_path: imagePath })
+    .eq('id', product.id)
   if (error) throw error
+  if (product.image_path && product.image_path !== imagePath) {
+    await removeAssetFile(product.image_path)
+  }
 }

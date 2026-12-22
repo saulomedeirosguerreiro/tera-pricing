@@ -85,7 +85,7 @@ function ProductsList({
       danger: true,
     })
     if (!ok) return
-    void runAction(row, () => deleteProduct(row.id), 'Não foi possível excluir o produto.')
+    void runAction(row, () => deleteProduct(row.product), 'Não foi possível excluir o produto.')
   }
 
   function handleExport() {

@@ -42,9 +42,16 @@ motor de cálculo em TypeScript, que é a Fase 2d.
    placeholder agora é um texto genérico ("Vazio usa o preço padrão do modelo de operação") em vez
    do valor numérico — evitaria vazar custo para quem não deveria ver.
 3. **Produto novo precisa ser salvo antes de receber foto.** Como o caminho no Storage usa o id do
-   produto (`<org_id>/products/<id>.<ext>`), não dá para subir a imagem antes de o registro
-   existir. Ao criar um produto, o formulário navega para a tela de edição dele (`/products/:id`)
-   para então permitir o upload.
+   produto (`<org_id>/products/<id>-<timestamp>.<ext>`), não dá para subir a imagem antes de o
+   registro existir. Ao criar um produto, o formulário navega para a tela de edição dele
+   (`/products/:id`) para então permitir o upload. O sufixo de timestamp é o mesmo recurso do
+   cliente: nome novo a cada envio para a foto trocada não continuar antiga no cache do navegador
+   e do CDN (um caminho fixo sobrescrito devolve a mesma URL pública, e a imagem velha fica).
+   Trocar a foto apaga o arquivo anterior, e excluir o produto apaga a foto. Antes do envio,
+   `fitImage()` (`src/lib/images.ts`) reduz a imagem como no cadastro de clientes. A logo da
+   empresa (`<org_id>/logo/logo-<timestamp>.<ext>`) segue a mesma regra — o arquivo tem de
+   continuar na pasta `logo/`, que é o segmento usado pela policy para restringir a escrita a
+   `owner`/`admin`.
 
    **Cliente segue o padrão do vendedor** (`src/lib/api/customers.ts`, `CustomerForm.tsx`): a foto
    ou logo pode ser escolhida já no "Novo cliente" (fica como prévia e sobe logo depois de o
