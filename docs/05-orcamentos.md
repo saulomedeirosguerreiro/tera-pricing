@@ -131,7 +131,15 @@ que o PostgREST usaria), simulando `operator` via `set_config('request.jwt.claim
 3. **Remover item do orçamento** é um `DELETE` direto do cliente (RLS já liberava isso pra
    qualquer membro) — não precisou de RPC nova, só `add`/`set-total` lidam com custo.
 4. **Documento mostra foto do produto** buscando `image_path` na lista de produtos já carregada
-   pela tela (pro seletor de item), em vez de uma segunda consulta por item.
+   pela tela (pro seletor de item), em vez de uma segunda consulta por item. A miniatura **não** vai
+   como URL direta para o react-pdf: desde que o upload passou a gravar WebP (`fitImage()`), e o
+   react-pdf só lê PNG/JPEG/SVG, a foto sumia do PDF enquanto continuava aparecendo na tela. Agora
+   `quotePdfBlob()` resolve os caminhos das fotos dos itens (`quoteItemImagePaths()`, sem repetir o
+   mesmo arquivo e vazio quando `show_images` está desligado) e converte cada uma com
+   `pdfImageSrc(url, 128)` — 128 px porque a miniatura é desenhada a 28 pt. O `QuoteDocument` recebe
+   o mapa `itemImages` por `image_path` e desenha só o que está nele; foto que não converteu vira o
+   mesmo espaço vazio de um item sem foto, sem arriscar o documento inteiro. A logo da empresa
+   continua indo como URL direta (os uploads de logo não passam pelo `fitImage`).
 5. **Foto/logo do cliente no PDF e nas listas.** No bloco "Para" do PDF de orçamento e de pedido, a
    imagem do cadastro do cliente entra no lugar do círculo de iniciais (36 pt de altura e largura proporcional, até 96 pt, para uma logo larga continuar legível: `pdfImageBox()`); cliente sem imagem continua com as iniciais. É sempre a **foto atual** do cadastro,
    achada por `quote.customer_id` na lista de clientes já carregada: não há snapshot da imagem no

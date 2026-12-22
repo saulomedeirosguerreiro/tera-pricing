@@ -22,8 +22,10 @@ export function pdfImageBox(
  * Turns a remote image into a PNG data URI the PDF renderer can embed. react-pdf only reads PNG and
  * JPEG, while uploads may be WebP or SVG, and a remote image that fails would break the whole
  * document. Any failure (network, format, no canvas) returns null so the PDF falls back to initials.
+ *
+ * `maxSide` is the longer side in pixels: smaller for a thumbnail drawn at 28pt than for the logo.
  */
-export async function pdfImageSrc(url: string): Promise<PdfImage | null> {
+export async function pdfImageSrc(url: string, maxSide = MAX_SIDE): Promise<PdfImage | null> {
   // jsdom and very old browsers can't decode images; skip instead of waiting on a load that never comes.
   if (typeof createImageBitmap !== 'function') return null
   let objectUrl: string | null = null
@@ -36,9 +38,9 @@ export async function pdfImageSrc(url: string): Promise<PdfImage | null> {
     image.src = objectUrl
     await image.decode()
     // An SVG without width/height reports no natural size.
-    const width = image.naturalWidth || MAX_SIDE
-    const height = image.naturalHeight || MAX_SIDE
-    const scale = Math.min(1, MAX_SIDE / Math.max(width, height))
+    const width = image.naturalWidth || maxSide
+    const height = image.naturalHeight || maxSide
+    const scale = Math.min(1, maxSide / Math.max(width, height))
     const canvas = document.createElement('canvas')
     canvas.width = Math.max(1, Math.round(width * scale))
     canvas.height = Math.max(1, Math.round(height * scale))

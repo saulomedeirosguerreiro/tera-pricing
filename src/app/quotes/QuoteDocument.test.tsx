@@ -164,6 +164,31 @@ describe('QuoteDocument (react-pdf)', () => {
     expect(await size(null, false)).toBe(await size(null))
   })
 
+  it('a foto do item entra no PDF; sem a conversão, sobra o espaço vazio', async () => {
+    // PNG 1x1, como o pdfImageSrc entrega.
+    const src =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+    const imagePath = 'org1/products/prod1-1.webp'
+    const withPhoto: Product[] = [{ ...products[0], image_path: imagePath }]
+    const size = async (itemImages?: Map<string, PdfImage>) =>
+      (
+        await pdf(
+          <QuoteDocument
+            org={org}
+            quote={quote}
+            items={items}
+            products={withPhoto}
+            itemImages={itemImages}
+          />,
+        ).toBlob()
+      ).size
+    const drawn = await size(new Map([[imagePath, { src, width: 1, height: 1 }]]))
+    expect(drawn).toBeGreaterThan(0)
+    // Foto que não converteu (webp que o navegador não leu) não entra no mapa e não vai ao PDF.
+    expect(drawn).not.toBe(await size(new Map()))
+    expect(await size(new Map())).toBe(await size())
+  })
+
   it('também gera pro tipo "pedido" e sem itens', async () => {
     const orderQuote: Quote = { ...quote, doc_type: 'order', payment_methods: [] }
     const blob = await pdf(

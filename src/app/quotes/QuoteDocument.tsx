@@ -333,12 +333,18 @@ function BenefitsCard({
   )
 }
 
+/** Item rápido tem imagem própria; item do catálogo usa a do produto. */
+export function itemImagePath(item: QuoteItemLine, products: Product[]): string | null {
+  return item.image_path ?? products.find((p) => p.id === item.product_id)?.image_path ?? null
+}
+
 export function QuoteDocument({
   org,
   quote,
   items,
   products,
   clientImage,
+  itemImages,
   clientShowName = true,
 }: {
   org: Organization
@@ -347,6 +353,9 @@ export function QuoteDocument({
   products: Product[]
   /** Foto/logo do cliente já pronta para o PDF (ver pdfImageSrc). Sem ela, as iniciais. */
   clientImage?: PdfImage | null
+  /** Fotos dos itens por `image_path`, já prontas para o PDF (ver pdfImageSrc). O que faltar no
+   *  mapa (sem foto, ou foto que não carregou) vira espaço vazio. */
+  itemImages?: ReadonlyMap<string, PdfImage>
   /** false = a logo já traz o nome do cliente; só vale quando há `clientImage`. */
   clientShowName?: boolean
 }) {
@@ -500,14 +509,14 @@ export function QuoteDocument({
         ) : (
           items.map((item) => {
             const product = products.find((p) => p.id === item.product_id)
-            // Item rápido tem imagem própria; item do catálogo usa a do produto.
-            const imagePath = item.image_path ?? product?.image_path
+            const imagePath = itemImagePath(item, products)
+            const image = imagePath ? itemImages?.get(imagePath) : null
             return (
               <View key={item.id} style={styles.tableRow}>
                 <View style={[styles.colItem, { flexDirection: 'row', alignItems: 'center' }]}>
                   {showImages ? (
-                    imagePath ? (
-                      <Image src={publicAssetUrl(imagePath)} style={styles.thumb} />
+                    image ? (
+                      <Image src={image.src} style={styles.thumb} />
                     ) : (
                       <View style={styles.thumb} />
                     )

@@ -1,7 +1,8 @@
 import { pdf } from '@react-pdf/renderer'
+import { publicAssetUrl } from '../../lib/api/organizations'
 import { quoteNumber, type Quote } from '../../lib/api/quotes'
-import { pdfImageSrc } from './pdfImage'
-import { QuoteDocument, type QuoteDocumentData } from './QuoteDocument'
+import { pdfImageSrc, type PdfImage } from './pdfImage'
+import { itemImagePath, QuoteDocument, type QuoteDocumentData } from './QuoteDocument'
 
 function filenameSlug(value: string): string {
   return (
@@ -13,10 +14,39 @@ function filenameSlug(value: string): string {
   )
 }
 
+/** Miniatura do item no PDF: 28pt na página, então 128px já é mais do que o suficiente. */
+const THUMB_SIDE = 128
+
+type QuoteImageSource = Pick<QuoteDocumentData, 'quote' | 'items' | 'products'>
+
+/** Caminhos das fotos que o documento vai desenhar, sem repetição (dois itens do mesmo produto
+ *  usam o mesmo arquivo) e vazio quando o orçamento está sem imagens. */
+export function quoteItemImagePaths({ quote, items, products }: QuoteImageSource): string[] {
+  if (!quote.show_images) return []
+  const paths = items
+    .map((item) => itemImagePath(item, products))
+    .filter((path): path is string => !!path)
+  return [...new Set(paths)]
+}
+
+/** Baixa e converte as fotos dos itens para PNG: o react-pdf só lê PNG/JPEG/SVG, e os uploads são
+ *  WebP. A que não carregar fica de fora do mapa e o item sai sem miniatura. */
+async function quoteItemImages(data: QuoteImageSource): Promise<Map<string, PdfImage>> {
+  const entries = await Promise.all(
+    quoteItemImagePaths(data).map(
+      async (path) => [path, await pdfImageSrc(publicAssetUrl(path), THUMB_SIDE)] as const,
+    ),
+  )
+  return new Map(entries.filter((entry): entry is [string, PdfImage] => !!entry[1]))
+}
+
 /** Gera o PDF no navegador. A pré-visualização mostra exatamente este arquivo. */
 export async function quotePdfBlob({ clientImageUrl, ...data }: QuoteDocumentData): Promise<Blob> {
-  const clientImage = clientImageUrl ? await pdfImageSrc(clientImageUrl) : null
-  return pdf(<QuoteDocument {...data} clientImage={clientImage} />).toBlob()
+  const [clientImage, itemImages] = await Promise.all([
+    clientImageUrl ? pdfImageSrc(clientImageUrl) : null,
+    quoteItemImages(data),
+  ])
+  return pdf(<QuoteDocument {...data} clientImage={clientImage} itemImages={itemImages} />).toBlob()
 }
 
 export function quotePdfFilename(quote: Quote): string {

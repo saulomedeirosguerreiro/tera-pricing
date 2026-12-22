@@ -93,3 +93,16 @@ default '{pix,boleto,bank_transfer}'`. **Sem** `CHECK` — o array mistura as 5 
 de ~790KB para ~2MB (gzip ~698KB). Funciona e o build passa, mas se o tamanho do bundle virar um
 problema real, o caminho natural é carregar o módulo de orçamentos com `import()` dinâmico (só
 quem visita `/quotes` paga o custo) — não fiz isso aqui para manter o escopo desta fase.
+
+## 7. Toda foto de item vira PNG antes de entrar no PDF (dez/2026)
+
+O decodificador do react-pdf aceita só `png`, `jpg` e `svg`
+(`isValidFormat` em `@react-pdf/image`). Enquanto os uploads eram JPEG/PNG isso passou
+despercebido; quando a foto do produto passou a ser gravada em WebP (commit `5eac28f`, que também
+resolveu o cache do CDN), a miniatura simplesmente sumiu do PDF — aparecia na tela, onde o
+navegador lê WebP sem reclamar. A foto do cliente não quebrou porque já era convertida.
+
+Correção: `quotePdfBlob()` converte as fotos dos itens com `pdfImageSrc()` antes de renderizar e
+passa o mapa `itemImages` para o `QuoteDocument` (detalhes em `docs/05-orcamentos.md` §5.4).
+Fica valendo a regra: **nenhuma imagem de upload entra no PDF por URL direta** — se algum dia a
+logo da empresa também passar a ser reduzida/convertida no upload, ela precisa do mesmo caminho.
